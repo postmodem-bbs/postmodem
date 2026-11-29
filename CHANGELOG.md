@@ -9,6 +9,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Members without an avatar show a grey silhouette on their profile, beside their posts
+  and in their account settings (#177).
+- Profiles put the avatar, name, rank and an "Online now" marker together, and show a
+  member's share of all posts and posts a day (#177).
 - An installer that sets up a solo or stack board, or a demo, in one command (#171).
 - `postmodem demo`: a demo board in one command, with one-click demo accounts on the
   sign-in page (#168), and a feature tour that shows every visible feature (#170).

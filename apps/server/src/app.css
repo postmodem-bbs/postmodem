@@ -608,15 +608,52 @@ main:focus {
   min-height: 24px;
   line-height: 24px;
 }
-.profile > .avatar {
-  float: inline-end;
-  max-width: 80px;
-  max-height: 80px;
+/* A profile: the card (avatar, name, rank, online) beside the facts; stacked on narrow screens. */
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--pm-space-4);
+}
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pm-space-1);
+  min-width: 120px;
+  text-align: center;
+}
+.profile-card p {
+  margin: 0;
+}
+.profile-card .avatar {
   width: auto;
   height: auto;
-  margin-inline-start: var(--pm-space-3);
+  max-width: 80px;
+  max-height: 80px;
+}
+.profile-name {
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.profile-card .rank {
+  font-size: 0.85em;
+}
+/* A dot before the words, never the colour alone (WCAG 1.4.1). */
+.online-now {
+  font-size: 0.85em;
+}
+.online-now::before {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-inline-end: var(--pm-space-1);
+  border-radius: 50%;
+  background: var(--pm-bb-green);
 }
 .profile-facts {
+  flex: 1 1 16rem;
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: var(--pm-space-2) var(--pm-space-4);
@@ -639,8 +676,8 @@ main:focus {
   height: auto;
   margin-block-start: var(--pm-space-1);
 }
-.profile-facts .rank img {
-  margin-block: 0 var(--pm-space-1);
+.profile-card .rank img {
+  margin-inline: auto;
 }
 /* The account page's avatar gallery: a grid of choices, each a radio button with its image. */
 .avatar-gallery {

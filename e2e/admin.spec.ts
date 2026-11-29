@@ -256,8 +256,8 @@ test.describe("as the administrator", () => {
       // The profile, and the author card of a topic the member started, show the rank and its image.
       await page.goto("/memberlist.php");
       await page.getByRole("link", { name: member, exact: true }).click();
-      await expect(page.locator(".profile-facts .rank")).toHaveText(title);
-      const image = page.locator(".profile-facts .rank img");
+      await expect(page.locator(".profile-card .rank")).toHaveText(title);
+      const image = page.locator(".profile-card .rank img");
       const src = (await image.getAttribute("src")) ?? "";
       expect(src).toMatch(/^\/ranks\/upload\/[0-9a-f]{32}\.png$/);
       const served = await page.request.get(src);

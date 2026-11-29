@@ -2,11 +2,13 @@
 // A public profile, in any URL style (ADR 0012): /profile.php?mode=viewprofile&u=ID,
 // /u/ID-slug or /user/slug: public fields, the post count and recent topics in forums the
 // viewer may read; the avatar, rank and signature, and ways to get in touch (#132), as
-// phpBB2's viewprofile had them.
+// phpBB2's viewprofile had them, with its share of all posts and posts a day, and whether the
+// member is on the board now.
 import { memberEmail, reachableByMail } from "@postmodem/core";
 import { error } from "@sveltejs/kit";
-import { avatarUrl, rankView } from "#lib/server/board.ts";
+import { avatarUrl, ONLINE_WINDOW_MS, rankView } from "#lib/server/board.ts";
 import { absoluteUrl, ensureCanonical, resolveUser } from "#lib/server/links.ts";
+import { postStats } from "#lib/server/profile.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import type { PageServerLoad } from "./$types";
 
@@ -25,6 +27,10 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   );
   const titles = new Map(readable.map((n) => [n.id, n.title]));
   const topics = await repos.topics.recentByAuthor(user.id, [...titles.keys()], RECENT_TOPICS);
+  const now = Date.now();
+  // The board index's "who is online" counts the same window, so the two always agree.
+  const online = (await repos.sessions.activeUserIds(now - ONLINE_WINDOW_MS, now)).includes(user.id);
+  const total = readable.reduce((sum, n) => sum + n.postCount, 0);
   return {
     recentTopics: topics.map((t) => ({
       ref: { id: t.id, slug: t.slug },
@@ -38,6 +44,8 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
       joined: user.createdAt,
       lastSeen: user.lastSeenAt,
       posts: user.postCount,
+      postStats: postStats(user.postCount, total, user.createdAt, now),
+      online: user.status === "active" && online,
       rank: rankView(await repos.ranks.all(), user, locals.locale),
       location: user.location,
       website: /^https?:\/\//i.test(user.website) ? user.website : "",

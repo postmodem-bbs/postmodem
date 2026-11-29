@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" role="img" aria-label="No avatar"><!-- SPDX-License-Identifier: AGPL-3.0-or-later --><!-- Source of no-avatar.png: rsvg-convert -w 160 -h 160 no-avatar.svg | optipng -->
+  <circle cx="40" cy="40" r="40" fill="#d6d6d6"/>
+  <circle cx="40" cy="31" r="11" fill="#7a7a7a"/>
+  <path d="M62 70c0-10-9-16-22-16S18 60 18 70z" fill="#7a7a7a"/>
+</svg>
