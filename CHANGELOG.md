@@ -30,7 +30,7 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 ### Changed
 
 - `:edge` is the newest tagged build, pre-releases included, instead of the newest commit
-  on `main`. Tag a pre-release to put a change on it.
+  on `main`. Tag a pre-release to put a change on it (#176).
 - The image has `postmodem` on the PATH (#167).
 - Account export and erasure include packages' data (#92).
 - Client IP addresses are resolved through trusted proxy chains (#95), and logged with
