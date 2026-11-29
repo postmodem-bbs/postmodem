@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Build once, test that exact image, promote the tested digest (CONTAINERS.md §6).
-# Each change runs the full pipeline once, in the merge queue:
-# - pull request: checks, an amd64 image and a few e2e jobs, for quick feedback;
-# - merge queue: checks, the multi-arch sha-<sha> image pushed to GHCR, every e2e job against it;
-# - push to main: re-tag the digest the queue tested as :edge. The queue fast-forwards main to
-#   the commit it tested, so nothing is built or tested again;
-# - v* tag: the full pipeline once more, since the release image carries its version.
+# CI by release tier (ADR 0025). Build once, test that exact image, promote the tested digest
+# (CONTAINERS.md §6), but only for release tags:
+# - pull request and push to main: source only (checks, `pnpm build`, the CLI smoke);
+# - vX.Y.0 / vX.0.0 tag (pre-releases too): full, every e2e job against the multi-arch image;
+# - vX.Y.Z tag with Z > 0: quick, the multi-arch image and one e2e job;
+# - manual run: full or quick against any branch, nothing published.
 name: CI
 
 on:
@@ -13,8 +12,14 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-  # The merge queue (CONTRIBUTING.md, Branch rules) tests each group before it lands on main.
-  merge_group:
+  # A change likely to break a browser, a theme or the image: run a tier before it merges.
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Which tier to run (nothing is published)"
+        type: choice
+        options: [full, quick]
+        default: full
 
 permissions:
   contents: read
@@ -25,14 +30,12 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/postmodem-bbs/postmodem
-  # The merge queue and release tags push the image they test; pull requests (forks included)
-  # never push.
-  CAN_PUSH: ${{ (github.event_name == 'merge_group' || startsWith(github.ref, 'refs/tags/v')) && github.repository == 'postmodem-bbs/postmodem' }}
+  # Release tags push the image they test; nothing else (forks included) pushes.
+  CAN_PUSH: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'postmodem-bbs/postmodem' }}
 
 jobs:
   checks:
     name: Lint, typecheck, unit tests, licences
-    if: github.ref != 'refs/heads/main' || github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -83,15 +86,81 @@ jobs:
       - run: pnpm test
       - run: pnpm check:spdx
       - run: pnpm check:licenses
+      - name: Changelog format (ADR 0025)
+        run: |
+          node --test scripts/changelog.test.mjs
+          node scripts/changelog.mjs check
+      - name: Build from source
+        run: pnpm build
       - name: CLI from source (README quickstart, #160)
         env: { POSTMODEM_DATA_DIR: "${{ runner.temp }}/cli-smoke" }
         run: |
           pnpm cli seed-demo
           pnpm cli doctor
 
+  # Which tier this run is (ADR 0025) and, for e2e, which jobs: every entry on `full`, the
+  # entries marked `quick` on `quick`. Pull requests and main are `source`: nothing below runs.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      tier: ${{ steps.tier.outputs.tier }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: tier
+        env:
+          EVENT: ${{ github.event_name }}
+          SUITE: ${{ inputs.suite }}
+        run: |
+          if [ "$EVENT" = push ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF#refs/tags/v}"; core="${v%%-*}"; patch="${core##*.}"
+            if [ "$patch" = 0 ]; then tier=full; else tier=quick; fi
+          elif [ "$EVENT" = workflow_dispatch ]; then tier="$SUITE"
+          else tier=source; fi
+          echo "tier: $tier"
+          echo "tier=$tier" >> "$GITHUB_OUTPUT"
+      # The e2e matrix. Both shipped profiles (PACKAGES.md §5): the full suite on `essentials`, the
+      # default, in solo and stack mode; once more on a `vanilla` board (no packages), where the
+      # tests of a package's own behaviour skip themselves (e2e/helpers.ts, PROFILE).
+      # browser: the full suite · url-browsers: the other URL styles (ADR 0012), if any ·
+      # install: every browser the job uses · load-test: the k6 alarm, run once per CI run ·
+      # quick: also runs on a patch tag (a full run runs every entry).
+      - id: matrix
+        env:
+          TIER: ${{ steps.tier.outputs.tier }}
+        run: |
+          jq -c --arg tier "$TIER" \
+            '{include: [.[] | select($tier == "full" or .quick) | del(.quick)]}' <<'EOF' > matrix.json
+          [
+            { "name": "solo", "mode": "solo", "profile": "essentials", "browser": "chromium",
+              "url-browsers": "chromium", "install": "chromium", "load-test": true, "quick": true },
+            { "name": "solo", "mode": "solo", "profile": "essentials", "browser": "firefox",
+              "url-browsers": "firefox", "install": "firefox" },
+            { "name": "solo", "mode": "solo", "profile": "essentials", "browser": "webkit", "install": "webkit" },
+            { "name": "stack", "mode": "stack", "profile": "essentials", "browser": "chromium",
+              "url-browsers": "chromium,firefox", "install": "chromium firefox" },
+            { "name": "vanilla", "mode": "solo", "profile": "vanilla", "browser": "chromium", "install": "chromium" },
+            { "name": "vanilla", "mode": "solo", "profile": "vanilla", "browser": "firefox", "install": "firefox" },
+            { "name": "vanilla", "mode": "solo", "profile": "vanilla", "browser": "webkit", "install": "webkit" },
+            { "name": "classic-dark", "mode": "solo", "profile": "essentials", "browser": "chromium",
+              "install": "chromium", "theme": "classic", "scheme": "dark" },
+            { "name": "modern-light", "mode": "solo", "profile": "essentials", "browser": "chromium",
+              "install": "chromium", "theme": "modern", "scheme": "light" },
+            { "name": "modern-dark", "mode": "solo", "profile": "essentials", "browser": "chromium",
+              "install": "chromium", "theme": "modern", "scheme": "dark" },
+            { "name": "terminal-light", "mode": "solo", "profile": "essentials", "browser": "chromium",
+              "install": "chromium", "theme": "terminal", "scheme": "light" },
+            { "name": "terminal-dark", "mode": "solo", "profile": "essentials", "browser": "chromium",
+              "install": "chromium", "theme": "terminal", "scheme": "dark" }
+          ]
+          EOF
+          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
+          jq -r '.include[] | "\(.name), \(.browser)"' matrix.json
+
   image:
     name: Build image
-    needs: checks
+    needs: [checks, plan]
+    if: needs.plan.outputs.tier != 'source'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -108,10 +177,10 @@ jobs:
       - name: Version
         id: v
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT";
+          if [ "$CAN_PUSH" = true ]; then echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT";
           else echo "version=0.0.0-dev+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; fi
-      # Pull requests and forks: single-arch image handed to the e2e jobs as an artifact.
-      - name: Build (pull request)
+      # Manual runs: a single-arch image handed to the e2e jobs as an artifact, never pushed.
+      - name: Build (manual run)
         if: env.CAN_PUSH != 'true'
         uses: docker/build-push-action@v7
         with:
@@ -128,8 +197,7 @@ jobs:
       - if: env.CAN_PUSH != 'true'
         uses: actions/upload-artifact@v7
         with: { name: postmodem-image, path: /tmp/postmodem-image.tar, retention-days: 3 }
-      # Merge queue and release tags: multi-arch image pushed once as sha-<sha>. The group's
-      # head commit is the one main is fast-forwarded to, so the push to main only re-tags it.
+      # Release tags: the multi-arch image pushed once as sha-<sha>; `publish` re-tags it.
       - if: env.CAN_PUSH == 'true'
         uses: docker/login-action@v4
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
@@ -171,51 +239,6 @@ jobs:
           echo "compressed amd64 size: $((size / 1048576)) MB"
           test "$size" -lt $((150 * 1048576))
 
-  # The e2e matrix. Both shipped profiles (PACKAGES.md §5): the full suite on `essentials`, the
-  # default, in solo and stack mode; once more on a `vanilla` board (no packages), where the
-  # tests of a package's own behaviour skip themselves (e2e/helpers.ts, PROFILE).
-  # browser: the full suite · url-browsers: the other URL styles (ADR 0012), if any ·
-  # install: every browser the job uses · load-test: the k6 alarm, run once per CI run ·
-  # pr: also runs on pull requests (the merge queue runs every entry).
-  plan:
-    name: E2E plan
-    if: github.ref != 'refs/heads/main' || github.event_name != 'push'
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
-    steps:
-      - id: matrix
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          jq -c --arg event "$EVENT" \
-            '{include: [.[] | select($event != "pull_request" or .pr) | del(.pr)]}' <<'EOF' > matrix.json
-          [
-            { "name": "solo", "mode": "solo", "profile": "essentials", "browser": "chromium",
-              "url-browsers": "chromium", "install": "chromium", "load-test": true, "pr": true },
-            { "name": "solo", "mode": "solo", "profile": "essentials", "browser": "firefox",
-              "url-browsers": "firefox", "install": "firefox" },
-            { "name": "solo", "mode": "solo", "profile": "essentials", "browser": "webkit", "install": "webkit" },
-            { "name": "stack", "mode": "stack", "profile": "essentials", "browser": "chromium",
-              "url-browsers": "chromium,firefox", "install": "chromium firefox", "pr": true },
-            { "name": "vanilla", "mode": "solo", "profile": "vanilla", "browser": "chromium", "install": "chromium", "pr": true },
-            { "name": "vanilla", "mode": "solo", "profile": "vanilla", "browser": "firefox", "install": "firefox" },
-            { "name": "vanilla", "mode": "solo", "profile": "vanilla", "browser": "webkit", "install": "webkit" },
-            { "name": "classic-dark", "mode": "solo", "profile": "essentials", "browser": "chromium",
-              "install": "chromium", "theme": "classic", "scheme": "dark" },
-            { "name": "modern-light", "mode": "solo", "profile": "essentials", "browser": "chromium",
-              "install": "chromium", "theme": "modern", "scheme": "light" },
-            { "name": "modern-dark", "mode": "solo", "profile": "essentials", "browser": "chromium",
-              "install": "chromium", "theme": "modern", "scheme": "dark" },
-            { "name": "terminal-light", "mode": "solo", "profile": "essentials", "browser": "chromium",
-              "install": "chromium", "theme": "terminal", "scheme": "light" },
-            { "name": "terminal-dark", "mode": "solo", "profile": "essentials", "browser": "chromium",
-              "install": "chromium", "theme": "terminal", "scheme": "dark" }
-          ]
-          EOF
-          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
-          jq -r '.include[] | "\(.name), \(.browser)"' matrix.json
-
   # One runner per board and browser, each with a board of its own. The `E2E` job below sums
   # them up and is the required check, so this matrix can change without a ruleset edit.
   e2e:
@@ -224,6 +247,7 @@ jobs:
       # Only for the throwaway CI board; the e2e admin tests sign in with it.
       PM_ADMIN_PASSWORD: ci-admin-passphrase-not-secret
     needs: [plan, image]
+    if: needs.plan.outputs.tier != 'source'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -412,7 +436,8 @@ jobs:
   # then a second run that must change nothing. Part of the `E2E` required check below.
   installer:
     name: Installer (solo demo)
-    needs: image
+    needs: [plan, image]
+    if: needs.plan.outputs.tier != 'source'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -452,12 +477,12 @@ jobs:
         if: failure()
         run: cd "$RUNNER_TEMP/board" && docker compose -f compose.solo.yaml logs --no-color
 
-  # The required check for the e2e matrix (.github/rulesets/main.json). It runs even when an
-  # e2e job fails or the image job never ran, and passes only if every e2e job passed.
+  # The e2e verdict of a tagged or manual run: it runs even when an e2e job fails or the image
+  # job never ran, and passes only if every e2e job passed. `publish` waits for it.
   e2e-gate:
     name: E2E
     needs: [plan, image, e2e, installer]
-    if: always() && (github.ref != 'refs/heads/main' || github.event_name != 'push')
+    if: always() && needs.plan.outputs.tier != 'source'
     runs-on: ubuntu-latest
     steps:
       - name: Every e2e job passed
@@ -471,38 +496,46 @@ jobs:
           test "$PLAN_RESULT" = success && test "$IMAGE_RESULT" = success && test "$E2E_RESULT" = success
           test "$INSTALLER_RESULT" = success
 
-  # Main: the merge queue built, tested and pushed sha-<sha> for this exact commit, so this
-  # only re-tags it. Release tags: the digest this run built and tested.
+  # Release tags only: re-tag the digest this run built and tested, sign it, and open the
+  # GitHub release with the notes from CHANGELOG.md.
   publish:
     name: Promote tested image
-    needs: [image, e2e]
+    needs: [image, e2e-gate]
     if: >-
-      always() && github.event_name == 'push' && github.repository == 'postmodem-bbs/postmodem' &&
-      (github.ref == 'refs/heads/main' || needs.e2e.result == 'success')
+      always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      github.repository == 'postmodem-bbs/postmodem' && needs.e2e-gate.result == 'success'
     runs-on: ubuntu-latest
     permissions:
+      contents: write # the GitHub release
       packages: write
       id-token: write
     steps:
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: sigstore/cosign-installer@v4.1.3 # publishes no moving major tag; Dependabot bumps it
+      # A stable release moves :X.Y, :X and :latest; a pre-release only names itself. Both
+      # move :edge, the newest tagged build (ADR 0025).
       - name: Re-tag the tested digest (no rebuild)
         env:
           DIGEST: ${{ needs.image.outputs.digest }}
         run: |
-          tags=()
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            v="${GITHUB_REF#refs/tags/v}"
-            tags+=("$IMAGE:$v" "$IMAGE:${v%.*}" "$IMAGE:${v%%.*}" "$IMAGE:latest")
-          else
-            if ! DIGEST=$(docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{ .Manifest.Digest }}'); then
-              echo "::error::$IMAGE:sha-$GITHUB_SHA does not exist: only commits that passed the merge queue are promoted."
-              exit 1
-            fi
-            tags+=("$IMAGE:edge")
-          fi
+          v="${GITHUB_REF#refs/tags/v}"
+          tags=("$IMAGE:$v" "$IMAGE:edge")
+          if [[ "$v" != *-* ]]; then tags+=("$IMAGE:${v%.*}" "$IMAGE:${v%%.*}" "$IMAGE:latest"); fi
           test -n "$DIGEST"
           for t in "${tags[@]}"; do docker buildx imagetools create --tag "$t" "$IMAGE@$DIGEST"; done
           cosign sign --yes "$IMAGE@$DIGEST"
+      - name: GitHub release (unless one was written by hand)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"; v="${tag#v}"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already has a release"; exit 0; fi
+          pre=(); [[ "$v" == *-* ]] && pre=(--prerelease)
+          if node scripts/changelog.mjs notes "$v" > notes.md; then
+            gh release create "$tag" --verify-tag --title "Postmodem $v" --notes-file notes.md "${pre[@]}"
+          else
+            gh release create "$tag" --verify-tag --title "Postmodem $v" --generate-notes "${pre[@]}"
+          fi

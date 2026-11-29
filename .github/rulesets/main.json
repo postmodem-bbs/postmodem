@@ -11,18 +11,6 @@
     { "type": "non_fast_forward" },
     { "type": "required_linear_history" },
     {
-      "type": "merge_queue",
-      "parameters": {
-        "merge_method": "SQUASH",
-        "grouping_strategy": "ALLGREEN",
-        "max_entries_to_build": 5,
-        "min_entries_to_merge": 1,
-        "max_entries_to_merge": 5,
-        "min_entries_to_merge_wait_minutes": 1,
-        "check_response_timeout_minutes": 60
-      }
-    },
-    {
       "type": "code_scanning",
       "parameters": {
         "code_scanning_tools": [
@@ -48,8 +36,6 @@
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           { "context": "Lint, typecheck, unit tests, licences", "integration_id": 15368 },
-          { "context": "Build image", "integration_id": 15368 },
-          { "context": "E2E", "integration_id": 15368 },
           { "context": "dco", "integration_id": 15368 }
         ]
       }

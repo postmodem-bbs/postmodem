@@ -27,7 +27,7 @@ Usage: install.sh [options]
   --demo               a demo board: demo content, every account's password is postmodem-demo
   --dir <path>         where the board's files go (default: ./postmodem, or deploy/ itself
                        when run from a checkout)
-  --version <v>        a release (e.g. 0.2.0) or "edge" (the latest build of main);
+  --version <v>        a release (e.g. 0.2.0) or "edge" (the newest tagged build);
                        default: the latest release (edge when run from a checkout)
   --image <ref>        a specific image instead (e.g. postmodem:local)
   --url <url>          the board's public address (solo default: http://localhost:<port>)
