@@ -97,7 +97,7 @@ docker run -d --name postmodem -p 8080:8080 -v postmodem-data:/data --read-only 
 ```
 
 Images are signed with cosign. `:0.1` follows the latest 0.1.x release, and `:edge` is the
-latest tested build of `main`. Inside the container, `postmodem` is the board's command line
+newest tagged build, pre-releases included. Inside the container, `postmodem` is the board's command line
 (`docker exec -i postmodem postmodem doctor`).
 
 | Guide                                   |                                                               |

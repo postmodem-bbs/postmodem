@@ -384,30 +384,32 @@ runtime image never compiles anything:
 
 ## 6. CI/CD pipeline
 
+Tiered by release ([ADR 0025](adr/0025-ci-by-release-tier.md)): pull requests and `main`
+are checked from source, and the image is built and tested only for release tags.
+
 ```
- merge queue (pull requests: amd64 only, nothing pushed, a few e2e jobs)
-   │
-   ├─ lint · typecheck · unit                    (dev target, cached)
-   │
+ pull request · push to main                                        (source: ~3 min)
+   └─ dco · lint · typecheck · unit (Postgres, Valkey, Meilisearch, Przemo fixture)
+      SPDX · licences · changelog · pnpm build · CLI smoke from source
+
+ tag vX.Y.Z  (pre-releases too)
+   ├─ the source checks above
    ├─ build runtime image ── amd64+arm64 ──► push ghcr.io/postmodem-bbs/postmodem:sha-<sha>
-   │        │
-   │        ├─ image scan (Trivy/Grype), SBOM, size budget check
-   │        ├─ integration matrix  {sqlite, postgres 16/17/18} × counters/channels {memory, postgres, valkey}
-   │        ├─ package matrix      {vanilla, essentials, przemo} (+ random subsets nightly)
-   │        ├─ e2e + axe a11y      solo and stack (Classic), plus solo in each shipped theme and scheme
-   │        ├─ upgrade test        previous release → this image (migrations, rollback one version)
-   │        └─ importer test       Przemo dump → this image
-   │
- push to main (the queue fast-forwards main to the commit it tested)
-   └─ re-tag that commit's sha-<sha> digest → :edge · cosign sign   (no rebuild, no tests)
+   │        ├─ CLI smoke, SBOM, provenance, size budget
+   │        ├─ Z = 0 (full):  e2e + axe a11y in solo and stack, essentials and vanilla,
+   │        │                 Chromium/Firefox/WebKit, every shipped theme and scheme;
+   │        │                 URL styles, load test, demo tour
+   │        ├─ Z > 0 (quick): e2e solo on Chromium, with the load test and demo tour
+   │        └─ installer (solo demo, run twice)
+   └─ re-tag the tested digest → :X.Y.Z :X.Y :X :latest :edge  (pre-release: :X.Y.Z-pre :edge)
+      cosign sign · GitHub release with the notes from CHANGELOG.md
 
- tag vX.Y.Z (the full pipeline above, built with the release version)
-   └─ re-tag tested digest → :X.Y.Z :X.Y :X :latest · cosign sign · attest provenance
-      publish compose bundle (deploy/*) as release asset · changelog
+ manual run (workflow_dispatch): full or quick against a branch, nothing published
 ```
 
-- Nightly: Renovate updates for base images and services
-  pinned in `deploy/compose.yaml`, full matrix run.
+- Renovate updates for base images and services pinned in `deploy/compose.yaml` run
+  the source checks like any pull request; run the full tier by hand on one that touches
+  the image.
 - Registry: GHCR primary, Docker Hub mirror (discoverability for hobbyists).
 
 ## 7. Operations baked in

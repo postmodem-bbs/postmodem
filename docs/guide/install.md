@@ -34,7 +34,7 @@ sh deploy/install.sh
 | `--solo`, `--stack` | the shape (default: solo) |
 | `--demo` | a [demo board](demo.md) instead of an empty one |
 | `--dir <path>` | where the board's files go (default `./postmodem`, or `deploy/` from a checkout) |
-| `--version <v>` | a release such as `0.2.0`, or `edge` for the latest build of `main` |
+| `--version <v>` | a release such as `0.2.0`, or `edge` for the newest tagged build, pre-releases included |
 | `--image <ref>` | a specific image, e.g. one you built (`postmodem:local`) |
 | `--url <url>` | the public address (solo default `http://localhost:<port>`) |
 | `--port <n>` | solo: the port on this machine (default 8080) |
@@ -53,7 +53,7 @@ board's data. To change something, edit `.env` in the board's folder and run
 docker run -d --name postmodem -p 8080:8080 -v postmodem-data:/data --read-only --tmpfs /tmp ghcr.io/postmodem-bbs/postmodem:0.1
 ```
 
-`:0.1` follows the latest 0.1.x release; `:edge` is the latest tested build of `main`. Then
+`:0.1` follows the latest 0.1.x release; `:edge` is the newest tagged build, pre-releases included. Then
 create the first administrator. The password goes in on stdin:
 
 ```bash
