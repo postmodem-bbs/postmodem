@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { translator } from "@postmodem/i18n";
+  import { NO_AVATAR } from "#lib/avatar.ts";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
   import Pagination from "#lib/components/Pagination.svelte";
   import Slot from "#lib/components/Slot.svelte";
@@ -101,6 +102,8 @@
         {/if}
         {#if post.authorAvatar}
           <img class="avatar" src={post.authorAvatar} alt="" width="80" height="80" loading="lazy" referrerpolicy="no-referrer" />
+        {:else if post.authorRef !== null}
+          <img class="avatar" src={NO_AVATAR} alt="" width="80" height="80" loading="lazy" />
         {/if}
         {#if post.authorRef !== null}
           <dl class="author-facts">

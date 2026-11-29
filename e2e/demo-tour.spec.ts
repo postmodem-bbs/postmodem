@@ -43,6 +43,11 @@ test("introductions show avatars, signatures and a special rank", async ({ page 
   await expect(
     page.locator("article.post", { hasText: "Hello from Ōsaka" }).locator("img.avatar"),
   ).toBeVisible();
+  // Admin has none: the grey silhouette stands in.
+  await expect(page.locator("article.post", { hasText: "Witamy!" }).locator("img.avatar")).toHaveAttribute(
+    "src",
+    "/images/no-avatar.png",
+  );
   await expectNoAxeViolations(page);
 });
 
@@ -72,6 +77,21 @@ test("Kasia's profile is filled in", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Profile of Kasia");
   await expect(page.locator("main")).toContainText("Gdańsk");
   await expect(page.locator("main")).toContainText("Weteranka forum");
+  const card = page.locator(".profile-card");
+  await expect(card.getByRole("img", { name: "Avatar of Kasia" })).toBeVisible();
+  // Signed in as Kasia, so she is on the board now.
+  await expect(card).toContainText("Online now");
+  await expect(page.locator(".profile-facts")).toContainText(/% of all posts, [\d.]+ a day/);
+  await expectNoAxeViolations(page);
+});
+
+test("a member without an avatar gets the silhouette on the profile", async ({ page }) => {
+  await page.goto("/memberlist.php");
+  await page.getByRole("link", { name: "Admin", exact: true }).first().click();
+  const avatar = page.locator(".profile-card img.avatar");
+  await expect(avatar).toHaveAttribute("src", "/images/no-avatar.png");
+  await expect(avatar).toHaveAttribute("alt", "");
+  expect(await avatar.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
 test("the banned member can't sign in", async ({ page }) => {

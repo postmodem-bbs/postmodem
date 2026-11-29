@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { LANGUAGE_NAMES, translator } from "@postmodem/i18n";
+  import { NO_AVATAR } from "#lib/avatar.ts";
 
   let { data, form } = $props();
   const t = $derived(translator(data.locale));
@@ -130,6 +131,7 @@
       <button type="submit" class="secondary">{t("account-avatar-remove")}</button>
     </form>
   {:else}
+    <img class="avatar" src={NO_AVATAR} alt="" width="80" height="80" />
     <p class="muted">{t("account-avatar-none")}</p>
   {/if}
 
