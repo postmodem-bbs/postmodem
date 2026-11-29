@@ -41,6 +41,13 @@ A change that adds or changes something visible also adds it to the demo board's
 (`apps/server/src/lib/server/demo-content.ts`, appended after the base board) and checks it in
 `e2e/demo-tour.spec.ts`. See [CONTRIBUTING.md, "Demo board"](CONTRIBUTING.md#demo-board).
 
+## The changelog follows noticeable changes
+
+A change a board owner or member would notice adds one line under `## Unreleased` in
+[`CHANGELOG.md`](CHANGELOG.md), ending with its pull request number. Don't tag releases or
+edit released sections unless your human asks. See
+[CONTRIBUTING.md, "Changelog and releases"](CONTRIBUTING.md#changelog-and-releases).
+
 ## How it is enforced
 
 | Layer                                                           | What it does                                                                                                            |

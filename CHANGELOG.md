@@ -1,0 +1,57 @@
+# Changelog
+
+What changed for people who run or use a Postmodem board, newest first. Each pull request
+adds its line under **Unreleased**; cutting a release turns that into a version
+([ADR 0025](docs/adr/0025-ci-by-release-tier.md), [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-releases)). Changes
+nobody running a board would notice (CI, tests, internal docs) are left out.
+
+## Unreleased
+
+### Added
+
+- An installer that sets up a solo or stack board, or a demo, in one command (#171).
+- `postmodem demo`: a demo board in one command, with one-click demo accounts on the
+  sign-in page (#168), and a feature tour that shows every visible feature (#170).
+- Profile pages show the avatar, signature and rank, with ways to get in touch: a private
+  message, an e-mail through the board, or a search for the member's posts (#156).
+- Avatars: upload one, take it from a link, or pick one from the board's gallery, within
+  the board's size limits (#155).
+- Ranks by post count, and special ranks given by an administrator (#153).
+- Members choose their time zone, language and date format (#152).
+- Classic, Modern and Terminal themes, each light and dark (#125).
+- Notification preferences and daily digests (#99).
+- Moderators can move posts to the trash and recover them (#88).
+- Hide-until-reply content (#89).
+- Optional Meilisearch search (#94), and search for packages' content (#91).
+- `postmodem backup` for Postgres boards (#93).
+- Members can change their e-mail address themselves (#82).
+- Sign-in protection against password guessing (#83).
+
+### Changed
+
+- `:edge` is the newest tagged build, pre-releases included, instead of the newest commit
+  on `main`. Tag a pre-release to put a change on it.
+- The image has `postmodem` on the PATH (#167).
+- Account export and erasure include packages' data (#92).
+- Client IP addresses are resolved through trusted proxy chains (#95), and logged with
+  each request (#90).
+
+### Fixed
+
+- `pnpm cli` from a source checkout loads its translations (#166).
+- A Postgres board only reads its own schema, not others in the same database (#116).
+
+### Security
+
+- BBCode tag arguments are parsed in linear time, so a crafted post can't stall the
+  board (#107).
+
+## 0.1.0 — 2026-11-19
+
+The first public beta: reading, writing, moderating and importing a phpBB2 or Przemo
+board. The full notes are on the
+[GitHub release](https://github.com/postmodem-bbs/postmodem/releases/tag/v0.1.0).
+
+### Added
+
+- Postmodem 0.1.0, the public beta (M2a).

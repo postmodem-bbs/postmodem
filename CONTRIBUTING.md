@@ -74,10 +74,35 @@ that adds or changes something visible updates the demo in the same pull request
    fixture, and specs depend on its IDs.
 2. Add a check that it's there to [`e2e/demo-tour.spec.ts`](e2e/demo-tour.spec.ts).
 3. If it belongs in the guided tour, add a step to [`docs/LIVE-DEMO.md`](docs/LIVE-DEMO.md).
+4. Add its line to [`CHANGELOG.md`](CHANGELOG.md) (see [Changelog and releases](#changelog-and-releases)).
 
 To look at it, rebuild a local demo board: `pnpm cli demo --reset` (SQLite, with the board
 stopped), or remove the container's volume. Every demo account signs in with one click from
 the sign-in page; the password is `postmodem-demo`.
+
+## Changelog and releases
+
+[`CHANGELOG.md`](CHANGELOG.md) is the one source of release notes
+([ADR 0025](docs/adr/0025-ci-by-release-tier.md)).
+
+- **Every pull request** that a board owner or member would notice adds one line under
+  `## Unreleased`, in `### Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or
+  `Security`, ending with its pull request number (`(#172)`). Mark an incompatible change
+  `**Breaking**`. CI, tests and internal docs add none.
+- **The version follows from it.** `node scripts/changelog.mjs next` prints it: a patch
+  when Unreleased holds only `Fixed` and `Security`, a minor otherwise, a major for a
+  breaking change from 1.0 on.
+- **Cutting a release:** in a pull request, rename `## Unreleased` to
+  `## X.Y.Z — YYYY-MM-DD` and open a new empty `## Unreleased` above it. Once it has
+  merged, tag the merge commit and push the tag:
+
+  ```bash
+  git tag -s vX.Y.Z -m "Postmodem X.Y.Z" && git push origin vX.Y.Z
+  ```
+
+  CI builds and tests the image for that tier, publishes it and opens the GitHub release
+  with that version's notes. If the tag fails, fix it in a new patch: tags are never moved.
+- **Pre-releases** (`vX.Y.Z-rc.1`, `-beta.1`) work the same way and move only `:edge`.
 
 ## Tracking work
 
@@ -108,24 +133,21 @@ docs say _what_ and _why_; the Project says _where it stands_.
 that passed CI, and its history is never rewritten.
 
 - **Pull requests only.** No direct pushes to `main`, no force-pushes, no
-  deleting it. Pull requests land through the **merge queue**, squashed, so
-  `main` stays linear and each commit names its pull request (`… (#75)`).
-- **Merge queue.** When a pull request is ready, choose "Merge when ready" (or
-  run `gh pr merge <n> --auto`). The queue tests it on top of `main` and of the
-  pull requests queued ahead of it, then merges it. Nobody needs to update a
-  branch by hand. A pull request whose group fails leaves the queue and stays
-  open.
-- **Required checks:** `Lint, typecheck, unit tests, licences`, `Build image`,
-  `E2E` and `dco`, on the pull request and again on its merge-queue group.
-  `E2E` passes only when every e2e job passed. There is one job per board and
-  browser (`E2E + accessibility (vanilla, webkit)` and so on), so a failing
-  browser shows on its own and can be re-run alone.
-- **Where CI runs what:** a pull request runs the checks, an amd64 image and a
-  few e2e jobs (solo, stack and vanilla on Chromium) for quick feedback. Its
-  merge-queue group runs the whole matrix against the multi-arch image it
-  pushes as `sha-<sha>`, so Firefox, WebKit and theme failures can first show
-  up there. The push to `main` builds and tests nothing: the queue already
-  tested that commit, and the push only re-tags its image as `:edge`.
+  deleting it. Pull requests are squash-merged, so `main` stays linear and each
+  commit names its pull request (`… (#75)`). Merge with "Squash and merge" (or
+  `gh pr merge <n> --squash --auto`) once the required checks pass.
+- **Required checks:** `Lint, typecheck, unit tests, licences` and `dco`. They
+  check the source: lint, typecheck, unit tests against Postgres, Valkey,
+  Meilisearch and the Przemo fixture, SPDX headers, licences, the changelog's
+  format, `pnpm build` and the CLI from source. They run again on the push to
+  `main`.
+- **Where CI runs what** ([ADR 0025](docs/adr/0025-ci-by-release-tier.md)):
+  pull requests and `main` are checked from source only. The image and the e2e
+  suite run for release tags: every e2e job (both modes, both profiles, three
+  browsers, every theme) for a `vX.Y.0` or `vX.0.0` tag, one job (solo,
+  Chromium) for a patch tag. A change likely to break a browser, a theme or the
+  image runs a tier by hand first: **Actions → CI → Run workflow** on its
+  branch, or `gh workflow run ci.yml --ref <branch> -f suite=full`.
 - **Code scanning:** CodeQL (GitHub's default setup) must have analysed the
   pull request, and the pull request must not introduce a high or critical
   security alert, or an error-level alert. Fix the alert, or have a maintainer
