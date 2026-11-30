@@ -9,6 +9,9 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- A **Release notes** link in every board's footer, to the notes of each version up to the
+  one the board runs. The demo board also has a Release notes forum, one thread per
+  version (#178).
 - Members without an avatar show a grey silhouette on their profile, beside their posts
   and in their account settings (#177).
 - Profiles put the avatar, name, rank and an "Online now" marker together, and show a

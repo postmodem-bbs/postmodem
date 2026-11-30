@@ -1054,3 +1054,31 @@ tr.pm-unread a {
 .notice {
   border-inline-start: 4px solid var(--pm-color-link);
 }
+/* /release-notes (#175): one panel per version. */
+.release {
+  margin-bottom: var(--pm-space-3);
+}
+.release h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--pm-space-2);
+  font-size: 1.2rem;
+  margin-top: 0;
+}
+.release h3 {
+  font-size: 1rem;
+  margin-bottom: var(--pm-space-1);
+}
+.release-date {
+  color: var(--pm-color-text-muted);
+  font-size: 0.8em;
+  font-weight: normal;
+}
+.release-current {
+  font-size: 0.75em;
+  font-weight: 600;
+  padding: 0 var(--pm-space-2);
+  border: 1px solid var(--pm-color-border);
+  border-radius: var(--pm-radius);
+}

@@ -101,3 +101,20 @@ test("the banned member can't sign in", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("You have been banned from this board.");
 });
+
+test("the footer links to the release notes, and the demo board has a thread per version", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Release notes" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Release notes");
+  const first = page.locator("#v0\\.1\\.0");
+  await expect(first.getByRole("heading", { level: 2 })).toContainText("0.1.0");
+  await expect(first.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await openTopic(page, "Informacje o wydaniach · Release notes", "Postmodem 0.1.0 (2026-11-19)");
+  const post = page.locator(".post").first();
+  await expect(post).toContainText("Postmodem");
+  await expect(post).toContainText("Added");
+});

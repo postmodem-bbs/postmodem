@@ -14,6 +14,7 @@ import { demoAvatarPng } from "./demo-avatars.ts";
 import {
   GUEST_ANSWER,
   MEMORIES,
+  RELEASE_NOTES,
   RULES,
   SHOWCASE,
   TOUR_CATEGORY,
@@ -27,6 +28,7 @@ import {
 } from "./demo-content.ts";
 import { INSTALLED_PACKAGES, packagePermissions } from "./packages.ts";
 import { seedDefaultRanks } from "./ranks.ts";
+import { RELEASES, releaseBbcode } from "./release-notes.ts";
 
 /**
  * Demo members (not Admin) can sign in with this password, to try what registered users and
@@ -293,10 +295,22 @@ export async function seedDemo(
       ranks,
       files,
     });
+    const notes = await seedReleaseNotes(r, { tick, topic });
 
-    for (const node of [news, park, retro, computers, software, members, modroom, archive, ...tour.forums])
+    for (const node of [
+      news,
+      park,
+      retro,
+      computers,
+      software,
+      members,
+      modroom,
+      archive,
+      ...tour.forums,
+      notes.forum,
+    ])
       await r.nodes.recount(node.id);
-    for (const person of [...people, ...tour.members])
+    for (const person of [...people, ...tour.members, notes.author])
       await r.users.update(person.id, { postCount: authored.get(person.id) ?? 0 });
     await r.audit.append({
       actorId: null,
@@ -305,7 +319,7 @@ export async function seedDemo(
       targetId: "demo",
       details: { topics: topicCount, posts: postCount },
     });
-    return { created: true, forums: 8 + tour.forums.length, topics: topicCount, posts: postCount };
+    return { created: true, forums: 9 + tour.forums.length, topics: topicCount, posts: postCount };
   });
 }
 
@@ -457,6 +471,30 @@ async function seedTour(r: Repositories, c: TourContext) {
   }
 
   return { forums: [...forums.values()], members };
+}
+
+/** The Release notes forum: a thread per released version, oldest first so the newest is on top. */
+async function seedReleaseNotes(r: Repositories, c: Pick<TourContext, "tick" | "topic">) {
+  const author = await r.users.create({ username: RELEASE_NOTES.author, email: null, createdAt: c.tick() });
+  const category = await r.nodes.create({
+    parentId: null,
+    kind: "category",
+    title: RELEASE_NOTES.category,
+    position: 4,
+  });
+  const forum = await r.nodes.create({
+    parentId: category.id,
+    kind: "forum",
+    title: RELEASE_NOTES.forum,
+    description: RELEASE_NOTES.description,
+    position: 1,
+  });
+  for (const release of RELEASES.toReversed())
+    if (release.version && release.date)
+      await c.topic(forum.id, RELEASE_NOTES.title(release.version, release.date), "normal", [
+        [author.id, releaseBbcode(release)],
+      ]);
+  return { forum, author };
 }
 
 /**
