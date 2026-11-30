@@ -546,6 +546,10 @@ add-ons can't access IP or user agent at all.
 | **Uninstall** | Data kept for a grace period (default 30 days) with "export" and "purge now" buttons; then purged by a job |
 | **Graduate** | `postmodem ext graduate` scaffolds a tier-2 module with the same id; collections/fields stay valid and can be migrated to real tables later |
 
+The same lifecycle applies to every kind of extension: packages, add-ons, modules and
+themes. Only an admin enables or disables one, in the admin panel or with the CLI
+([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)).
+
 Tier-1 changes take effect **without a restart** (registries for tier-1
 declarations are hot-swappable; tier-2 remains restart-to-apply, see
 EXTENSION-POINTS §17.4).

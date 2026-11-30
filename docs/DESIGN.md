@@ -237,6 +237,11 @@ feature should be able to make it in an evening with HTML and a bit of JS.
 Someone writing a big mod should get a full, typed SDK. Both tiers use the same
 package format, the same capability system and the same admin experience.
 
+Whatever its tier or kind (package, add-on, module, theme), **an extension is
+enabled and disabled by an admin** in the admin panel, or with
+`postmodem ext enable|disable`. Installing its files never turns it on
+([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)).
+
 ### 6.1 The tiers
 
 | | **Add-on** (tier 1) | **Module** (tier 2) |
@@ -483,7 +488,8 @@ accounts and sessions: Argon2id, opaque server-side sessions, delays not lockout
 job queue v0 in the database, and mail only through it ([ADR 0017](adr/0017-job-queue-v0-and-mail.md)),
 the Przemo importer: keep ids, decode per value, self-contained forum grants ([ADR 0018](adr/0018-przemo-importer.md)),
 package tiers with `essentials` as the default profile ([ADR 0019](adr/0019-package-tiers-and-essentials-profile.md)),
-importer work in the Beta phase, before 1.0 ([ADR 0024](adr/0024-importer-work-in-the-beta-phase.md)).
+importer work in the Beta phase, before 1.0 ([ADR 0024](adr/0024-importer-work-in-the-beta-phase.md)),
+every extension enabled and disabled by an admin, never by its files ([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)).
 
 No architecture decisions are open. Owner actions still open:
 register `postmodem.app` (#46), create the `@postmodem` npm organisation (#47), and get the

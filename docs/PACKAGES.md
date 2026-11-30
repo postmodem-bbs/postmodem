@@ -1,6 +1,6 @@
 # Postmodem — Przemo, unbundled: package catalog & infrastructure profile
 
-Status: **draft** · 2026-11-17 · companions: [DESIGN.md](DESIGN.md) · [PARITY.md](PARITY.md) · [CONTAINERS.md](CONTAINERS.md)
+Status: **draft** · 2026-11-17 · companions: [DESIGN.md](DESIGN.md) · [PARITY.md](PARITY.md) · [CONTAINERS.md](CONTAINERS.md) · [CATALOGUE.md](CATALOGUE.md) (Przemo's own add-on list, mapped to these packages)
 
 > **Design document.** It describes where Postmodem is going, so parts of it are planned, not
 > built. For installing, running and developing the board as it is today, see the
