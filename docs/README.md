@@ -20,6 +20,7 @@ These describe the target design; parts are planned, not built.
 | [DESIGN.md](DESIGN.md) | the overall design |
 | [CONTAINERS.md](CONTAINERS.md) | container-first development and delivery |
 | [PACKAGES.md](PACKAGES.md) | Przemo's features as packages, and the profiles |
+| [CATALOGUE.md](CATALOGUE.md) | Przemo's published add-on list, mapped to packages: what is built, planned, new or dropped |
 | [PARITY.md](PARITY.md) | the Przemo feature parity matrix |
 | [EXTENSION-POINTS.md](EXTENSION-POINTS.md) | the core's extension points (SDK v1) |
 | [PLATFORM-SERVICES.md](PLATFORM-SERVICES.md) | services for tier-1 add-ons |
