@@ -68,8 +68,9 @@ and everything above Core must be switchable off, as in Przemo.
 | Notify author on delete/move (method: PM/email; mods may skip) | Module `moderation` | Via `notifications`; "silent" option needs a capability |
 | Topic review on reply, topic preview | Core | |
 | Post preview on hover (overlib "cloud") | Theme | Accessible popover with the first N chars; keyboard/focus triggered; off on touch |
-| Who viewed this topic (all / admins & mods only) | Module `read-tracking` | Opt-in, retention-limited; GDPR note in the privacy policy |
-| Hide "who viewed" / hide "edited" for admin actions | Setting | |
+| Who viewed this topic (all / admins & mods only) | Module `read-tracking` | Off by default; names only, no times; ignores hide both ways. GDPR note in the privacy policy |
+| Browser and OS icons on posts (`cagent`) | Add-on `post-user-agent` | A coarse label (mobile or desktop, OS, browser), hidden unless the member shows it. The full string is kept for one month, for staff with a capability |
+| Hide "who viewed" / hide "edited" for admin actions | Setting | "Who viewed": a per-role default for being listed, which each member can override (regular members can opt out) |
 | Polls | Module `polls` | |
 | "Helped" points | Module `reactions` | A "helpful" reaction that feeds user points; plus a "solved" marker |
 | Printable view | Theme | Print stylesheet, no separate page |
@@ -83,7 +84,7 @@ and everything above Core must be switchable off, as in Przemo.
 | `[hide]`: content hidden until the reader replies | Module `editor` | Server-side check, never just CSS. Hidden from feeds and federation |
 | `[fade]`, `[scroll]` | Add-on `fun-bbcode` | Animation respects `prefers-reduced-motion`. Marquee replaced by CSS |
 | FrEaK & l33t text buttons | Add-on `fun-bbcode` | Editor-side text transforms |
-| HTML in posts, allowed tags; HTML per role (admin/jr admin/mod) | Module `editor` | Sanitised allow-list only, granted by the capability `markup.html` |
+| HTML in posts, allowed tags; HTML per role (admin/jr admin/mod) | Dropped → reworked | No HTML in posts. Custom BBCodes carry a capability for who may use them, so staff can have their own tags that render for everyone |
 | BBCode/smilies restricted for guests; max smilies per post | Setting | |
 | Smilies (+ ACP manager, path) | Module `editor` | Packs importable from the legacy `smilies` table |
 | Quick reply (last page only, hidden for guests, expiry option) | Core | Same editor, collapsed |
@@ -158,7 +159,7 @@ and everything above Core must be switchable off, as in Przemo.
 | Inbox/sent/save boxes with limits (admin ×6, mod ×3) | Module `messages` | Conversations replace boxes; quotas per role, archive instead of "savebox" |
 | PM attachments | Module `messages` + `attachments` | |
 | PM graphic quota bar | Theme | |
-| ACP PM viewer (`admin_priv_msgs`) | Dropped → reworked | Admins read PMs only when they're **reported**; privacy by default |
+| ACP PM viewer (`admin_priv_msgs`) | Dropped → reworked | Staff read PMs only when a participant **reports** them; privacy by default. Reviewing is a capability (staff roles by default); the report keeps a copy with context; each opening is audited |
 
 ## 8. Attachments
 
@@ -223,7 +224,7 @@ motion / density / font size (new) · theme + light/dark (new).
   problem no longer exists (meta refresh, `$_GET` protection, POST logging,
   SQL console, autorepair, loading screen, links in new windows).
 - **Reworked:** COPPA → age gate, PM viewer → reported-only, GG → notifiers,
-  password rules → NIST.
+  password rules → NIST, HTML in posts → custom BBCodes per role.
 - **New in the design because of this audit:** merging double posts, post
   expiry, `[hide]` BBCode, moderation action notices, author notifications on
   delete/move, the per-user preferences framework, a general `pages` add-on,
