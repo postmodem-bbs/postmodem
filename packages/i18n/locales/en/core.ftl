@@ -22,6 +22,7 @@ release-notes-title = Release notes
 release-notes-intro = What changed in each version of Postmodem, newest first. This board runs { $version }.
 release-notes-unreleased = Not released yet
 release-notes-current = This board's version
+release-notes-current-build = This board runs a build with these changes
 release-notes-empty = This build carries no release notes.
 release-notes-kind-added = Added
 release-notes-kind-changed = Changed

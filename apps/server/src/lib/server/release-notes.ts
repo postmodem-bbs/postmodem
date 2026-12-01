@@ -67,6 +67,18 @@ export function parseChangelog(text: string): Release[] {
     .filter((r) => r.version !== null || r.groups.length);
 }
 
+/**
+ * The section the board runs, as its id on /release-notes: `v0.1.0` for that release, or
+ * `unreleased` for a build after the last tag (`0.1.0+54.g2fc237e`, scripts/build-version.mjs)
+ * or a development build, which carry the changes not released yet. `null` when no section fits.
+ */
+export function runningSection(version: string, releases: Release[]): string | null {
+  const v = version.replace(/^v/, "");
+  if (releases.some((r) => r.version === v)) return `v${v}`;
+  const ahead = v.includes("+") || v.startsWith("0.0.0-dev");
+  return ahead && releases.some((r) => r.version === null) ? "unreleased" : null;
+}
+
 const INLINE = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|(?<![\w&/])#(\d+)\b/g;
 
 /** An entry's Markdown, as the few pieces a changelog uses. */

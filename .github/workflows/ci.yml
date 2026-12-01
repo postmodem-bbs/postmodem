@@ -88,7 +88,7 @@ jobs:
       - run: pnpm check:licenses
       - name: Changelog format (ADR 0025)
         run: |
-          node --test scripts/changelog.test.mjs
+          node --test scripts/changelog.test.mjs scripts/build-version.test.mjs
           node scripts/changelog.mjs check
       - name: Build from source
         run: pnpm build
@@ -171,6 +171,8 @@ jobs:
       digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags, for an untagged image's version
       - uses: docker/setup-qemu-action@v4
         if: env.CAN_PUSH == 'true'
       - uses: docker/setup-buildx-action@v4
@@ -178,7 +180,7 @@ jobs:
         id: v
         run: |
           if [ "$CAN_PUSH" = true ]; then echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT";
-          else echo "version=0.0.0-dev+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; fi
+          else echo "version=$(node scripts/build-version.mjs)" >> "$GITHUB_OUTPUT"; fi
       # Manual runs: a single-arch image handed to the e2e jobs as an artifact, never pushed.
       - name: Build (manual run)
         if: env.CAN_PUSH != 'true'

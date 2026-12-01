@@ -38,6 +38,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 - `:edge` is the newest tagged build, pre-releases included, instead of the newest commit
   on `main`. Tag a pre-release to put a change on it (#176).
+- A board built from source, or an image built from an untagged commit, reports its
+  version from git, such as `0.1.0+54.g2fc237e`, instead of `0.0.0-dev` (#178).
 - The image has `postmodem` on the PATH (#167).
 - Account export and erasure include packages' data (#92).
 - Client IP addresses are resolved through trusted proxy chains (#95), and logged with

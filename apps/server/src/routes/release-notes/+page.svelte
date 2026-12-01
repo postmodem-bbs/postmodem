@@ -25,11 +25,14 @@
 <p>{t("release-notes-intro", { version: running })}</p>
 
 {#each data.releases as release (release.version ?? "unreleased")}
-  <section class="panel release" id={release.version ? `v${release.version}` : "unreleased"}>
+  {@const id = release.version ? `v${release.version}` : "unreleased"}
+  <section class="panel release" {id}>
     <h2>
       {release.version ?? t("release-notes-unreleased")}
       {#if release.date}<span class="release-date"><time datetime={release.date}>{day.format(new Date(release.date))}</time></span>{/if}
-      {#if release.version === running}<span class="release-current">{t("release-notes-current")}</span>{/if}
+      {#if id === data.running}
+        <span class="release-current">{t(release.version ? "release-notes-current" : "release-notes-current-build")}</span>
+      {/if}
     </h2>
     {#if release.intro.length}<p>{@render text(release.intro)}</p>{/if}
     {#each release.groups as group (group.kind)}

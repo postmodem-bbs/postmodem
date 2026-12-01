@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { inline, parseChangelog, RELEASES, releaseBbcode } from "./release-notes.ts";
+import { inline, parseChangelog, RELEASES, releaseBbcode, runningSection } from "./release-notes.ts";
 
 const SAMPLE = `# Changelog
 
@@ -56,6 +56,24 @@ describe("parseChangelog", () => {
       SAMPLE.replace("## Unreleased\n", "## Unreleased\n\n### Fixed\n\n- A fix.\n"),
     );
     expect(withNext[0]!.version).toBeNull();
+  });
+});
+
+describe("runningSection", () => {
+  const unreleased = { version: null, date: null, intro: [], groups: [] };
+  const released = { version: "0.1.0", date: "2026-11-19", intro: [], groups: [] };
+  it("marks a release the board runs exactly", () => {
+    expect(runningSection("0.1.0", [unreleased, released])).toBe("v0.1.0");
+    expect(runningSection("v0.1.0", [unreleased, released])).toBe("v0.1.0");
+  });
+  it("marks Not released yet for a build after a tag or a development build", () => {
+    expect(runningSection("0.1.0+54.g2fc237e", [unreleased, released])).toBe("unreleased");
+    expect(runningSection("0.0.0-dev", [unreleased, released])).toBe("unreleased");
+    expect(runningSection("0.0.0-dev+g2fc237e", [unreleased, released])).toBe("unreleased");
+  });
+  it("marks nothing when no section fits", () => {
+    expect(runningSection("0.1.0+54.g2fc237e", [released])).toBeNull();
+    expect(runningSection("0.2.0", [unreleased, released])).toBeNull();
   });
 });
 

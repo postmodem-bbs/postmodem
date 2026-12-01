@@ -99,9 +99,18 @@ export interface AppContext {
 /** How quickly a setting changed elsewhere (CLI, another replica) reaches this process. */
 export const SETTINGS_REFRESH_MS = 5_000;
 
+/** The build's version from git (#175); POSTMODEM_VERSION and POSTMODEM_REVISION win. */
+const BUILT = typeof __POSTMODEM_BUILD__ === "undefined" ? null : __POSTMODEM_BUILD__;
+
 export function readConfig(env: Record<string, string | undefined> = process.env): LoadedConfig {
   return loadConfig({
-    env,
+    env: BUILT
+      ? {
+          ...env,
+          POSTMODEM_VERSION: env.POSTMODEM_VERSION ?? BUILT.version,
+          POSTMODEM_REVISION: env.POSTMODEM_REVISION ?? BUILT.revision,
+        }
+      : env,
     readFile: (p) => {
       try {
         return readFileSync(p, "utf8");

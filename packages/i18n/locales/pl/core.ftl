@@ -24,6 +24,7 @@ release-notes-title = Informacje o wydaniach
 release-notes-intro = Co zmieniło się w kolejnych wersjach Postmodemu, od najnowszej. To forum działa na wersji { $version }.
 release-notes-unreleased = Jeszcze niewydane
 release-notes-current = Wersja tego forum
+release-notes-current-build = To forum działa na kompilacji z tymi zmianami
 release-notes-empty = Ta kompilacja nie zawiera informacji o wydaniach.
 release-notes-kind-added = Dodano
 release-notes-kind-changed = Zmieniono

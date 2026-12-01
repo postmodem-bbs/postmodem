@@ -4,6 +4,7 @@ import { chmodSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "esbuild";
+import { buildVersion } from "../../../scripts/build-version.mjs";
 
 /** Vite's `?raw` imports (the i18n catalogues, `*.ftl?raw`) as text, as the web build has them. */
 const rawImports = {
@@ -37,6 +38,8 @@ await build({
   banner: {
     js: "import { createRequire as __pmCreateRequire } from 'node:module'; const require = __pmCreateRequire(import.meta.url);",
   },
+  // The version and revision from git, unless the environment sets them (#175).
+  define: { __POSTMODEM_BUILD__: JSON.stringify(buildVersion()) },
   logLevel: "warning",
 });
 chmodSync(out, 0o755);
