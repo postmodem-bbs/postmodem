@@ -111,14 +111,14 @@ Legend — **T1** add-on · **T2** module · Data: **R** relational (low write),
 | `post-preview` | T1 | `overlib`, `post_overlib`, `topic_preview` | none | read-only API for excerpts |
 | `print` | T1 | printview.php | none | print stylesheet slot |
 | `polls-plus` | T2 | `vote_max`, `vote_hide`, `vote_tothide`, `vote_voted`, `vote_cast` | R | extends core poll model (multi-choice, hidden results, record of who voted what) |
-| `post-user-agent` | T2 | `posts.user_agent`, `cagent` | side field | **request context in events** |
+| `post-user-agent` | T2 | `posts.user_agent`, `cagent` | side field (coarse label) + **A** (full string) + retention **J** (one month) | **request context in events**; the label is hidden unless the member shows it (a preference, off by default); capability `user.viewUserAgent` for the full string |
 | `marked-posts` | T2 | `posts.post_marked` | side field | mod action + search filter *(exact semantics to confirm)* |
 
 ### 2.3 Markup
 
 | Package | Tier | Replaces | Data | Needs |
 |---|---|---|---|---|
-| `bbcode-extras` | T1 | `button_*` (center, fade, scroll), `color_box`, `allow_bbcode_quest`, `restrict_smilies`, `max_smilies`, `smile_order` | settings | declarative tags; per-role tag toggles |
+| `bbcode-extras` | T1 | `button_*` (center, fade, scroll), `color_box`, `allow_bbcode_quest`, `restrict_smilies`, `max_smilies`, `smile_order` | settings | declarative tags; per-role tag toggles; a capability per custom tag for who may use it, checked when the post is saved |
 | `fun-text` | T1 | `freak` (FrEaK & l33t) | none | editor toolbar slot |
 | `hide-until-reply` | T2 | `[hide]` | none | **render filter with viewer context**; excluded from feeds, federation and search snippets |
 | `html-markup` | T2 | `admin_html`, `jr_admin_html`, `mod_html` | settings | sanitiser allow-list by capability |
@@ -150,10 +150,10 @@ Legend — **T1** add-on · **T2** module · Data: **R** relational (low write),
 | `login-security` | T2 | `max_login_error`, `block_time`, `user_badlogin/blocktime/block_by`, `min_password_len`, `force_complex_password`, `password_not_login`, `user_ip_login_check` | R + C (attempts) | **auth filters** (login attempt, password policy, session validation). *On by default; disabling it is discouraged* |
 | `ip-logging` | T2 | `user_ip`, `clog`, `ipview`, `address_whois` | **A** + retention **J** | request context; capability `user.viewIp` |
 | `bans-plus` | T2 | `ban_time/expire_time/by_userid/priv_reason/pub_reason*/host` | R | ban-check filter; expiry job |
-| `reports` | T2 | report.php, `reporter_id`, `report_*` | R + RT (mod badge) | slots on post; notifications |
+| `reports` | T2 | report.php, `reporter_id`, `report_*`, `admin_priv_msgs` (reported messages only) | R + RT (mod badge) | slots on post and private message; notifications; a reported private message is copied with some context; capability to review reported private messages, staff roles by default; each opening in the audit log |
 | `warnings` | T2 | `users_warnings`, `warnings_*`, `*_warnings` | R + **J** (expiry, thresholds) | sanctions: deny-posting / ban via permission grants |
 | `mod-notices` | T2 | `del_notify_*`, `del_user_notify` | none | moderation events → notifications |
-| `topic-viewers` | T2 | `topic_view`, `who_viewed*`, `hide_viewed_admin`, topic_spy.php, `mod_spy*` | **C high write** + retention **J** | topic open event; audit log for spy access |
+| `topic-viewers` | T2 | `topic_view`, `who_viewed*`, `hide_viewed_admin`, topic_spy.php, `mod_spy*` | none of its own: reads `unread-tracking`'s read state | names only, no times; off by default; a per-role default for being listed, which each member can override (a preference); ignore-users hides members from each other both ways |
 | `censor-bypass` | T2 | `show_badwords` | none | render filter with viewer context |
 | `admin-tools` | T2 | prune users, delete users, prune user posts, post-count resync, resync stats | **J** | bulk jobs with dry-run |
 
@@ -254,7 +254,9 @@ profile. `shoutbox`, `groups-plus`, `name-colours`, `topic-prefixes`, `post-merg
 `stats-widgets` (latest, most active and most viewed topics, top posters), `theme-manager`, `visitors`, `staff`, `pages`, `announcements`, `nav-links`, `seo`, `print`,
 `notify-admin`, `display-preferences`, `listing-options`, `topic-subtitle`, `topic-colours`,
 `topic-timeline`, `registration-rules`, `profile-photo`, `ranks-plus`, `activity-stats`,
-`share`, `seeker`, `bbcode-extras` (center and the colour picker only), `post-preview`.
+`share`, `seeker`, `bbcode-extras` (center and the colour picker only), `post-preview`,
+`post-user-agent`, `topic-viewers` (both moved from C, owner, 2026-12-01: see
+[CATALOGUE.md](CATALOGUE.md#questions-for-the-owner)).
 
 **C: not built by the project.** Left to third parties; their legacy data is reported, not
 imported.
@@ -262,7 +264,7 @@ imported.
 | Why | Packages |
 |---|---|
 | Dated | `fun-text`, the fade/scroll/glow BBCode, `debug-footer`, `quick-register`, `topic-start-date`, `post-icons`, `signature-images`, `avatar-plus`, `gender` |
-| Hostile to privacy or security | `topic-viewers` ("who viewed", moderator spy), `html-markup` (HTML in posts), `post-user-agent` |
+| Hostile to security | `html-markup` (HTML in posts). Staff-only custom tags in `bbcode-extras` replace it |
 | Dead service | the Gadu-Gadu notifier; `notifier-push` / `-matrix` / `-webhook` replace it as tier B |
 | Unclear value for the effort | `threaded-view`, `marked-posts`, `censor-bypass`, `ads`, the other `stats-widgets` |
 

@@ -10,8 +10,8 @@ Przemo's own site publishes a list of the add-ons in *phpBB modified by Przemo*
 of them. PACKAGES.md was cut from Przemo's uninstaller, which is the source of truth for which
 tables and settings Przemo added; this list is the source for **what people know the
 add-ons as**. The owner wants every add-on on it available on a Postmodem board (2026-11-30):
-bundled with the image, and listed on the marketplace too. Exceptions are the rows marked
-*Dropped* and *Review*. Each row says where the add-on lives in Postmodem.
+bundled with the image, and listed on the marketplace too. The exceptions are the rows marked
+*Dropped*. Each row says where the add-on lives in Postmodem.
 
 **Status:**
 
@@ -21,24 +21,11 @@ bundled with the image, and listed on the marketplace too. Exceptions are the ro
 - **New:** not in PACKAGES.md yet. Several of these aren't in the Przemo source this
   project imports from, so a later Przemo version or a separate download must have added them.
 - **Dropped:** left out, for the reason given (PARITY.md, PACKAGES.md §2.10).
-- **Review:** the owner wants it, but an earlier decision ruled against it
-  (privacy, security, or core versus package). The owner decides.
 
-Counts: Built 30 · Core 18 · Planned 68 · New 18 · Dropped 14 · Review 4 · 152 add-ons.
+Counts: Built 30 · Core 18 · Planned 72 · New 18 · Dropped 14 · 152 add-ons.
 
 The tables below are grouped by status, with *Dropped* last. The **#** column keeps the
 add-on's position on Przemo's list.
-
-### Review (4)
-
-Your decision: an earlier decision ruled against these.
-
-| # | Add-on (as Przemo lists it) | Postmodem | Note |
-|---|---|---|---|
-| 8 | Admin Private Messages Viewer | `reports` | PARITY reworked it to reported messages only. Reading members' private messages is the privacy problem it was dropped for |
-| 12 | Allow HTML Only for Mod or/and Admin | `html-markup` | Tier C as hostile to security: HTML in posts |
-| 55 | Graphically User Agent | `post-user-agent` | Tier C as hostile to privacy |
-| 152 | Who Viewed Topic | `topic-viewers` | Tier C as hostile to privacy |
 
 ### New (18)
 
@@ -65,7 +52,7 @@ Not in PACKAGES.md yet: each needs a tier and a priority ([#179](https://github.
 | 133 | Strong Modified ezPortal | `portal` | Not in our source |
 | 135 | Take part in discussion | `listing-options` | Marks topics you've posted in |
 
-### Planned (68)
+### Planned (72)
 
 A package already in PACKAGES.md, not built yet.
 
@@ -73,8 +60,10 @@ A package already in PACKAGES.md, not built yet.
 |---|---|---|---|
 | 3 | Admin FAQ Editor | `pages` | FAQ as a Markdown page |
 | 6 | Admin Voting | `polls-plus` | Who voted, for admins |
+| 8 | Admin Private Messages Viewer | `reports` | Reported messages only, by staff with the review capability (owner, 2026-12-01) |
 | 9 | Advanced Banned User Management | `bans-plus` |  |
 | 11 | Allow Avatar | `avatar-plus` | Avatar on or off per post |
+| 12 | Allow HTML Only for Mod or/and Admin | `bbcode-extras` | No HTML in posts: custom BBCodes that only some roles may use (owner, 2026-12-01) |
 | 14 | Auto group | `groups-plus` | Auto-join by post count |
 | 19 | Bantron Mod | `bans-plus` |  |
 | 20 | Ban Check all Time | `bans-plus` | Ban checked on every request, not only at sign-in |
@@ -96,6 +85,7 @@ A package already in PACKAGES.md, not built yet.
 | 51 | Gender | `gender` |  |
 | 52 | Generated page time | `debug-footer` |  |
 | 53 | Global Announcment | `global-announcements` |  |
+| 55 | Graphically User Agent | `post-user-agent` | A coarse label, hidden unless the member shows it; the full string for staff, kept for one month (owner, 2026-12-01) |
 | 56 | Group Rank | `ranks-plus` |  |
 | 58 | Highlight Bad Words | `censor-bypass` |  |
 | 59 | Ignore Users | `ignore-users` |  |
@@ -139,6 +129,7 @@ A package already in PACKAGES.md, not built yet.
 | 149 | Viewtopic Manage | `display-preferences` |  |
 | 150 | Visit Counter | `visitors` |  |
 | 151 | Warnings | `warnings` |  |
+| 152 | Who Viewed Topic | `topic-viewers` | Names only, off by default; listed by role default, each member can override; ignores hide both ways (owner, 2026-12-01) |
 
 ### Core (18)
 
@@ -225,10 +216,27 @@ Left out, for the reason given.
 
 ## Questions for the owner
 
-1. **The Review rows** (open). Who viewed a topic, HTML in posts, the posting user agent and
-   reading members' private messages were left to third parties or reworked for privacy and
-   security (PACKAGES.md tier C, PARITY.md). Each needs its own discussion, with a privacy
-   review, before it comes back.
+1. **The privacy and security rows** (decided 2026-12-01). Four add-ons had been left to third
+   parties or reworked for privacy and security (PACKAGES.md tier C, PARITY.md). All four come
+   back, under these rules:
+   - **Admin Private Messages Viewer (#8):** staff see a private message only when one of its
+     participants reports it. Reporting it is that member's choice. Reviewing reported
+     messages is a capability in the permission matrix, given to the staff roles by default.
+     The report keeps its own copy of the message with some context, so deleting the
+     conversation withdraws nothing. Each time someone opens a report, the audit log records it.
+   - **HTML for mods and admins (#12):** no HTML in posts. Custom BBCodes each carry a
+     capability for who may use them, checked when the post is saved, and render the same for
+     every reader. Their output still goes through the sanitiser. Staff-only markup needs a
+     bigger discussion of its own
+     ([#181](https://github.com/postmodem-bbs/postmodem/issues/181)).
+   - **Graphically User Agent (#55):** posts show a coarse label (mobile or desktop, OS,
+     browser) as a social mark, **hidden by default**: each member chooses to show it. The full
+     User-Agent string of the posting request, from a member or a guest, is kept for debugging
+     for one month, and only staff with a capability can see it.
+   - **Who Viewed Topic (#152):** names only, no times. Off by default, and uninstallable like
+     any package. Each role has a default for whether its members are listed (staff roles can
+     default to hidden), and each member can override their role's default, so regular members
+     can opt out. An ignore hides the two members from each other's lists both ways.
 2. **User last visit** (decided 2026-11-30). No core exception: it moves out of core profiles
    into the `activity-stats` package.
 3. **New packages** (open, [#179](https://github.com/postmodem-bbs/postmodem/issues/179)). Each needs its functionality confirmed, a tier and a
