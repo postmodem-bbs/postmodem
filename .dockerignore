@@ -17,3 +17,5 @@ var
 deploy/secrets
 *.md
 !LICENSE-EXCEPTION.md
+# The release notes page and the demo board read it (#175).
+!CHANGELOG.md

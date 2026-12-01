@@ -3,10 +3,13 @@ import { join } from "node:path";
 import adapter from "@sveltejs/adapter-node";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
+import { buildVersion } from "../../scripts/build-version.mjs";
 
 export default defineConfig(({ command }) => {
   const dev = command === "serve";
   return {
+    // The version and revision from git, unless the environment sets them (#175).
+    define: { __POSTMODEM_BUILD__: JSON.stringify(buildVersion()) },
     plugins: [
       sveltekit({
         // Keep generated files next to the app even when Vitest runs from the repo root.

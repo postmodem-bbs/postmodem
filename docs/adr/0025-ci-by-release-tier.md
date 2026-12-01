@@ -55,11 +55,12 @@ tags, and the depth of testing follows the semver component that changed.**
 - **Cutting a release:** rename `## Unreleased` to `## X.Y.Z — YYYY-MM-DD`, open a new
   empty `## Unreleased`, merge that, tag the merge commit. The GitHub release takes its
   notes from that section (`node scripts/changelog.mjs notes X.Y.Z`).
-- **On the board** (to build: #175): the footer links to **Release notes**, a
-  page rendered from the `CHANGELOG.md` bundled in the image, so a board shows the notes
-  of the version it runs. The demo board also gets a **Release notes** forum with one
-  thread per version, patches included. Whether other boards can switch that forum on
-  is the owner's call.
+- **On the board** (#175): every footer links to **Release notes** (`/release-notes`), a
+  page rendered from the `CHANGELOG.md` bundled in the build, so a board shows the notes
+  of the version it runs. Only the demo board also has a **Release notes** forum, one
+  thread per released version, patches included, posted by a `Postmodem` account that
+  can't sign in. Other boards don't get it: nothing posts into a real board's forums
+  (owner's decision, 2026-11-30).
 - **No guided or pop-up tours.** The demo board's feature tour stays what it is: a
   category of ordinary forums and threads.
 

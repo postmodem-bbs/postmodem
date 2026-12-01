@@ -284,3 +284,19 @@ export const TOUR_MESSAGES: DemoMessage[] = [
 export const TOUR_REPORTS = [
   { topic: "Super okazja!!!", post: 0, by: "kasia", reason: "Spam: reklama zegarków." },
 ];
+
+// ── release notes (#175) ──────────────────────────────────────────────────────────────────
+
+/**
+ * The demo board's Release notes forum (ADR 0025): one thread per released version, from the
+ * CHANGELOG.md this build carries, posted by an account that can't sign in. Only the demo
+ * board has it; every board links to /release-notes in its footer.
+ */
+export const RELEASE_NOTES = {
+  category: "Postmodem",
+  forum: "Informacje o wydaniach · Release notes",
+  description:
+    "One thread per version of Postmodem, patches included. The same notes are linked in the footer.",
+  author: "Postmodem",
+  title: (version: string, date: string) => `Postmodem ${version} (${date})`,
+};

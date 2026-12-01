@@ -9,8 +9,16 @@ import { reportsStore } from "@postmodem/modules";
 import { afterEach, describe, expect, it } from "vitest";
 import { type AppContext, createContext } from "./bootstrap.ts";
 import { DEMO_PASSWORD, seedDemo } from "./demo.ts";
-import { TOUR_FORUMS, TOUR_GALLERY, TOUR_MEMBERS, TOUR_RANK, TOUR_TOPICS } from "./demo-content.ts";
+import {
+  RELEASE_NOTES,
+  TOUR_FORUMS,
+  TOUR_GALLERY,
+  TOUR_MEMBERS,
+  TOUR_RANK,
+  TOUR_TOPICS,
+} from "./demo-content.ts";
 import { demoFiles } from "./demo-setup.ts";
+import { RELEASES } from "./release-notes.ts";
 import { uploadsDir } from "./uploads.ts";
 
 describe("demo seed", () => {
@@ -45,7 +53,7 @@ describe("demo seed", () => {
     const { c, repos, result } = await seeded();
     const titles = (await repos.nodes.tree()).map((n) => n.title);
     for (const f of TOUR_FORUMS) expect(titles).toContain(f.title);
-    expect(result.forums).toBe(8 + TOUR_FORUMS.length);
+    expect(result.forums).toBe(9 + TOUR_FORUMS.length);
 
     const kasia = (await repos.users.byUsername("Kasia"))!;
     expect(kasia.avatar).toMatch(/^upload\/[0-9a-f]+\.png$/);
@@ -87,5 +95,16 @@ describe("demo seed", () => {
     expect((await repos.messages.inbox(kasia.id, { page: 1, perPage: 10 })).items.length).toBe(1);
 
     expect((await reportsStore(repos.raw).open()).length).toBe(1);
+  });
+
+  it("posts a thread per released version in the Release notes forum, newest on top", async () => {
+    const { repos } = await seeded();
+    const forum = (await repos.nodes.tree()).find((n) => n.title === RELEASE_NOTES.forum)!;
+    const { items } = await repos.topics.listByNode(forum.id, { page: 1, perPage: 50 });
+    const released = RELEASES.filter((r) => r.version);
+    expect(items.map((t) => t.title)).toEqual(released.map((r) => RELEASE_NOTES.title(r.version!, r.date!)));
+    const author = await repos.users.byUsername(RELEASE_NOTES.author);
+    expect(author?.postCount).toBe(released.length);
+    expect((await authenticate(repos, RELEASE_NOTES.author, DEMO_PASSWORD)).ok).toBe(false);
   });
 });
