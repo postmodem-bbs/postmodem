@@ -27,6 +27,11 @@ The sign-off is checked at every step, by one script
 - Commits made in GitHub's web interface require a sign-off (a repository
   setting).
 
+Dependabot is the one exception. GitHub authors its commits under one address
+and signs them off under another, so a bot listed in `scripts/dco.mjs` only
+needs a sign-off line, and in CI only in a pull request the bot opened itself.
+A commit you add to a Dependabot pull request is checked as yours.
+
 Forgot it? `git rebase --signoff origin/main && git push --force-with-lease`.
 `pnpm check:dco` checks your branch before you push.
 
