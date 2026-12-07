@@ -31,4 +31,5 @@ export * from "./platform/collections.ts";
 export * from "./platform/counters.ts";
 export * from "./platform/fields.ts";
 export * from "./platform/preferences.ts";
+export * from "./profile-fields.ts";
 export * from "./settings.ts";

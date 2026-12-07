@@ -104,8 +104,6 @@ export interface User {
   signatureSource: string;
   signatureFormat: MarkupFormat;
   avatar: string | null;
-  location: string;
-  website: string;
   locale: string | null;
   timezone: string | null;
   /** Version of the board rules the user accepted, and when (null: never, e.g. imported). */

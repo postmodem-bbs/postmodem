@@ -127,6 +127,12 @@ Use a normal window and a private window to be two people at once.
     an admin and can't sign in: as `Admin`, find them under **Admin** → **Members**, choose
     **Edit**, and switch the account back on. The same page renames a member, changes their
     e-mail address, profile, rank, avatar and preferences, or deletes the account.
+12. **Profile fields.** Every profile field but the username is the board's own. Kasia's
+    profile shows her birthday with her age, and her first computer, which also shows next to
+    her posts; Tom shows only the day and month of his. As `Admin`, **Admin** →
+    **Profile fields** lists "From", "Website", "Urodziny" and "Pierwszy komputer": add one (a
+    text, a link, a number, a choice from a list or a date), choose who sees it and where it
+    shows, and it is on every member's form under **Your account** at once.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

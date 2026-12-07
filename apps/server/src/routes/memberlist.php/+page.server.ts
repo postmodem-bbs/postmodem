@@ -3,6 +3,7 @@
 import { memberlistForGuests } from "@postmodem/core";
 import { error } from "@sveltejs/kit";
 import { normaliseStart } from "#lib/pagination.ts";
+import { fieldTitle, shownFields } from "#lib/server/profile-fields.ts";
 import type { PageServerLoad } from "./$types";
 
 const PER_PAGE = 50;
@@ -22,7 +23,11 @@ export const load: PageServerLoad = async ({ url, locals }) => {
     order,
     page: { page: start / PER_PAGE + 1, perPage: PER_PAGE },
   });
+  // The profile fields the board shows as columns (#150): "From" on a new board.
+  const columns = locals.ctx.profileFields.list.filter((f) => f.placements.includes("memberlist"));
+  const values = await shownFields(locals, page.items, "memberlist");
   return {
+    columns: columns.map((f) => ({ key: f.key, title: fieldTitle(f, locals.locale) })),
     mode,
     order,
     start,
@@ -33,7 +38,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
       name: u.username,
       joined: u.createdAt,
       posts: u.postCount,
-      location: u.location,
+      fields: Object.fromEntries((values.get(u.id) ?? []).map((f) => [f.key, f])),
     })),
   };
 };

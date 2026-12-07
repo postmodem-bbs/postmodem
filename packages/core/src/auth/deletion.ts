@@ -61,8 +61,6 @@ export async function deleteAccount(
       email: null,
       status: "deleted",
       signatureSource: "",
-      location: "",
-      website: "",
       avatar: null,
       locale: null,
       timezone: null,

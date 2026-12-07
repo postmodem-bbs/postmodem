@@ -9,6 +9,7 @@ import { absoluteUrl, classicCategoryIds, ensureCanonical, resolveTopic } from "
 import { topicVisited } from "#lib/server/notifications.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import { TOPIC_VIEWS } from "#lib/server/platform.ts";
+import { shownFields } from "#lib/server/profile-fields.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import { signatureRules } from "#lib/server/signatures.ts";
 import { requestedStart } from "#lib/urls.ts";
@@ -71,6 +72,16 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     if (u.signatureSource.trim())
       signatures.set(id, await locals.ctx.renderer.preview(u.signatureSource, reader));
 
+  // The authors' profile fields (#150), where the board placed them: one query per place.
+  const authorIds = [...new Set(data.posts.flatMap((p) => (p.authorRef ? [p.authorRef.id] : [])))].map(
+    (id) => ({ id }),
+  );
+  const [cardFields, aboveFields, belowFields] = await Promise.all([
+    shownFields(locals, authorIds, "author"),
+    shownFields(locals, authorIds, "above"),
+    shownFields(locals, authorIds, "below"),
+  ]);
+
   // The renderer has already resolved private fragments for this topic reader.
   const { messages } = reader;
   const site = locals.ctx.config.publicUrl;
@@ -81,6 +92,11 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     jsonLd: data.summary ? jsonLdTag(discussionPosting(data, site, urls)) : "",
     posts: data.posts.map((p) => ({
       signature: (p.authorRef && signatures.get(p.authorRef.id)) || "",
+      authorFields: {
+        card: (p.authorRef && cardFields.get(p.authorRef.id)) || [],
+        above: (p.authorRef && aboveFields.get(p.authorRef.id)) || [],
+        below: (p.authorRef && belowFields.get(p.authorRef.id)) || [],
+      },
       ...p,
       slots: postSlots[p.id] ?? [],
       html: locals.ctx.renderer.forReader(p.html, locals.user?.username ?? null, messages),

@@ -3,6 +3,7 @@
   import { translator } from "@postmodem/i18n";
   import { NO_AVATAR } from "#lib/avatar.ts";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
+  import ShownFields from "#lib/components/ShownFields.svelte";
   import { formatDate, isoDate } from "#lib/format.ts";
   import { links } from "#lib/links.ts";
 
@@ -55,10 +56,7 @@
         {/if}
       </dd>
     </div>
-    {#if p.location}<div><dt>{t("post-author-from")}</dt><dd>{p.location}</dd></div>{/if}
-    {#if p.website}
-      <div><dt>{t("profile-website")}</dt><dd><a href={p.website} rel="nofollow ugc noopener">{p.website}</a></dd></div>
-    {/if}
+    <ShownFields fields={p.fields} />
   </dl>
 </div>
 

@@ -411,14 +411,13 @@ describe.each(testEngines())("posting on %s", (engine) => {
     );
     await r.watches.watch(bob.id, t.topic.id);
     await r.credentials.set(bob.id, "argon2id", "x");
-    await r.users.update(bob.id, { email: "bob@example.org", location: "Kraków", signatureSource: "sig" });
+    await r.users.update(bob.id, { email: "bob@example.org", signatureSource: "sig" });
 
     await deleteAccount(r, (await r.users.get(bob.id))!, { posts: "keep", deletedName: "Deleted user" });
     expect(await r.users.get(bob.id)).toMatchObject({
       username: `deleted-${bob.id}`,
       email: null,
       status: "deleted",
-      location: "",
       signatureSource: "",
     });
     expect(await r.credentials.get(bob.id)).toBeUndefined();

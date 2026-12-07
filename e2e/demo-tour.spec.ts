@@ -148,6 +148,40 @@ test("a member switched off by Admin can't sign in, and Admin can edit them (#13
   await expectNoAxeViolations(page);
 });
 
+test("the board's own profile fields: a birthday, a choice on the author card, the builder (#150)", async ({
+  page,
+}) => {
+  // Kasia shows her whole birthday, Tom only the day: the year (his age) stays his.
+  await signInAs(page, "retro_fan");
+  await page.goto("/memberlist.php");
+  await expect(page.getByRole("columnheader", { name: "From" })).toBeVisible();
+  await page.getByRole("link", { name: "Kasia", exact: true }).first().click();
+  const facts = page.locator("main dl").first();
+  await expect(facts).toContainText("Urodziny");
+  await expect(facts).toContainText(/March 12, 1987 \(age \d+\)/);
+  await expect(facts).toContainText("Pierwszy komputer");
+  await page.goto("/memberlist.php");
+  await page.getByRole("link", { name: "Tom", exact: true }).first().click();
+  await expect(page.locator("main dl").first()).toContainText("November 2");
+  await expect(page.locator("main dl").first()).not.toContainText("1979");
+
+  await openTopic(page, "Przedstaw się · Introductions", "Cześć, jestem Kasia!");
+  await expect(page.locator("article.post").first().locator(".author-facts")).toContainText("Commodore 64");
+
+  // A member's own form: the birthday is a day and a month list and a year.
+  await page.goto("/account");
+  await expect(page.getByRole("group", { name: "Urodziny" })).toBeVisible();
+  await expect(page.getByLabel("Pierwszy komputer")).toBeVisible();
+
+  await page.context().clearCookies();
+  await signInAs(page, "Admin");
+  await page.goto("/admin/fields");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Profile fields");
+  for (const name of ["From", "Website", "Urodziny", "Pierwszy komputer"])
+    await expect(page.getByRole("region", { name })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
 test("the footer links to the release notes, and the demo board has a thread per version", async ({
   page,
 }) => {

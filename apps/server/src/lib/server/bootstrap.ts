@@ -47,6 +47,7 @@ import {
   packagePermissions,
 } from "./packages.ts";
 import { createPlatform, type Platform } from "./platform.ts";
+import { type BoardFields, boardFields } from "./profile-fields.ts";
 import { rebuildSearch, searchPlan } from "./search.ts";
 
 export interface AppContext {
@@ -84,6 +85,8 @@ export interface AppContext {
    * counters (topic views among them; started by roles that serve pages, flushed at shutdown).
    */
   platform: Platform;
+  /** The board's own profile fields (#150), reloaded with the settings. */
+  profileFields: BoardFields;
   /** Permission view for one request (null = guest). Loads a fresh snapshot each call. */
   permissions(userId: Id | null): Promise<Permissions>;
   /**
@@ -184,6 +187,8 @@ export async function createContext(opts: {
     installed: INSTALLED_PACKAGES,
     log,
   });
+  const profileFields = boardFields(db.repos, platform);
+  if (settingsLoaded) await profileFields.reload();
   const packages = await createPackageHost({
     platform,
     installed: INSTALLED_PACKAGES,
@@ -249,6 +254,7 @@ export async function createContext(opts: {
     ...banCache(db),
     packages,
     platform,
+    profileFields,
     async sendMail(message) {
       await db.repos.jobs.enqueue("mail.send", message);
       worker.nudge();
@@ -262,6 +268,7 @@ export async function createContext(opts: {
         if (!settingsLoaded) return;
         try {
           for (const p of await settings.reload()) log.warn(p);
+          await profileFields.reload();
           const { version } = searchPlan(packages.searchContributions());
           if (await db.repos.search.scheduleRebuild(version)) worker.nudge();
         } catch (e) {
@@ -280,7 +287,9 @@ export async function createContext(opts: {
         await db.ping();
         const pending = await db.pendingMigrations();
         if (pending.length) return { ready: false, reason: `pending migrations: ${pending.join(", ")}` };
+        const wasLoaded = settingsLoaded;
         await tryLoadSettings();
+        if (!wasLoaded && settingsLoaded) await profileFields.reload();
         return { ready: true };
       } catch (e) {
         return { ready: false, reason: `database unavailable: ${(e as Error).message}` };

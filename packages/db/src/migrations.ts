@@ -672,5 +672,61 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
           .execute();
       },
     },
+    "0021_profile_fields": {
+      // Profile fields defined by the board's admins (#150, ADR 0027). Their values are entity
+      // fields (field_values_user). "From" and "Website" become the first two, ready-made, and
+      // take over the users.location and users.website columns, which nothing reads any more.
+      async up(db: Db) {
+        await withId(db.schema.createTable("profile_fields"), dialect)
+          .addColumn("key", "text", (c) => c.notNull().unique())
+          .addColumn("title", "text", notNull)
+          .addColumn("title_key", "text")
+          .addColumn("help", "text", empty)
+          .addColumn("type", "text", notNull)
+          .addColumn("options", "text", (c) => c.notNull().defaultTo("[]"))
+          .addColumn("min_value", "bigint")
+          .addColumn("max_value", "bigint")
+          .addColumn("required", "integer", zero)
+          .addColumn("visibility", "text", notNull)
+          .addColumn("editable", "text", notNull)
+          .addColumn("placements", "text", (c) => c.notNull().defaultTo("[]"))
+          .addColumn("position", "integer", zero)
+          .execute();
+        const ready = [
+          ["custom.from", "From", "profile-field-from", "text", 100, '["profile","author","memberlist"]', 1],
+          ["custom.website", "Website", "profile-field-website", "link", 200, '["profile"]', 2],
+        ] as const;
+        for (const [key, title, titleKey, type, max, placements, position] of ready)
+          await sql`insert into profile_fields (key, title, title_key, type, max_value, visibility, editable, placements, position)
+            values (${key}, ${title}, ${titleKey}, ${type}, ${max}, 'everyone', 'member', ${placements}, ${position})`.execute(
+            db,
+          );
+        // Copy the values. phpBB2 put "http://" in front of a website without one, so this does too.
+        for (let after = 0; ; ) {
+          const { rows } = await sql<{ id: number; location: string; website: string }>`
+            select id, location, website from users where id > ${after} and (location <> '' or website <> '')
+            order by id limit 500`.execute(db);
+          if (!rows.length) break;
+          for (const r of rows) {
+            const location = r.location.trim().slice(0, 100);
+            let website = r.website.trim();
+            if (website && !/^https?:\/\//i.test(website) && /^[^\s"'<>]+$/.test(website))
+              website = `http://${website}`;
+            const values: [string, string][] = [];
+            if (location) values.push(["custom.from", location]);
+            if (website && website.length <= 200 && /^https?:\/\/[^\s"'<>]+$/i.test(website))
+              values.push(["custom.website", website]);
+            for (const [field, value] of values)
+              await sql`insert into field_values_user (entity_id, field, v_text, v_json)
+                values (${r.id}, ${field}, ${value}, ${JSON.stringify(value)})`.execute(db);
+          }
+          after = Number(rows.at(-1)!.id);
+        }
+        // The columns stay (the schema only grows), but empty: personal data isn't kept twice.
+        await sql`update users set location = '', website = '' where location <> '' or website <> ''`.execute(
+          db,
+        );
+      },
+    },
   };
 }

@@ -3,6 +3,7 @@
 // Never the password hash or other members' private data beyond the messages they exchanged.
 import { error } from "@sveltejs/kit";
 import { avatarForExport } from "#lib/server/avatars.ts";
+import { fieldTitle } from "#lib/server/profile-fields.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ locals }) => {
@@ -35,8 +36,6 @@ export const GET: RequestHandler = async ({ locals }) => {
       joined: iso(user.createdAt),
       lastSeen: iso(user.lastSeenAt),
       postCount: user.postCount,
-      location: user.location,
-      website: user.website,
       signature: user.signatureSource,
       avatar: await avatarForExport(locals.ctx.config.dataDir, user.avatar),
       locale: user.locale,
@@ -61,8 +60,12 @@ export const GET: RequestHandler = async ({ locals }) => {
       deleted: p.visibility !== "core:public",
     })),
     preferences: (await locals.ctx.platform.preferences.forReader(user.id, undefined)).chosen(),
-    // Packages' data (M2b slice 10 services): personal user fields and documents written.
+    // The board's profile fields (custom.*, #150) and packages' personal user fields, and the
+    // documents the member wrote (M2b slice 10 services).
     fields: await locals.ctx.platform.fields.personal(user.id),
+    profileFields: Object.fromEntries(
+      locals.ctx.profileFields.list.map((f) => [f.key, fieldTitle(f, locals.locale)]),
+    ),
     documents: (await locals.ctx.db.platform.docs.byAuthor(user.id)).map((d) => ({
       collection: d.collection,
       id: d.id,

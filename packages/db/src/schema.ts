@@ -50,8 +50,9 @@ export interface UsersTable {
   signatureSource: string;
   signatureFormat: string;
   avatar: string | null;
-  location: string;
-  website: string;
+  /** Unused since #150 (left empty): "From" and "Website" are profile fields now. */
+  location: Generated<string>;
+  website: Generated<string>;
   locale: string | null;
   timezone: string | null;
   rulesVersion: number | null;
@@ -192,6 +193,25 @@ export interface RanksTable {
   minPosts: number | null;
   special: Bool;
   image: string | null;
+}
+
+export interface ProfileFieldsTable {
+  id: Generated<number>;
+  key: string;
+  title: string;
+  titleKey: string | null;
+  help: Generated<string>;
+  type: string;
+  /** JSON array of a select field's choices. */
+  options: Generated<string>;
+  minValue: number | null;
+  maxValue: number | null;
+  required: Generated<Bool>;
+  visibility: string;
+  editable: string;
+  /** JSON array of FieldPlacement. */
+  placements: Generated<string>;
+  position: Generated<number>;
 }
 
 export interface SmiliesTable {
@@ -360,6 +380,7 @@ export interface Schema {
   topics: TopicsTable;
   posts: PostsTable;
   ranks: RanksTable;
+  profileFields: ProfileFieldsTable;
   smilies: SmiliesTable;
   polls: PollsTable;
   pollOptions: PollOptionsTable;

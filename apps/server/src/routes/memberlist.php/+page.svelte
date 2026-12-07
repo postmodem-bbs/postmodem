@@ -27,7 +27,7 @@
       <th scope="col" aria-sort={sorted("username")}><a href={sortLink("username")}>{t("members-name")}</a></th>
       <th scope="col" aria-sort={sorted("joined")}><a href={sortLink("joined")}>{t("post-author-joined")}</a></th>
       <th scope="col" class="num" aria-sort={sorted("posts")}><a href={sortLink("posts")}>{t("index-posts")}</a></th>
-      <th scope="col">{t("post-author-from")}</th>
+      {#each data.columns as c (c.key)}<th scope="col">{c.title}</th>{/each}
     </tr>
   </thead>
   <tbody>
@@ -36,7 +36,10 @@
         <th scope="row"><a href={urls.user(m.ref)}>{m.name}</a></th>
         <td><time datetime={isoDate(m.joined)}>{formatDate(m.joined, data.dates)}</time></td>
         <td class="num">{m.posts}</td>
-        <td>{m.location}</td>
+        {#each data.columns as c (c.key)}
+          {@const f = m.fields[c.key]}
+          <td class={f?.multiline ? "multiline" : undefined}>{#if f?.href}<a href={f.href} rel="nofollow ugc noopener">{f.text}</a>{:else}{f?.text ?? ""}{/if}</td>
+        {/each}
       </tr>
     {/each}
   </tbody>

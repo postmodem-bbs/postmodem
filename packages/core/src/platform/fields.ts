@@ -82,6 +82,22 @@ export class Fields {
     return this;
   }
 
+  /**
+   * Replaces every definition whose key starts with `prefix` (the board's own profile fields,
+   * `custom.`, which admins change while the board runs).
+   */
+  replace(prefix: string, defs: FieldDef<unknown>[]): this {
+    for (const key of [...this.#defs.keys()]) if (key.startsWith(prefix)) this.#defs.delete(key);
+    for (const d of defs)
+      if (!d.key.startsWith(prefix)) throw new Error(`field '${d.key}' is outside '${prefix}'`);
+    return this.register(...defs);
+  }
+
+  /** One definition, if it is registered. */
+  definition(key: string): FieldDef<unknown> | undefined {
+    return this.#defs.get(key);
+  }
+
   definitions(target?: FieldTarget): FieldDef<unknown>[] {
     return [...this.#defs.values()].filter((d) => !target || d.target === target);
   }
@@ -158,5 +174,10 @@ export class Fields {
 
   removeEntity(target: FieldTarget, id: Id): Promise<void> {
     return this.#store.removeEntity(target, id);
+  }
+
+  /** Every value of a field (it was deleted). */
+  removeField(target: FieldTarget, key: string): Promise<void> {
+    return this.#store.removeField(target, key);
   }
 }

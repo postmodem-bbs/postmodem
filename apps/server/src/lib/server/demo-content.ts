@@ -68,8 +68,11 @@ export interface DemoMember {
    */
   status: "active" | "pending" | "inactive";
   email?: string;
+  /** The ready-made profile fields (#150). */
   location?: string;
   website?: string;
+  /** Values of the tour's own profile fields, by TOUR_FIELDS name. */
+  fields?: Record<string, unknown>;
   locale?: "en" | "pl";
   timezone?: string;
   signature?: string;
@@ -90,6 +93,10 @@ export const TOUR_MEMBERS: DemoMember[] = [
     status: "active",
     location: "Gdańsk",
     website: "https://example.org",
+    fields: {
+      birthday: { year: 1987, month: 3, day: 12, showDay: true, showYear: true },
+      computer: "Commodore 64",
+    },
     locale: "pl",
     timezone: "Europe/Warsaw",
     signature: "[i]Kasia z Gdańska[/i] · [url=https://example.org]mój blog o grach[/url] :-)",
@@ -101,6 +108,11 @@ export const TOUR_MEMBERS: DemoMember[] = [
     username: "Tom",
     status: "active",
     location: "Leeds",
+    // The year stays private: the profile shows the birthday without the age.
+    fields: {
+      birthday: { year: 1979, month: 11, day: 2, showDay: true, showYear: false },
+      computer: "ZX Spectrum",
+    },
     locale: "en",
     timezone: "Europe/London",
     signature: "[b]Tom[/b] — retro hardware, one capacitor at a time.",
@@ -136,6 +148,32 @@ export const TOUR_MEMBERS: DemoMember[] = [
     location: "Kraków",
   },
 ];
+
+/**
+ * The board's own profile fields (#150), after the ready-made "From" and "Website": a birthday
+ * (a date field: the member chooses whether the day and the year show) and a choice shown on
+ * the post author card.
+ */
+export const TOUR_FIELDS = [
+  {
+    name: "birthday",
+    title: "Urodziny",
+    help: "Dzień i miesiąc pokazują się, jeśli zechcesz; rok jest opcjonalny.",
+    type: "date",
+    options: [],
+    visibility: "members",
+    placements: ["profile"],
+  },
+  {
+    name: "computer",
+    title: "Pierwszy komputer",
+    help: "",
+    type: "select",
+    options: ["Atari 65XE", "Commodore 64", "ZX Spectrum", "Amiga 500", "PC"],
+    visibility: "everyone",
+    placements: ["profile", "author"],
+  },
+] as const;
 
 /** The special rank, given by hand (#130). */
 export const TOUR_RANK = "Weteranka forum";

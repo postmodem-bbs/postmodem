@@ -75,7 +75,7 @@ describe.each(testEngines())("%s", (engine) => {
     const ola = await r.users.create({ username: "Ola", email: "ola@example.org" });
     expect(ola.allowEmail).toBe(false);
     expect((await r.users.update(ola.id, { allowEmail: true })).allowEmail).toBe(true);
-    expect((await r.users.update(ola.id, { location: "Łódź" })).allowEmail).toBe(true);
+    expect((await r.users.update(ola.id, { signatureSource: "Łódź" })).allowEmail).toBe(true);
   });
 
   describe("ranks (#130)", () => {

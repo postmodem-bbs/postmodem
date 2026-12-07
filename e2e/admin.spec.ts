@@ -434,6 +434,108 @@ test.describe("as the administrator", () => {
     }
   });
 
+  test("profile fields: build them, members fill them in, staff-only ones, delete (#150)", async ({
+    page,
+    browser,
+    baseURL,
+    ignoreHTTPSErrors,
+  }) => {
+    // Fields of its own, named uniquely: other specs' forms show them while this runs.
+    const id = unique();
+    const [gg, born, note] = [`GG ${id}`, `Born ${id}`, `Note ${id}`];
+    await asAdmin(page, "/admin/fields");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Profile fields");
+    await expect(page.getByRole("region", { name: "From" })).toBeVisible();
+    await expectNoAxeViolations(page);
+    const create = page.locator("form[action='?/create']");
+    const add = async (title: string, type: string, setUp?: () => Promise<void>) => {
+      await create.getByLabel("Name").fill(title);
+      await create.getByLabel("Type").selectOption(type);
+      await setUp?.();
+      await create.getByRole("button", { name: "Create" }).click();
+      await expect(page.getByRole("region", { name: title })).toBeVisible();
+    };
+    await add(gg, "number", async () => {
+      await create.getByLabel("Minimum").fill("1");
+      await create.getByLabel("Signed-in members").check();
+    });
+    await add(born, "date");
+    await add(note, "text", async () => {
+      await create.getByLabel("Moderators and admins").check();
+      await create.getByLabel("Admins only").check();
+    });
+
+    const name = `fields${unique()}`;
+    const password = "a long enough passphrase";
+    // A context of its own (axe checks the member's form).
+    const context = await browser.newContext({ baseURL, ignoreHTTPSErrors, locale: "en-US" });
+    const member = await context.newPage();
+    try {
+      await member.goto("/register");
+      await member.getByLabel("Username").fill(name);
+      await member.getByLabel("E-mail address").fill(`${name}@example.org`);
+      await member.getByLabel("Password").fill(password);
+      await member.getByLabel("I have read and accept the board rules").check();
+      await member.getByRole("button", { name: "Create account" }).click();
+      await page.goto(`/admin/users?q=${name}`);
+      const row = page.getByRole("region", { name });
+      if (await row.getByRole("button", { name: "Activate" }).count())
+        await row.getByRole("button", { name: "Activate" }).click();
+
+      // The staff-only field: an admin fills it in on the member's edit page.
+      await page
+        .getByRole("region", { name })
+        .getByRole("link", { name: `Edit ${name}` })
+        .click();
+      await page.getByLabel(note, { exact: true }).fill("Met at the 2005 meetup");
+      await page.locator("form[action='?/profile']").getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("status")).toHaveText("Saved.");
+
+      await signIn(member, name, password);
+      await member.goto("/account");
+      const form = member.locator("form[action='?/profile']");
+      await expect(form).toContainText("Met at the 2005 meetup");
+      await expect(form).toContainText("Only the board's staff can change this.");
+      await expect(form.getByLabel(note)).toHaveCount(0);
+      await form.getByLabel(gg).fill("abc");
+      const date = form.getByRole("group", { name: born });
+      await date.getByLabel("Day", { exact: true }).selectOption("29");
+      await date.getByLabel("Month", { exact: true }).selectOption({ label: "February" });
+      await date.getByLabel("Year (optional)").fill("2001");
+      await form.getByRole("button", { name: "Save" }).click();
+      await expect(form.getByText("This isn't a valid value.")).toBeVisible();
+      await expect(form.getByText("Choose a day and a month that exist")).toBeVisible();
+      await expectNoAxeViolations(member);
+      // What was typed stays, so only the mistakes need fixing.
+      await expect(form.getByLabel(gg)).toHaveValue("abc");
+      await form.getByLabel(gg).fill("1234567");
+      await date.getByLabel("Year (optional)").fill("2000");
+      await form.getByRole("button", { name: "Save" }).click();
+      await expect(member.getByRole("status").first()).toHaveText("Saved.");
+
+      // The profile: the number, and the birthday without the year.
+      await member.goto(`/memberlist.php?mode=joined&order=DESC`);
+      await member.getByRole("link", { name, exact: true }).click();
+      const facts = member.locator("main dl").first();
+      await expect(facts).toContainText("1234567");
+      await expect(facts).toContainText("February 29");
+      await expect(facts).not.toContainText("2000");
+    } finally {
+      await context.close();
+    }
+
+    // Deleting needs the box ticked, and takes every member's value with it.
+    for (const title of [gg, born, note]) {
+      const region = page.getByRole("region", { name: title });
+      if (!(await region.count())) await page.goto("/admin/fields");
+      const section = page.getByRole("region", { name: title });
+      await section.getByText("Delete", { exact: true }).first().click();
+      await section.getByLabel("Delete every member's value too.").check();
+      await section.getByRole("button", { name: `Delete the field ${title}` }).click();
+      await expect(page.getByRole("region", { name: title })).toHaveCount(0);
+    }
+  });
+
   test("an admin can't switch off or delete their own account (#136)", async ({ page }) => {
     await asAdmin(page, "/admin/users?q=Admin");
     await page.getByRole("region", { name: "Admin" }).getByRole("link", { name: "Edit Admin" }).click();

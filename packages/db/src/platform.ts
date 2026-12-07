@@ -119,6 +119,9 @@ export function fieldStore(db: Kysely<Schema>): FieldStore {
     async removeEntity(target, id) {
       await db.deleteFrom(FIELD_TABLES[target]).where("entityId", "=", id).execute();
     },
+    async removeField(target, key) {
+      await db.deleteFrom(FIELD_TABLES[target]).where("field", "=", key).execute();
+    },
   };
 }
 
