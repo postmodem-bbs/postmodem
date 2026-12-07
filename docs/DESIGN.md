@@ -451,10 +451,14 @@ disabled, which is how we keep feature parity with Przemo.
    e-mail, the remaining profile fields and preferences. A `vanilla` board then does what
    phpBB2 did, before the Przemo packages build on it.
 5. **M3 — The Przemo packages** by priority ([ADR 0019](adr/0019-package-tiers-and-essentials-profile.md),
-   PACKAGES.md §2.11): the rest of tier A first (attachments, warnings, bans-plus, helpful,
-   polls-plus, …), then tier B. Tier C is left to third parties. Importer slices wait for the
-   Beta phase ([ADR 0024](adr/0024-importer-work-in-the-beta-phase.md)). Any gap a package hits
-   is fixed in the platform, never with a special case.
+   PACKAGES.md §2.11). It opens with the first two steps of
+   [ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md): the extension management
+   MVP (#186), then themes as the first extension bundles (#187), which the 16 community
+   themes of #169 wait for. The packages follow, the rest of tier A first (attachments,
+   warnings, bans-plus, helpful, polls-plus, …), then tier B. Tier C is left to third
+   parties. Importer slices wait for the Beta phase
+   ([ADR 0024](adr/0024-importer-work-in-the-beta-phase.md)). Any gap a package hits is fixed
+   in the platform, never with a special case.
 6. **M4 — Extension SDK v1** frozen and documented: tier-1 add-on guide plus
    ACP add-on editor, tier-2 module SDK, `postmodem ext graduate`, one third-party
    sample of each tier.
@@ -464,7 +468,8 @@ disabled, which is how we keep feature parity with Przemo.
    import summary and real-board imports, then hardening. Ships as `1.0.0-beta.N`, ends
    with **1.0.0**. Until then the importer built in M1 is kept, tested and marked experimental.
 8. **M5 — Federation module**, after 1.0 (phase 1: local forums as followable Groups;
-   phase 2: following remote communities), **WASM sandbox, theme marketplace.**
+   phase 2: following remote communities), **WASM sandbox, marketplace for themes and
+   packages** (#70).
    The federation-ready core items from §5.2 land in **M1**.
 
 ## 11. Open decisions
