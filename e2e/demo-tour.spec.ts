@@ -70,6 +70,14 @@ test("Admin has an unread message and an open report", async ({ page }) => {
   await expect(page.locator(".report-queue li", { hasText: "Spam: reklama zegarków." })).toBeVisible();
 });
 
+test("Admin's board settings have the signature switch and limit", async ({ page }) => {
+  await signInAs(page, "Admin");
+  await page.goto("/admin/settings");
+  const group = page.locator("fieldset", { has: page.locator("legend", { hasText: "Signatures" }) });
+  await expect(group.getByRole("checkbox", { name: /Members may have a signature/ })).toBeChecked();
+  await expect(group.getByLabel(/Longest signature, in characters/)).toBeVisible();
+});
+
 test("Kasia's profile is filled in", async ({ page }) => {
   await signInAs(page, "Kasia");
   await page.goto("/memberlist.php");

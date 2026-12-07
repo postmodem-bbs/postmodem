@@ -24,6 +24,8 @@ import {
   installCorePermissions,
   PASSWORD_MIN,
   passwordProblem,
+  signatureMaxLength,
+  signaturesAllowed,
   usernameProblem,
 } from "@postmodem/core";
 import { anonymise, importPrzemo, type LegacySource, openMysqlSource, summarise } from "@postmodem/importer";
@@ -338,6 +340,10 @@ async function importBoard(args: string[]): Promise<number> {
         const value = s.avatars?.[key as keyof typeof avatarKeys];
         if (value !== undefined) await ctx.settings.set<number | boolean>(def, value);
       }
+      // phpBB2's signature switch and limit (#135).
+      if (s.signatures?.allow !== undefined) await ctx.settings.set(signaturesAllowed, s.signatures.allow);
+      if (s.signatures?.maxLength !== undefined)
+        await ctx.settings.set(signatureMaxLength, s.signatures.maxLength);
       if (s.loginSecurity) {
         for (const key of [
           "maxFailures",

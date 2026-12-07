@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A topic, in any URL style (ADR 0012): /viewtopic.php?t=ID&start=N, /t/ID-slug?page=N or
 // /topic/slug?page=N all land here (hooks.ts) and are redirected to the canonical one.
+import type { User } from "@postmodem/core";
 import { error, redirect } from "@sveltejs/kit";
 import { loadTopic, POSTS_PER_PAGE } from "#lib/server/board.ts";
 import { jsonLdTag } from "#lib/server/jsonld.ts";
@@ -9,6 +10,7 @@ import { topicVisited } from "#lib/server/notifications.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import { TOPIC_VIEWS } from "#lib/server/platform.ts";
 import { readerOf } from "#lib/server/reader.ts";
+import { signatureRules } from "#lib/server/signatures.ts";
 import { requestedStart } from "#lib/urls.ts";
 import type { PageServerLoad } from "./$types";
 
@@ -58,9 +60,12 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     ),
   );
   const afterPosts = await pkg.slot("topic.afterPosts", { topic, node });
-  // Signatures (phpBB2 showed them under every post): rendered once per author per page.
+  // Signatures (phpBB2 showed them under every post): rendered once per author per page, and
+  // not at all while the board has them switched off (#135).
   const reader = readerOf(locals);
-  const authors = await repos.users.getMany(data.posts.flatMap((p) => (p.authorRef ? [p.authorRef.id] : [])));
+  const authors = signatureRules(locals.ctx.settings).shown
+    ? await repos.users.getMany(data.posts.flatMap((p) => (p.authorRef ? [p.authorRef.id] : [])))
+    : new Map<number, User>();
   const signatures = new Map<number, string>();
   for (const [id, u] of authors)
     if (u.signatureSource.trim())

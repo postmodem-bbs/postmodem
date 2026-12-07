@@ -112,7 +112,8 @@ Use a normal window and a private window to be two people at once.
    się rejestrować, żeby czytać?". Search `sobote` as a guest (nothing: it's in a
    members-only forum), then signed in (found: "Spotykamy się w sobotę!").
 9. **Admin.** Sign in as `Admin` → **Admin**: board settings, forums, groups, members,
-   bans and invites. In **Permissions**, check "May `guest` read *Moderatornia*?" and see
+   bans and invites. Under **Board settings** → **Signatures**, switch signatures off: Kasia's
+   disappears from her posts in "Przedstaw się", and comes back when you switch them on. In **Permissions**, check "May `guest` read *Moderatornia*?" and see
    which grants decide it.
 10. **Joining.** Sign out and **Register** a new account: the anti-bot check runs invisibly
     (no puzzles to solve) and you're in.
