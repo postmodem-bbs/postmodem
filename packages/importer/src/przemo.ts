@@ -568,13 +568,15 @@ export async function importPrzemo(
             email = null;
           }
           if (emailKey && email) emailsSeen.add(emailKey);
+          // Not active: waiting for its activation link if it has a key, else switched off by
+          // an admin (phpBB2's admin_users), which only an admin switches back on (#136).
           const status: UserStatus = banned.has(id)
             ? "banned"
             : num(row.user_active) === 1
               ? "active"
               : plain(row.user_actkey)
                 ? "pending"
-                : "banned";
+                : "inactive";
           const rank = num(row.user_rank);
           await tx.users.create({
             id,

@@ -3,7 +3,7 @@
 // nested forums, announcements and stickies, long paginated topics, guest posts, posts
 // exercising every BBCode feature, and the feature tour (#163): members with avatars,
 // signatures and ranks, private messages, watches, a poll, a locked topic, an open report, a
-// banned and a pending member. The words are in demo-content.ts. Refuses to touch a board
+// banned, a pending and a switched-off member. The words are in demo-content.ts. Refuses to touch a board
 // that already has forums.
 import {
   hashPassword,
@@ -390,7 +390,8 @@ async function seedTour(r: Repositories, c: TourContext) {
       locale: m.locale ?? null,
       timezone: m.timezone ?? null,
     });
-    if (m.status === "active") await r.credentials.set(user.id, c.credential.scheme, c.credential.hash);
+    // A switched-off member has a password too: signing in says the account is off (#136).
+    if (m.status !== "pending") await r.credentials.set(user.id, c.credential.scheme, c.credential.hash);
     if (m.hideOnline) await transactionPreferenceStore(r).save(user.id, hideOnline.key, true);
     if (m.banned)
       await r.bans.create({

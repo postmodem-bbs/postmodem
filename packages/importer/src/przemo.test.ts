@@ -312,6 +312,35 @@ it("imports members' preferences into the preferences store (#134)", async () =>
   }
 });
 
+it("imports accounts an admin switched off as inactive, not banned (#136)", async () => {
+  const db = await openTestDatabase("sqlite");
+  try {
+    await db.migrate();
+    const empty = async () => [];
+    const source: LegacySource = {
+      prefix: "phpbb_",
+      tables: async () => ["phpbb_users"],
+      columns: empty,
+      all: empty,
+      batch: async (table, _key, after) =>
+        table === "users" && after < 0
+          ? [
+              { user_id: 5, username: "on", user_active: 1 },
+              { user_id: 6, username: "waiting", user_active: 0, user_actkey: "abc123" },
+              { user_id: 7, username: "off", user_active: 0, user_actkey: "" },
+            ]
+          : [],
+      query: empty,
+      close: async () => {},
+    };
+    await importPrzemo(db.repos, source);
+    const status = async (id: number) => (await db.repos.users.get(id))?.status;
+    expect([await status(5), await status(6), await status(7)]).toEqual(["active", "pending", "inactive"]);
+  } finally {
+    await db.close();
+  }
+});
+
 it("imports recent Przemo IPs for known accounts and resumes without duplicate records", async () => {
   const db = await openTestDatabase("sqlite");
   try {

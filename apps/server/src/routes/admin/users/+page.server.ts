@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // /admin/users: find a member (?q=exact name or e-mail; newest 50 otherwise) and act: ban
 // (optionally for N days), lift bans, activate a pending account, force a password reset
-// (the password is deleted and a reset link mailed, if there's an address).
+// (the password is deleted and a reset link mailed, if there's an address). Everything else
+// about a member is edited on /admin/users/[id] (#136).
 import { banUser, findBan } from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
 import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
@@ -20,6 +21,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const bans = await locals.ctx.activeBans();
   return {
     q,
+    deleted: url.searchParams.get("deleted")?.slice(0, 100) ?? null,
     canViewIp: locals.ctx.packages.isEnabled("ip-logging") && locals.perms.can("user.viewIp", null),
     users: found.map((u) => ({
       id: u.id,

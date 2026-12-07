@@ -62,8 +62,11 @@ export const GUEST_ANSWER = "Nie, czytanie jest otwarte. Zarejestruj się, gdy z
 export interface DemoMember {
   key: string;
   username: string;
-  /** Active members sign in with the demo password; pending ones wait for their e-mail. */
-  status: "active" | "pending";
+  /**
+   * Active members sign in with the demo password; pending ones wait for their e-mail; an
+   * inactive one was switched off by an admin (#136) and can't sign in until switched back on.
+   */
+  status: "active" | "pending" | "inactive";
   email?: string;
   location?: string;
   website?: string;
@@ -124,6 +127,13 @@ export const TOUR_MEMBERS: DemoMember[] = [
     username: "nowy_czlonek",
     status: "pending",
     email: "nowy_czlonek@example.invalid",
+  },
+  {
+    key: "dormant",
+    username: "uspiony_czlonek",
+    status: "inactive",
+    email: "uspiony_czlonek@example.invalid",
+    location: "Kraków",
   },
 ];
 

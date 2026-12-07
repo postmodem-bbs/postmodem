@@ -11,6 +11,7 @@
 
 <h1 class="page-title">{t("admin-users")}</h1>
 {#if form?.error}<p class="form-error" role="alert">{t(`admin-users-error-${form.error}`)}</p>{/if}
+{#if data.deleted}<p class="panel notice" role="status">{t("admin-user-deleted", { name: data.deleted })}</p>{/if}
 {#if form && "done" in form}<p class="panel notice" role="status">{t("admin-user-done", { name: String(form.done ?? "") })}</p>{/if}
 
 <form method="GET" class="panel form narrow" role="search">
@@ -21,8 +22,11 @@
 
 {#each data.users as u (u.id)}
   <section class="panel admin-user" aria-label={u.name}>
-    {#if data.canViewIp && u.status !== "deleted"}
-      <p><a href={`/admin/users/${u.id}/ips`}>{t("ip-logging-title")}</a></p>
+    {#if u.status !== "deleted"}
+      <p>
+        <a href={`/admin/users/${u.id}`}>{t("admin-user-edit")}<span class="visually-hidden"> {u.name}</span></a>
+        {#if data.canViewIp}· <a href={`/admin/users/${u.id}/ips`}>{t("ip-logging-title")}</a>{/if}
+      </p>
     {/if}
     <h2>{u.name} <span class="muted">· #{u.id} · {t(`admin-status-${u.status}`)}{#if u.banned} · {t("admin-banned")}{/if}</span></h2>
     <p class="muted">{u.email || t("admin-no-email")} · {t("posts-count", { count: u.posts })} · {t("post-author-joined")} {formatDate(u.joined, data.dates)}</p>

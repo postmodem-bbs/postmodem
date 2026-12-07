@@ -10,7 +10,12 @@ import type { Id, User } from "../domain/types.ts";
 export async function deleteAccount(
   repos: Repositories,
   user: User,
-  opts: { posts: "keep" | "remove"; deletedName: string },
+  opts: {
+    posts: "keep" | "remove";
+    deletedName: string;
+    /** Who deleted it, for the audit log: the member (the default) or an admin (#136). */
+    actorId?: Id | null;
+  },
 ): Promise<{ posts: number }> {
   return repos.transaction(async (r) => {
     await r.users.get(user.id, { forUpdate: true });
@@ -67,7 +72,7 @@ export async function deleteAccount(
       autoWatch: false,
     });
     await r.audit.append({
-      actorId: user.id,
+      actorId: opts.actorId === undefined ? user.id : opts.actorId,
       action: "account.deleted",
       targetType: "user",
       targetId: String(user.id),

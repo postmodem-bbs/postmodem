@@ -80,7 +80,11 @@ export interface Post {
   editCount: number;
 }
 
-export type UserStatus = "pending" | "active" | "banned" | "deleted";
+/**
+ * "inactive": switched off by an admin (phpBB2's admin_users "user is active" box, #136). Unlike
+ * "pending", no e-mail link or password reset turns it back on; only an admin does.
+ */
+export type UserStatus = "pending" | "active" | "inactive" | "banned" | "deleted";
 
 export interface User {
   id: Id;

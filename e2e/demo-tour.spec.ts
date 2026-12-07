@@ -132,6 +132,22 @@ test("the banned member can't sign in", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("You have been banned from this board.");
 });
 
+test("a member switched off by Admin can't sign in, and Admin can edit them (#136)", async ({ page }) => {
+  await page.goto("/login.php");
+  await page.getByLabel("Username or e-mail address").fill("uspiony_czlonek");
+  await page.getByLabel("Password").fill("postmodem-demo");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("This account can’t sign in right now.");
+  await signInAs(page, "Admin");
+  await page.goto("/admin/users?q=uspiony_czlonek");
+  await page.getByRole("link", { name: "Edit uspiony_czlonek" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edit member: uspiony_czlonek");
+  await expect(page.getByText("Status: switched off by an admin.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Switch the account back on" })).toBeVisible();
+  await expect(page.getByLabel("From", { exact: true })).toHaveValue("Kraków");
+  await expectNoAxeViolations(page);
+});
+
 test("the footer links to the release notes, and the demo board has a thread per version", async ({
   page,
 }) => {
