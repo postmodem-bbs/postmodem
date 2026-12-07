@@ -988,6 +988,11 @@ admin-extension-off = Wyłączone
 admin-extension-enable = Włącz
 admin-extension-disable = Wyłącz
 admin-extension-switch-error = Nie udało się zmienić stanu rozszerzenia.
+admin-extension-disk = Wolumin danych
+admin-extension-invalid = Nieprawidłowy motyw ({ $reason })
+admin-extension-bundled = Dołączony
+admin-extension-missing = Brak plików
+theme-unavailable = Niedostępny (używany jest Classic)
 
 ## FAQ i przewodnik po BBCode (#148, ADR 0029)
 nav-faq = FAQ

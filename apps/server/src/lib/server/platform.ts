@@ -21,7 +21,7 @@ import {
   MemoryCounterBuffer,
   type PackageDefinition,
   Preferences,
-  THEME_IDS,
+  themeIdSchema,
 } from "@postmodem/core";
 import type { Database } from "@postmodem/db";
 import { SUPPORTED } from "@postmodem/i18n/locales";
@@ -30,7 +30,7 @@ import { ValkeyBus, ValkeyCounterBuffer } from "./valkey.ts";
 
 export const readerTheme = definePreference({
   key: "core.theme",
-  schema: z.enum(["board", ...THEME_IDS]),
+  schema: themeIdSchema,
   default: "board" as const,
   guest: "cookie",
   inheritGuest: false,

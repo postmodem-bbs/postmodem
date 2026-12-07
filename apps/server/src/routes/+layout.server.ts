@@ -10,11 +10,13 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
   // Live updates (lib/live.ts) reload only this: the header's counts.
   depends("pm:header");
   const { config, settings } = locals.ctx;
+  const themes = availableThemes(locals.ctx).map(({ id, name }) => ({ id, name }));
+  const theme = locals.prefs.get(readerTheme);
   return {
     locale: locals.locale,
     dates: locals.dates,
-    availableThemes: availableThemes(locals.ctx),
-    theme: locals.prefs.get(readerTheme),
+    availableThemes: themes,
+    theme: theme === "board" || themes.some(({ id }) => id === theme) ? theme : "",
     colorScheme: locals.colorScheme,
     boardName: settings.get(boardName),
     version: config.version,

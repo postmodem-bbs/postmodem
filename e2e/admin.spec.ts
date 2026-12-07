@@ -566,6 +566,9 @@ test.describe("as the administrator", () => {
     test.use({ javaScriptEnabled: false });
     test("lists built-in extensions and protects Classic", async ({ page }) => {
       await asAdmin(page, "/admin/packages");
+      const library = page.getByRole("row", { name: /^Library/ });
+      await expect(library).toContainText("Bundled");
+      await expect(library.getByRole("button", { name: "Enable", exact: true })).toBeVisible();
       const classic = page.getByRole("row", { name: /^Classic/ });
       await expect(classic).toContainText("Enabled");
       await expect(classic.getByRole("button")).toHaveCount(0);

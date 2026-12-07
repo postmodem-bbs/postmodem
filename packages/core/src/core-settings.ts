@@ -95,12 +95,15 @@ export const avatarMaxHeight = defineSetting({
   default: 512,
 });
 
+/** The themes built into the image; theme bundles add more (ADR 0026). */
 export const THEME_IDS = ["classic", "modern", "terminal"] as const;
-export type ThemeId = (typeof THEME_IDS)[number];
+
+export const themeIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
+export type ThemeId = string;
 
 export const defaultTheme = defineSetting<ThemeId>({
   key: "core.board.defaultTheme",
-  schema: z.enum(THEME_IDS),
+  schema: themeIdSchema,
   default: "classic",
 });
 
@@ -234,10 +237,20 @@ export const signatureMaxLength = defineSetting({
 export const enabledExtensionsSetting = defineSetting<string[] | null>({
   key: "core.extensions.enabled",
   schema: z
-    .array(z.string().regex(/^(package|theme):[a-z][a-z0-9-]*$/))
+    .array(z.string().regex(/^(package|theme):[a-z][a-z0-9-]{0,63}$/))
     .max(500)
     .nullable(),
   default: null,
+});
+
+/**
+ * Theme bundles that were enabled and then left the extensions folder, as ids like the list
+ * above. Putting one back does not turn it on again: an admin enables it afresh (ADR 0026).
+ */
+export const missingExtensionsSetting = defineSetting({
+  key: "core.extensions.missing",
+  schema: z.array(z.string().regex(/^(package|theme):[a-z][a-z0-9-]{0,63}$/)).max(500),
+  default: [],
 });
 
 /**
@@ -329,6 +342,7 @@ export function coreSettings(): SettingsRegistry {
     signatureMaxLength,
     enabledPackagesSetting,
     enabledExtensionsSetting,
+    missingExtensionsSetting,
     memberlistForGuests,
     digestHour,
     searchesPerMinute,

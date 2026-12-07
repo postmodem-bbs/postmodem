@@ -80,3 +80,29 @@ Values are JSON, or plain text for strings. The ones people change most:
 | `core.urls.style` | `classic` | `classic` (phpBB2's `viewtopic.php?t=3`), `numbered` or `slug` ([ADR 0012](../adr/0012-configurable-permalinks.md)) |
 | `core.extensions.enabled` | the profile's packages and every built-in theme | rather: `postmodem ext enable <id>`; replaces `core.packages.enabled` on the first switch |
 | `core.demo.enabled` | `false` | set by `postmodem demo`: the sign-in page offers the demo accounts |
+
+## Theme bundles
+
+Classic, Modern and Terminal ship enabled by default. Classic is always available as
+the fallback. Additional shipped themes and themes found under `<dataDir>/extensions`
+appear under **Admin** → **Extensions**. Use **Enable** or
+`postmodem ext enable <id>` to make a theme available to the board and its readers.
+Once Postmodem detects an enabled theme's removal, it requires explicit enablement
+when the theme returns.
+
+Version 1 bundles are a directory named for the theme ID or a ZIP named
+`<id>.pmext`, with three files at its root:
+
+- `postmodem.extension.json` contains `format: 1`, `kind: "theme"`, `tier: 1`,
+  `id`, `name`, a semantic `version`, and an `engine` semver range. Optional
+  `styles` selects stylesheet rules from `category-border`, `quote-border`,
+  `underlined-links`, `compact-header`, and `unread-accent`.
+- `tokens.json` contains both palettes and the other theme tokens. Postmodem
+  validates their contrast in both modes and generates the stylesheet. The shipped
+  [Library bundle](../../apps/server/src/lib/server/bundled-themes/library.json)
+  shows the manifest and token structures.
+- `signature.json` contains the key ID in `key` and a base64 Ed25519
+  `signature`. The signed bytes are `postmodem-theme-v1` followed by a NUL
+  byte and the two binary SHA-256 digests of the manifest and tokens files,
+  in that order. Place the trusted public key in
+  `<dataDir>/theme-keys/<key>.pem`. Review the key's provenance before trusting it.

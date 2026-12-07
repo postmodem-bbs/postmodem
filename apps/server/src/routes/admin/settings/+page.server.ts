@@ -2,14 +2,7 @@
 // /admin/settings: the board settings people actually change, as a form. Values are checked
 // by each setting's own schema (core settings.ts); running replicas pick changes up within
 // seconds, as with `postmodem settings set`.
-import {
-  boardDateFormat,
-  boardTimeZone,
-  DATE_FORMATS,
-  defaultTheme,
-  THEME_IDS,
-  TIME_ZONES,
-} from "@postmodem/core";
+import { boardDateFormat, boardTimeZone, DATE_FORMATS, defaultTheme, TIME_ZONES } from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
 import { formatDateTime } from "#lib/format.ts";
 import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
@@ -28,7 +21,7 @@ const GROUPS: { label: string; fields: Field[] }[] = [
       { key: "core.board.name", type: "text" },
       { key: "core.board.description", type: "text" },
       { key: "core.board.defaultLocale", type: "select", options: ["en", "pl"] },
-      { key: defaultTheme.key, type: "select", options: [...THEME_IDS] },
+      { key: defaultTheme.key, type: "select", options: [] },
       { key: boardTimeZone.key, type: "select", options: [...TIME_ZONES] },
       { key: boardDateFormat.key, type: "select", options: [...DATE_FORMATS] },
       { key: "core.urls.style", type: "select", options: ["classic", "numbered", "slug"] },
@@ -94,6 +87,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
   );
   return {
     dateLabels,
+    themeLabels: Object.fromEntries(availableThemes(locals.ctx).map(({ id, name }) => [id, name])),
     groups: GROUPS.map((g) => ({
       label: g.label,
       fields: g.fields
@@ -101,12 +95,13 @@ export const load: PageServerLoad = ({ locals, url }) => {
         .map((f) => {
           const value = settings.get(settings.definition(f.key)!);
           if (f.key === defaultTheme.key) {
-            const options = availableThemes(locals.ctx);
+            const themes = availableThemes(locals.ctx);
+            const options = themes.map(({ id }) => id);
             return {
               key: f.key,
               type: "select" as const,
               options,
-              value: options.some((id) => id === value) ? value : "classic",
+              value: options.some((id) => id === value) ? value : "",
             };
           }
           return { ...f, value: f.type === "list" ? (value as string[]).join("\n") : value };
@@ -140,7 +135,8 @@ export const actions: Actions = {
           .map((s) => s.trim())
           .filter(Boolean);
       else value = String(raw).replace(/\r\n/g, "\n");
-      if (f.key === defaultTheme.key && !availableThemes(locals.ctx).some((id) => id === value)) {
+      if (f.key === defaultTheme.key && value === "") continue;
+      if (f.key === defaultTheme.key && !availableThemes(locals.ctx).some(({ id }) => id === value)) {
         errors[f.key] = "invalid";
         continue;
       }

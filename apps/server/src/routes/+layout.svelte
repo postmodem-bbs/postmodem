@@ -1,6 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  import { THEMES } from "@postmodem/ui";
   import Slot from "#lib/components/Slot.svelte";
   import "../app.css";
   import { LANGUAGE_NAMES, SUPPORTED, translator } from "@postmodem/i18n";
@@ -94,8 +93,9 @@
       <label>
         {t("theme-label")}
         <select name="boardTheme">
+          {#if !data.theme}<option value="" selected>{t("theme-unavailable")}</option>{/if}
           <option value="board" selected={data.theme === "board"}>{t("theme-board-default")}</option>
-          {#each data.availableThemes.map((id) => THEMES[id]!) as theme (theme.id)}
+          {#each data.availableThemes as theme (theme.id)}
             <option value={theme.id} selected={data.theme === theme.id}>{theme.name}</option>
           {/each}
         </select>

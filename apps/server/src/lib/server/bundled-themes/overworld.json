@@ -1,0 +1,86 @@
+{
+  "manifest": {
+    "format": 1,
+    "id": "overworld",
+    "kind": "theme",
+    "tier": 1,
+    "name": "Overworld",
+    "version": "1.0.0",
+    "engine": "*"
+  },
+  "tokens": {
+    "light": {
+      "bg": "#f2eddd",
+      "surface": "#fcf9f0",
+      "surfaceAlt": "#eae6d9",
+      "text": "#29271f",
+      "textMuted": "#575444",
+      "link": "#395b22",
+      "linkHover": "#714920",
+      "border": "#a79e86",
+      "headerBg": "#3f592c",
+      "headerText": "#fff9e9",
+      "focus": "#395b22",
+      "danger": "#a42b24",
+      "accent": "#395b22",
+      "controlBg": "#fcf9f0",
+      "controlBorder": "#746d57"
+    },
+    "dark": {
+      "bg": "#181b1b",
+      "surface": "#222522",
+      "surfaceAlt": "#2a2d28",
+      "text": "#eeebdd",
+      "textMuted": "#bfc2ac",
+      "link": "#acdc83",
+      "linkHover": "#ffd289",
+      "border": "#545c47",
+      "headerBg": "#34482c",
+      "headerText": "#f5f8e8",
+      "focus": "#ffd289",
+      "danger": "#ff9584",
+      "accent": "#acdc83",
+      "controlBg": "#181b1b",
+      "controlBorder": "#899477"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#a64d00",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff6b6b",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "Verdana, \"DejaVu Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 15,
+    "radius": "0",
+    "density": "compact"
+  }
+}

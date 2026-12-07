@@ -1,0 +1,86 @@
+{
+  "manifest": {
+    "format": 1,
+    "id": "orbital-club",
+    "kind": "theme",
+    "tier": 1,
+    "name": "Orbital Club",
+    "version": "1.0.0",
+    "engine": "*"
+  },
+  "tokens": {
+    "light": {
+      "bg": "#f2eefc",
+      "surface": "#fcf9ff",
+      "surfaceAlt": "#ece7fa",
+      "text": "#2d2441",
+      "textMuted": "#564d6b",
+      "link": "#552d8c",
+      "linkHover": "#9f372d",
+      "border": "#bfb1da",
+      "headerBg": "#3e2566",
+      "headerText": "#fcf2ff",
+      "focus": "#9f372d",
+      "danger": "#a02748",
+      "accent": "#552d8c",
+      "controlBg": "#fcf9ff",
+      "controlBorder": "#75638f"
+    },
+    "dark": {
+      "bg": "#100f24",
+      "surface": "#18172e",
+      "surfaceAlt": "#23213d",
+      "text": "#efebff",
+      "textMuted": "#bcb5d9",
+      "link": "#b4aeff",
+      "linkHover": "#ffac68",
+      "border": "#4c466d",
+      "headerBg": "#39265e",
+      "headerText": "#f6efff",
+      "focus": "#ffac68",
+      "danger": "#ff9a9f",
+      "accent": "#b4aeff",
+      "controlBg": "#100f24",
+      "controlBorder": "#8e81af"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#a64d00",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff6b6b",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "Verdana, \"DejaVu Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 15,
+    "radius": "2px",
+    "density": "compact"
+  }
+}

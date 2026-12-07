@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, type Page, test } from "@playwright/test";
-import { guardCsp, latestMail, linkIn, MAILPIT, open, registerMember, signIn } from "./helpers.ts";
+import { bundledThemes } from "../apps/server/src/lib/server/bundled-themes/index.ts";
+import {
+	expectNoAxeViolations,
+	guardCsp,
+	latestMail,
+	linkIn,
+	MAILPIT,
+	open,
+	registerMember,
+	signIn,
+} from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
@@ -103,4 +113,42 @@ test("admin changes the board default", async ({ page, browser, baseURL, ignoreH
     await expect(page.getByRole("status")).toHaveText("Saved.");
     await guest.close();
   }
+});
+
+test.describe("shipped theme bundles", () => {
+  test.skip(!process.env.PM_TEST_THEME_BUNDLES, "needs a demo board with all shipped themes enabled");
+  for (const id of ["classic", "modern", "terminal", ...bundledThemes.map(({ manifest }) => manifest.id)]) {
+    test(`${id} passes axe in light and dark`, async ({ page }) => {
+      await open(page, "/");
+      await chooseTheme(page, id);
+      await expectTheme(page, id);
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await expect(page.locator("html")).toHaveCSS("color-scheme", colorScheme);
+        await expectNoAxeViolations(page);
+      }
+    });
+  }
+});
+
+test.describe("bundle switches without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("enables Library, serves its CSS, and falls back when disabled", async ({ page }) => {
+    test.skip(!process.env.PM_TEST_THEME_SWITCH || !adminPassword, "needs an isolated demo board");
+    await signIn(page, "Admin", adminPassword!);
+    await page.goto("/admin/packages");
+    const library = page.getByRole("row", { name: /^Library/ });
+    await library.getByRole("button", { name: "Enable", exact: true }).click();
+    try {
+      await expect(library.getByRole("button", { name: "Disable", exact: true })).toBeVisible();
+      await chooseTheme(page, "library");
+      await expectTheme(page, "library");
+      expect((await page.request.get("/theme/library.css")).status()).toBe(200);
+    } finally {
+      await page.goto("/admin/packages");
+      await library.getByRole("button", { name: "Disable", exact: true }).click();
+    }
+    await expectTheme(page, "classic");
+    expect((await page.request.get("/theme/library.css")).status()).toBe(404);
+  });
 });
