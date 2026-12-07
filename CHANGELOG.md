@@ -9,6 +9,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Profile fields are the board's own: under **Admin** → **Profile fields**, administrators
+  add text, link, number, list and date fields (a birthday, say), choose who sees each, who
+  can change it, and whether it shows on the profile, next to posts or in the member list.
+  "From" and "Website" become two ready-made fields that keep every member's values. A date's
+  owner chooses whether the day and the year (their age) show (#195).
 - Administrators can edit a member under **Admin** → **Members** → **Edit**: rename them
   (with registration's rules, the old name kept in the audit log), change their e-mail
   address, profile, signature, avatar, rank and preferences, switch the account off and back
