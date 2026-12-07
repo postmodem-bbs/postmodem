@@ -11,6 +11,7 @@ import { absoluteUrl, ensureCanonical, resolveUser } from "#lib/server/links.ts"
 import { hiddenMembers, mayShowOnline } from "#lib/server/online.ts";
 import { postStats } from "#lib/server/profile.ts";
 import { readerOf } from "#lib/server/reader.ts";
+import { signatureRules } from "#lib/server/signatures.ts";
 import type { PageServerLoad } from "./$types";
 
 const RECENT_TOPICS = 10;
@@ -58,9 +59,10 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
       location: user.location,
       website: /^https?:\/\//i.test(user.website) ? user.website : "",
       avatar: avatarUrl(user.avatar),
-      signature: user.signatureSource.trim()
-        ? await locals.ctx.renderer.preview(user.signatureSource, readerOf(locals))
-        : "",
+      signature:
+        signatureRules(locals.ctx.settings).shown && user.signatureSource.trim()
+          ? await locals.ctx.renderer.preview(user.signatureSource, readerOf(locals))
+          : "",
     },
     contact: {
       // Not to oneself; a guest is offered the links and asked to sign in first, as in phpBB2.

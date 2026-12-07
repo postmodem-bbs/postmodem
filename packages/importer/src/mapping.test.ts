@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import {
   importAvatarSettings,
+  importSignatureSettings,
   legacyAvatar,
   legacyMessageView,
   legacyPreferences,
@@ -86,4 +87,18 @@ it("carries phpBB2's member preferences over, only where they differ from the de
   ).toEqual({});
   // Missing or empty columns keep the defaults.
   expect(keys({ user_attachsig: null })).toEqual({});
+});
+
+it("carries phpBB2's signature switch and limit over, within Postmodem's range (#135)", () => {
+  expect(
+    importSignatureSettings(
+      new Map([
+        ["allow_sig", "0"],
+        ["max_sig_chars", "255"],
+      ]),
+    ),
+  ).toEqual({ allow: false, maxLength: 255 });
+  expect(importSignatureSettings(new Map([["max_sig_chars", "90000"]]))).toEqual({ maxLength: 5000 });
+  expect(importSignatureSettings(new Map([["max_sig_chars", "0"]]))).toEqual({ maxLength: 1 });
+  expect(importSignatureSettings(new Map([["allow_sig", "yes"]]))).toBeUndefined();
 });

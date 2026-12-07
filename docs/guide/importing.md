@@ -54,7 +54,8 @@ again: it continues where it stopped. A board of 200,000 posts takes a few minut
 Users (with their passwords: old MD5 and phpass hashes are upgraded at first sign-in, and
 their avatars), groups and memberships, ranks, smilies, categories and forums including
 Przemo sub-forums, forum permissions, topics, posts (with their subjects) and polls with
-their original numbers, and the board name, description and default language.
+their original numbers, the board name, description and default language, and its avatar and
+signature settings.
 
 Smiley and avatar images live in the old board's files, not its database. Point the import
 at a copy of the old board's directory and it copies them too:
