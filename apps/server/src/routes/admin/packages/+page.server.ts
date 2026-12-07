@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// /admin/packages: the extension list (ADR 0026): installed packages and themes, their kind,
+// source and status. Packages follow the profile until an admin switches one (ADR 0019).
 import { enabledPackagesSetting } from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
 import { requireAdmin } from "#lib/server/admin.ts";

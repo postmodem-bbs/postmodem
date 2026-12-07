@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Theme CSS generated from design tokens (DESIGN.md §7, layer 1).
-
 import { THEMES, themeCss } from "@postmodem/ui";
 import { error } from "@sveltejs/kit";
 import { availableThemes } from "#lib/server/extensions.ts";

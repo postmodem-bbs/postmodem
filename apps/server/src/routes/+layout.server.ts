@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
 import { boardName, registrationOpen, urlStyle } from "@postmodem/core";
 import { availableThemes } from "#lib/server/extensions.ts";
 import { forRequest } from "#lib/server/packages.ts";

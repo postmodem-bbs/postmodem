@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Plain form POST, so switching colour scheme and language works without JavaScript. Members'
 // choices are saved with their account; guests' go into the preferences cookie.
-
 import { redirect } from "@sveltejs/kit";
 import { availableThemes } from "#lib/server/extensions.ts";
 import { colorScheme, language, readerTheme } from "#lib/server/platform.ts";

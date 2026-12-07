@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// The `postmodem` CLI: one image, many roles (CONTAINERS.md §2.2).
 import { accessSync, constants, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer, type RequestListener, type Server } from "node:http";
 import { join } from "node:path";
@@ -34,7 +35,6 @@ import { backup, restore } from "../lib/server/backup.ts";
 import { type AppContext, createContext, readConfig } from "../lib/server/bootstrap.ts";
 import { DEMO_PASSWORD, seedDemo, seedLongTopic } from "../lib/server/demo.ts";
 import { demoAccountsTable, demoFiles, isDemoBoard, setupDemo } from "../lib/server/demo-setup.ts";
-// The `postmodem` CLI: one image, many roles (CONTAINERS.md §2.2).
 import { availableThemes } from "../lib/server/extensions.ts";
 import { sendDigests } from "../lib/server/notifications.ts";
 import { INSTALLED_PACKAGES, packageMigrations, packagePermissions } from "../lib/server/packages.ts";

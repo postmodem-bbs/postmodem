@@ -2,7 +2,6 @@
 // /admin/settings: the board settings people actually change, as a form. Values are checked
 // by each setting's own schema (core settings.ts); running replicas pick changes up within
 // seconds, as with `postmodem settings set`.
-
 import {
   boardDateFormat,
   boardTimeZone,
