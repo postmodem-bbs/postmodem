@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Repository ports: what the core needs from storage. Implemented once in @postmodem/db
 // for SQLite and Postgres (ADR 0013). E-mail tokens arrive with mail (slice 4b).
+
+import type { NewProfileField, ProfileField } from "./profile-field.ts";
 import type {
   AuditEntry,
   Ban,
@@ -189,8 +191,6 @@ export interface NewUser {
   signatureSource?: string;
   signatureFormat?: MarkupFormat;
   avatar?: string | null;
-  location?: string;
-  website?: string;
   locale?: string | null;
   timezone?: string | null;
   rulesVersion?: number | null;
@@ -510,10 +510,23 @@ export interface FieldStore {
   remove(target: FieldTarget, id: Id, key: string): Promise<void>;
   /** Every value of an entity (it was deleted). */
   removeEntity(target: FieldTarget, id: Id): Promise<void>;
+  /** Every value of a field (its definition was deleted). */
+  removeField(target: FieldTarget, key: string): Promise<void>;
+}
+
+/** The board's own profile fields (#150): their definitions, in order. */
+export interface ProfileFieldRepository {
+  all(): Promise<ProfileField[]>;
+  get(id: Id): Promise<ProfileField | undefined>;
+  /** Adds a field at the end; its key is `custom.f<id>` unless one is given. */
+  create(field: NewProfileField): Promise<ProfileField>;
+  update(id: Id, patch: Partial<Omit<ProfileField, "id" | "key">>): Promise<ProfileField | undefined>;
+  delete(id: Id): Promise<void>;
 }
 
 export interface Repositories {
   fields: FieldStore;
+  profileFields: ProfileFieldRepository;
   nodes: NodeRepository;
   topics: TopicRepository;
   posts: PostRepository;

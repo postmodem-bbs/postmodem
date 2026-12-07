@@ -21,6 +21,7 @@ import { z } from "zod";
 import { formatDateTime } from "#lib/format.ts";
 import { releaseAvatar } from "./avatars.ts";
 import { dateFormat, language } from "./platform.ts";
+import { fieldInputs, monthNames, readFieldInputs, writeFieldInputs } from "./profile-fields.ts";
 import { readerOf } from "./reader.ts";
 import { signatureProblem, signatureRules } from "./signatures.ts";
 
@@ -39,14 +40,14 @@ async function notificationChoices(ctx: Ctx, userId: Id) {
   });
 }
 
-/** The Profile form: fields, signature, notifications and privacy. */
+/** The Profile form: the board's profile fields (#150), signature, notifications and privacy. */
 export async function profileSection(locals: App.Locals, user: User) {
   const { ctx } = locals;
   const signatures = signatureRules(ctx.settings);
   return {
+    fields: await fieldInputs(locals, user.id),
+    months: monthNames(locals.locale),
     values: {
-      location: user.location,
-      website: user.website,
       signature: user.signatureSource,
       notifyPm: user.notifyPm,
       autoWatch: user.autoWatch,
@@ -67,26 +68,18 @@ export async function profileSection(locals: App.Locals, user: User) {
 export type ProfileSection = Awaited<ReturnType<typeof profileSection>>;
 
 /** Checks and saves the Profile form; the errors and what was typed, if it can't be saved. */
-export async function saveProfile(ctx: Ctx, user: User, form: FormData) {
-  const website = String(form.get("website") ?? "")
-    .trim()
-    .slice(0, 200);
+export async function saveProfile(locals: App.Locals, user: User, form: FormData) {
+  const { ctx } = locals;
+  const fields = readFieldInputs(locals, user.id, form);
   // With signatures off the form has no signature field, and the stored one stays (#135).
   const rules = signatureRules(ctx.settings);
   const editSignature = rules.shown;
   const signature = editSignature
     ? String(form.get("signature") ?? "").replace(/\r\n/g, "\n")
     : user.signatureSource;
-  const errors: Record<string, string> = {};
-  if (website && !/^https?:\/\/[^\s"'<>]+$/i.test(website)) errors.website = "invalid";
+  const errors: Record<string, string> = { ...fields.problems };
   if (editSignature && signatureProblem(user.signatureSource, signature, rules)) errors.signature = "long";
-  const values = {
-    location: String(form.get("location") ?? "")
-      .trim()
-      .slice(0, 100),
-    website,
-    signature,
-  };
+  const values = { signature, fields: fields.typed };
   const { preferences } = ctx.platform;
   const chosen = preferences.section("notifications").map((def) => ({
     def,
@@ -96,9 +89,8 @@ export async function saveProfile(ctx: Ctx, user: User, form: FormData) {
   if (Object.keys(errors).length) return { errors, values };
   for (const { def, value } of chosen) await preferences.set(user.id, def.key, value);
   await preferences.set(user.id, hideOnline.key, form.get("hideOnline") === "on");
+  await writeFieldInputs(locals, user.id, fields.changes);
   await ctx.db.repos.users.update(user.id, {
-    location: values.location,
-    website,
     ...(editSignature ? { signatureSource: signature } : {}),
     notifyPm: form.get("notifyPm") === "on",
     autoWatch: form.get("autoWatch") === "on",

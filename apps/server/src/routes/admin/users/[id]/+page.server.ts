@@ -83,7 +83,7 @@ export const actions: Actions = {
   },
   profile: async (event) => {
     const user = await member(event);
-    const failed = await saveProfile(event.locals.ctx, user, await event.request.formData());
+    const failed = await saveProfile(event.locals, user, await event.request.formData());
     if (failed) return fail(400, { section: "profile", ...failed });
     await adminAudit(event.locals, "user.profile-edited", "user", user.id);
     return { section: "profile", saved: true };

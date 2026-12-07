@@ -587,8 +587,6 @@ export async function importPrzemo(
             lastSeenAt: ms(row.user_lastvisit),
             postCount: num(row.user_posts),
             rankId: rankIds.has(rank) ? rank : null,
-            location: plain(row.user_from),
-            website: plain(row.user_website),
             signatureSource: fromPhpbb2Storage(text(row.user_sig), plain(row.user_sig_bbcode_uid)),
             locale: LOCALES[plain(row.user_lang)] ?? null,
             avatar: legacyAvatar(num(row.user_avatar_type), plain(row.user_avatar)),
@@ -596,6 +594,11 @@ export async function importPrzemo(
             allowEmail: num(row.user_viewemail) === 1,
             autoWatch: num(row.user_notify) === 1,
           });
+          // phpBB2's location and website go to the ready-made profile fields (#150).
+          const from = plain(row.user_from).slice(0, 100);
+          if (from) await tx.fields.save("user", id, "custom.from", from);
+          const website = legacyWebsite(plain(row.user_website));
+          if (website) await tx.fields.save("user", id, "custom.website", website);
           if (opts.preferences) {
             const store = opts.preferences(tx);
             for (const [def, value] of legacyPreferences(row)) await store.save(id, def.key, value);
@@ -1223,4 +1226,12 @@ function originLines(o: UnreadByOrigin | undefined): string[] {
     );
   else lines.push("  nothing from other mods");
   return lines;
+}
+
+/** phpBB2 put "http://" in front of a website without one; what still isn't a link is left out. */
+export function legacyWebsite(raw: string): string | null {
+  let website = raw.trim();
+  if (website && !/^https?:\/\//i.test(website) && /^[^\s"'<>]+$/.test(website))
+    website = `http://${website}`;
+  return website && website.length <= 200 && /^https?:\/\/[^\s"'<>]+$/i.test(website) ? website : null;
 }

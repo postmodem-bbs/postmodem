@@ -25,6 +25,7 @@ import {
   RULES,
   SHOWCASE,
   TOUR_CATEGORY,
+  TOUR_FIELDS,
   TOUR_FORUMS,
   TOUR_GALLERY,
   TOUR_MEMBERS,
@@ -89,17 +90,17 @@ export async function seedDemo(
     const lukasz = await r.users.create({
       username: "Łukasz Żółć",
       email: null,
-      location: "Łódź",
       createdAt: tick(),
     });
     const fan = await r.users.create({
       username: "retro_fan",
       email: null,
-      location: "Kraków",
       createdAt: tick(),
     });
     const ola = await r.users.create({ username: "Ola", email: null, createdAt: tick() });
     const people = [admin, lukasz, fan, ola];
+    await r.fields.save("user", lukasz.id, "custom.from", "Łódź");
+    await r.fields.save("user", fan.id, "custom.from", "Kraków");
     for (const person of [lukasz, fan, ola])
       await r.credentials.set(person.id, demoCredential.scheme, demoCredential.hash);
     const moderators = await r.groups.create({
@@ -370,6 +371,22 @@ async function seedTour(r: Repositories, c: TourContext) {
     special: true,
     image: null,
   });
+  // The board's own profile fields (#150), after the ready-made From and Website.
+  const fieldKeys = new Map<string, string>();
+  for (const f of TOUR_FIELDS) {
+    const { name, ...def } = f;
+    const created = await r.profileFields.create({
+      ...def,
+      options: [...def.options],
+      placements: [...def.placements],
+      titleKey: null,
+      min: null,
+      max: null,
+      required: false,
+      editable: "member",
+    });
+    fieldKeys.set(name, created.key);
+  }
   const members = [];
   for (const m of TOUR_MEMBERS) {
     let avatar: string | null = null;
@@ -385,11 +402,13 @@ async function seedTour(r: Repositories, c: TourContext) {
       rankId: m.specialRank ? rank.id : null,
       signatureSource: m.signature ?? "",
       avatar,
-      location: m.location ?? "",
-      website: m.website ?? "",
       locale: m.locale ?? null,
       timezone: m.timezone ?? null,
     });
+    if (m.location) await r.fields.save("user", user.id, "custom.from", m.location);
+    if (m.website) await r.fields.save("user", user.id, "custom.website", m.website);
+    for (const [name, value] of Object.entries(m.fields ?? {}))
+      await r.fields.save("user", user.id, fieldKeys.get(name)!, value);
     // A switched-off member has a password too: signing in says the account is off (#136).
     if (m.status !== "pending") await r.credentials.set(user.id, c.credential.scheme, c.credential.hash);
     if (m.hideOnline) await transactionPreferenceStore(r).save(user.id, hideOnline.key, true);

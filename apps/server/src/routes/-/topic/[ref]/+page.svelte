@@ -4,6 +4,7 @@
   import { NO_AVATAR } from "#lib/avatar.ts";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
   import Pagination from "#lib/components/Pagination.svelte";
+  import ShownFields from "#lib/components/ShownFields.svelte";
   import Slot from "#lib/components/Slot.svelte";
   import { formatDate, formatDateTime, isoDate } from "#lib/format.ts";
   import { links } from "#lib/links.ts";
@@ -111,7 +112,7 @@
             {#if post.authorJoined !== null}
               <div><dt>{t("post-author-joined")}</dt><dd><time datetime={isoDate(post.authorJoined)}>{formatDate(post.authorJoined, data.dates)}</time></dd></div>
             {/if}
-            {#if post.authorLocation}<div><dt>{t("post-author-from")}</dt><dd>{post.authorLocation}</dd></div>{/if}
+            <ShownFields fields={post.authorFields.card} />
           </dl>
         {/if}
       </header>
@@ -121,8 +122,10 @@
           <time datetime={isoDate(post.at)}>{formatDateTime(post.at, data.dates)}</time>
           {#if post.subject}<span class="post-subject">{post.subject}</span>{/if}
         </p>
+        {#if post.authorFields.above.length}<dl class="post-fields post-fields-above"><ShownFields fields={post.authorFields.above} /></dl>{/if}
         <!-- Rendered by @postmodem/markup: allow-listed, sanitised HTML (ADR 0014). -->
         <div class="post-body">{@html post.html}</div>
+        {#if post.authorFields.below.length}<dl class="post-fields post-fields-below"><ShownFields fields={post.authorFields.below} /></dl>{/if}
         {#if post.signature}<div class="post-signature">{@html post.signature}</div>{/if}
         {#if post.editedAt && post.editCount > 0}
           <p class="muted post-edited">{t("post-edited", { count: post.editCount })} <time datetime={isoDate(post.editedAt)}>{formatDateTime(post.editedAt, data.dates)}</time></p>

@@ -1082,3 +1082,80 @@ tr.pm-unread a {
   border: 1px solid var(--pm-color-border);
   border-radius: var(--pm-radius);
 }
+
+/* The board's own profile fields on a form (#150) */
+.field-date {
+  border: 0;
+  padding: 0;
+  margin: var(--pm-space-2) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+}
+.field-date legend {
+  font-weight: 600;
+  padding: 0;
+}
+.field-date .date-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-3);
+}
+.field-date .date-parts > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-1);
+}
+.field-date .date-parts label {
+  font-weight: 400;
+  margin: 0;
+}
+.field-readonly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-1);
+  margin-block-start: var(--pm-space-2);
+}
+.field-readonly .field-label {
+  font-weight: 600;
+}
+dd.multiline,
+td.multiline,
+.post-fields .multiline {
+  white-space: pre-line;
+}
+/* Profile fields above or below a post (#150) */
+.post-fields {
+  margin: 0 0 var(--pm-space-2);
+  font-size: 0.9em;
+  color: var(--pm-color-text-muted);
+}
+.post-fields-below {
+  margin: var(--pm-space-2) 0 0;
+}
+.post-fields div {
+  display: flex;
+  gap: var(--pm-space-1);
+  flex-wrap: wrap;
+}
+.post-fields dt::after {
+  content: ":";
+}
+.post-fields dd {
+  margin: 0;
+}
+.field-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-3);
+}
+.field-limits > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-1);
+}
+.field-admin-actions {
+  display: flex;
+  gap: var(--pm-space-2);
+  margin-block: var(--pm-space-2);
+}

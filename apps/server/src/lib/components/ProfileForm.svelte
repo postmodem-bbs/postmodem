@@ -1,38 +1,27 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-<!-- The Profile form: fields, signature, notifications and privacy. A member's own on /account,
+<!-- The Profile form: the board's profile fields, signature, notifications and privacy. A member's own on /account,
      anyone's on /admin/users/[id] (#136); both pages have a "profile" action. -->
 <script lang="ts">
   import type { Translate } from "@postmodem/i18n";
   import type { ProfileSection } from "#lib/server/members.ts";
+  import FieldInputs from "./FieldInputs.svelte";
 
   interface FormResult {
     section?: string;
     saved?: boolean;
     errors?: Record<string, string>;
-    values?: { location: string; website: string; signature: string };
+    values?: { signature: string; fields: Record<string, string> };
   }
   let { profile, form, t }: { profile: ProfileSection; form: FormResult | null | undefined; t: Translate } = $props();
   const errors = $derived(form?.section === "profile" ? (form.errors ?? {}) : {});
   const v = $derived({ ...profile.values, ...(form?.section === "profile" ? form.values : {}) });
+  const typed = $derived(form?.section === "profile" ? (form.values?.fields ?? null) : null);
 </script>
 
 <form method="POST" action="?/profile" class="panel form" novalidate>
   <h2>{t("account-profile")}</h2>
   {#if form?.section === "profile" && form.saved}<p class="notice" role="status">{t("account-saved")}</p>{/if}
-  <label for="location">{t("post-author-from")}</label>
-  <input id="location" name="location" maxlength="100" defaultValue={v.location} autocomplete="address-level2" />
-  <label for="website">{t("profile-website")}</label>
-  <input
-    id="website"
-    name="website"
-    type="url"
-    maxlength="200"
-    defaultValue={v.website}
-    autocomplete="url"
-    aria-invalid={errors.website ? "true" : undefined}
-    aria-describedby={errors.website ? "website-error" : undefined}
-  />
-  {#if errors.website}<p class="field-error" id="website-error">{t("account-error-website")}</p>{/if}
+  <FieldInputs fields={profile.fields} months={profile.months} {errors} {typed} {t} />
   {#if profile.signatures}
     <label for="signature">{t("account-signature")}</label>
     <textarea

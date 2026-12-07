@@ -58,7 +58,7 @@ export const actions: Actions = {
   avatarRemove: (event) => avatarActions.avatarRemove(event, me(event).id),
   profile: async (event) => {
     const user = me(event);
-    const failed = await saveProfile(event.locals.ctx, user, await event.request.formData());
+    const failed = await saveProfile(event.locals, user, await event.request.formData());
     if (failed) return fail(400, { section: "profile", ...failed });
     return { section: "profile", saved: true };
   },

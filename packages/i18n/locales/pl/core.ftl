@@ -95,7 +95,6 @@ pagination-goto = Strona { $n }
 post-permalink = Link do tego posta
 post-author-posts = Posty: { $count }
 post-author-joined = Dołączył(a)
-post-author-from = Skąd
 post-guest = gość
 
 ## Error pages
@@ -220,7 +219,6 @@ reset-done-notice = Hasło zostało zmienione, a Ty jesteś zalogowany(-a). Pozo
 ## Profiles
 profile-title = Profil użytkownika { $name }
 profile-last-seen = Ostatnia wizyta
-profile-website = Strona WWW
 profile-avatar = Awatar użytkownika { $name }
 profile-contact = Kontakt z użytkownikiem { $name }
 profile-send-message = Wyślij prywatną wiadomość
@@ -531,7 +529,6 @@ account-password-current = Obecne hasło
 account-password-new = Nowe hasło
 account-password-change = Zmień hasło
 account-password-saved = Hasło zmienione. Inne urządzenia zostały wylogowane.
-account-error-website = Podaj pełny link, zaczynający się od https://
 account-error-signature = Podpis jest za długi (najwyżej { $max } znaków).
 account-error-current = To nie jest Twoje obecne hasło.
 
@@ -575,6 +572,7 @@ admin-settings = Ustawienia forum
 admin-forums = Fora
 admin-groups = Grupy
 admin-ranks = Rangi
+admin-fields = Pola profilu
 admin-permissions = Uprawnienia
 admin-users = Użytkownicy
 admin-access = Bany i zaproszenia
@@ -891,3 +889,74 @@ ip-logging-kind-post = Post
 ip-logging-kind-legacy = Wpis z importu
 ip-logging-empty = Brak aktualnych wpisów.
 ip-logging-purpose = Po włączeniu rejestrowania adresów IP forum zapisuje adresy użytkowników podczas logowania i publikowania postów na potrzeby moderacji. Zapisane i zaimportowane adresy wygasają po { $days } dniach. Dostęp do nich mają uprawnieni administratorzy.
+
+## Własne pola profilu forum (#150)
+profile-field-from = Skąd
+profile-field-website = Strona WWW
+profile-field-age = { $age ->
+    [one] { $age } rok
+    [few] { $age } lata
+   *[other] { $age } lat
+}
+field-staff-only = Zmienić to może tylko obsługa forum.
+field-date-day = Dzień
+field-date-month = Miesiąc
+field-date-year = Rok (opcjonalnie)
+field-date-show-day = Pokazuj dzień i miesiąc (urodziny)
+field-date-show-year = Pokazuj rok (wiek)
+field-error-required = Uzupełnij to pole.
+field-error-invalid = To nie jest poprawna wartość.
+field-error-short = Wpisz co najmniej { $min } znaków.
+field-error-long = Wpisz najwyżej { $max } znaków.
+field-error-small = Wpisz { $min } lub więcej.
+field-error-large = Wpisz { $max } lub mniej.
+field-error-date = Wybierz istniejący dzień i miesiąc; rok, jeśli go podasz, ma cztery cyfry.
+admin-fields-intro = Każde pole profilu poza nazwą użytkownika. Użytkownicy wypełniają je w profilu; ty decydujesz, kto widzi każde z nich i gdzie się pokazuje.
+admin-fields-none = Nie ma pól profilu.
+admin-field-title = Nazwa
+admin-field-translated-hint = Pole gotowe: czytelnicy widzą jego nazwę we własnym języku. Zmień nazwę, by wszyscy widzieli tę samą.
+admin-field-type = Rodzaj
+admin-field-type-hint = Rodzaju nie można później zmienić, bo zależą od niego wartości użytkowników.
+admin-field-type-text = Tekst
+admin-field-type-textarea = Dłuższy tekst
+admin-field-type-link = Link
+admin-field-type-number = Liczba
+admin-field-type-select = Wybór z listy
+admin-field-type-date = Data
+admin-field-help = Podpowiedź pod polem
+admin-field-options = Możliwości wyboru
+admin-field-options-hint = Dla wyboru z listy: każda w osobnym wierszu.
+admin-field-min = Minimum
+admin-field-max = Maksimum
+admin-field-limits-hint = Dla tekstu długość, dla liczby wartość. Puste: bez limitu.
+admin-field-visibility = Kto je widzi (poza użytkownikiem i administratorami)
+admin-field-visibility-everyone = Wszyscy, także goście
+admin-field-visibility-members = Zalogowani użytkownicy
+admin-field-visibility-staff = Moderatorzy i administratorzy
+admin-field-visibility-self = Nikt więcej
+admin-field-editable = Kto może je zmieniać
+admin-field-editable-member = Użytkownik
+admin-field-editable-staff = Tylko administratorzy
+admin-field-placements = Gdzie się pokazuje
+admin-field-placement-profile = W profilu
+admin-field-placement-author = Przy autorze postu
+admin-field-placement-above = Nad każdym postem
+admin-field-placement-below = Pod każdym postem
+admin-field-placement-memberlist = Jako kolumna listy użytkowników
+admin-field-edit = Edytuj
+admin-field-create = Nowe pole profilu
+admin-field-move-up = W górę
+admin-field-move-down = W dół
+admin-field-move-up-named = W górę: { $field }
+admin-field-move-down-named = W dół: { $field }
+admin-field-delete = Usuń
+admin-field-delete-named = Usuń pole { $field }
+admin-field-delete-confirm = Usuń też wartości wszystkich użytkowników. Tego nie da się cofnąć.
+admin-field-error-title = Nadaj polu nazwę o długości najwyżej 50 znaków.
+admin-field-error-help = Podpowiedź ma najwyżej 200 znaków.
+admin-field-error-type = Wybierz rodzaj.
+admin-field-error-options = Podaj od 1 do 50 możliwości, każdą w osobnym wierszu, najwyżej 100 znaków każda.
+admin-field-error-limits = Sprawdź limity: liczby całkowite, minimum nie większe niż maksimum, tekst najwyżej 2000 znaków.
+admin-field-error-invalid = Sprawdź formularz.
+admin-field-error-missing = To pole już nie istnieje.
+admin-field-error-confirm = Zaznacz pole, by potwierdzić.

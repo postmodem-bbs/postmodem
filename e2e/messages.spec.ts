@@ -82,7 +82,7 @@ test("account settings save the profile and refuse a wrong current password", as
   const profile = page.locator("form[action='?/profile']");
   await page.getByLabel("Website").fill("not a link");
   await profile.getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("#website-error")).toHaveText("Enter a full link, starting with https://");
+  await expect(page.locator("#field-custom-website-error")).toHaveText("This isn't a valid value.");
   await page.getByLabel("Website").fill("https://example.org");
   await page.getByLabel("Signature").fill(`[i]${sig}[/i]`);
   await profile.getByRole("button", { name: "Save" }).click();

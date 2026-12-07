@@ -351,7 +351,6 @@ export interface PostView {
   authorRef: UserRef | null;
   authorPosts: number | null;
   authorJoined: number | null;
-  authorLocation: string;
   /** Image URL: one of ours (/avatars/…) or an https URL from an imported remote avatar. */
   authorAvatar: string | null;
   /** phpBB2's rank under the author's name, with its image (#130). */
@@ -516,7 +515,6 @@ export async function loadTopic(
       authorRef: u ? { id: u.id, slug: u.slug } : null,
       authorPosts: u ? u.postCount : null,
       authorJoined: u ? u.createdAt : null,
-      authorLocation: u?.location ?? "",
       authorAvatar: avatarUrl(u?.avatar ?? null),
       authorRank: u ? rankView(ranks, u, locale) : null,
       subject: p.subject,

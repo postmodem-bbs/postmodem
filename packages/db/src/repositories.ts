@@ -25,6 +25,7 @@ import {
   type PasswordScheme,
   type Post,
   type PrivateMessage,
+  type ProfileField,
   planMove,
   type Rank,
   type Repositories,
@@ -40,7 +41,7 @@ import {
   type User,
   type UserStatus,
 } from "@postmodem/core";
-import { type ExpressionBuilder, type Kysely, type Selectable, sql } from "kysely";
+import { type ExpressionBuilder, type Insertable, type Kysely, type Selectable, sql } from "kysely";
 
 /** Search results are counted (and paged) up to this many, as phpBB2 did. */
 export const SEARCH_RESULTS_MAX = 1000;
@@ -102,6 +103,45 @@ async function reslug(db: Db, table: "nodes" | "topics" | "users", id: Id, title
     .onConflict((oc) => oc.columns(["kind", "slug"]).doUpdateSet({ entityId: id }))
     .execute();
   await db.updateTable(table).set({ slug }).where("id", "=", id).execute();
+}
+
+type ProfileFieldRow = Selectable<Schema["profileFields"]>;
+
+function toProfileField(r: ProfileFieldRow): ProfileField {
+  return {
+    id: Number(r.id),
+    key: r.key,
+    title: r.title,
+    titleKey: r.titleKey,
+    help: r.help,
+    type: r.type as ProfileField["type"],
+    options: JSON.parse(r.options) as string[],
+    min: r.minValue === null ? null : Number(r.minValue),
+    max: r.maxValue === null ? null : Number(r.maxValue),
+    required: !!r.required,
+    visibility: r.visibility as ProfileField["visibility"],
+    editable: r.editable as ProfileField["editable"],
+    placements: JSON.parse(r.placements) as ProfileField["placements"],
+    position: Number(r.position),
+  };
+}
+
+/** The columns a (partial) profile field sets. */
+function profileFieldRow(f: Partial<Omit<ProfileField, "id" | "key">>) {
+  const row: Partial<Insertable<Schema["profileFields"]>> = {};
+  if (f.title !== undefined) row.title = f.title;
+  if (f.titleKey !== undefined) row.titleKey = f.titleKey;
+  if (f.help !== undefined) row.help = f.help;
+  if (f.type !== undefined) row.type = f.type;
+  if (f.options !== undefined) row.options = JSON.stringify(f.options);
+  if (f.min !== undefined) row.minValue = f.min;
+  if (f.max !== undefined) row.maxValue = f.max;
+  if (f.required !== undefined) row.required = f.required ? 1 : 0;
+  if (f.visibility !== undefined) row.visibility = f.visibility;
+  if (f.editable !== undefined) row.editable = f.editable;
+  if (f.placements !== undefined) row.placements = JSON.stringify(f.placements);
+  if (f.position !== undefined) row.position = f.position;
+  return row as Insertable<Schema["profileFields"]>;
 }
 
 function paginate<T>(items: T[], total: number, p: PageRequest): Page<T> {
@@ -191,8 +231,6 @@ const toUser = (r: Selectable<UsersTable>): User => ({
   signatureSource: r.signatureSource,
   signatureFormat: r.signatureFormat,
   avatar: r.avatar,
-  location: r.location,
-  website: r.website,
   locale: r.locale,
   timezone: r.timezone,
   rulesVersion: r.rulesVersion === null ? null : n(r.rulesVersion),
@@ -854,8 +892,6 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           signatureSource: input.signatureSource ?? "",
           signatureFormat: input.signatureFormat ?? "bbcode-phpbb2",
           avatar: input.avatar ?? null,
-          location: input.location ?? "",
-          website: input.website ?? "",
           locale: input.locale ?? null,
           timezone: input.timezone ?? null,
           rulesVersion: input.rulesVersion ?? null,
@@ -1302,6 +1338,55 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           details: JSON.parse(r.details) as Record<string, unknown>,
         }),
       );
+    },
+  };
+
+  const profileFields: Repositories["profileFields"] = {
+    async all() {
+      const rows = await db
+        .selectFrom("profileFields")
+        .selectAll()
+        .orderBy("position")
+        .orderBy("id")
+        .execute();
+      return rows.map(toProfileField);
+    },
+    async get(id) {
+      const r = await db.selectFrom("profileFields").selectAll().where("id", "=", id).executeTakeFirst();
+      return r && toProfileField(r);
+    },
+    async create(field) {
+      const last = await db
+        .selectFrom("profileFields")
+        .select((eb) => eb.fn.max("position").as("p"))
+        .executeTakeFirst();
+      const position = field.position ?? Number(last?.p ?? 0) + 1;
+      // A key is needed before the id is known: a placeholder, then custom.f<id>.
+      const { id } = await db
+        .insertInto("profileFields")
+        .values({
+          ...profileFieldRow(field),
+          key: field.key ?? `custom.new-${crypto.randomUUID()}`,
+          position,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      if (!field.key)
+        await db
+          .updateTable("profileFields")
+          .set({ key: `custom.f${id}` })
+          .where("id", "=", id)
+          .execute();
+      return (await profileFields.get(id))!;
+    },
+    async update(id, patch) {
+      const set = profileFieldRow(patch);
+      if (Object.keys(set).length)
+        await db.updateTable("profileFields").set(set).where("id", "=", id).execute();
+      return profileFields.get(id);
+    },
+    async delete(id) {
+      await db.deleteFrom("profileFields").where("id", "=", id).execute();
     },
   };
 
@@ -2100,6 +2185,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     slugs,
     audit,
     ranks,
+    profileFields,
     smilies,
     polls,
     bans,

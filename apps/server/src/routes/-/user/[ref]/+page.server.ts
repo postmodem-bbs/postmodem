@@ -10,6 +10,7 @@ import { avatarUrl, ONLINE_WINDOW_MS, rankView } from "#lib/server/board.ts";
 import { absoluteUrl, ensureCanonical, resolveUser } from "#lib/server/links.ts";
 import { hiddenMembers, mayShowOnline } from "#lib/server/online.ts";
 import { postStats } from "#lib/server/profile.ts";
+import { shownFields } from "#lib/server/profile-fields.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import { signatureRules } from "#lib/server/signatures.ts";
 import type { PageServerLoad } from "./$types";
@@ -56,8 +57,7 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
       /** Online, but hidden from everyone who isn't the member or allowed to see them. */
       onlineHidden: hidden,
       rank: rankView(await repos.ranks.all(), user, locals.locale),
-      location: user.location,
-      website: /^https?:\/\//i.test(user.website) ? user.website : "",
+      fields: (await shownFields(locals, [user], "profile")).get(user.id) ?? [],
       avatar: avatarUrl(user.avatar),
       signature:
         signatureRules(locals.ctx.settings).shown && user.signatureSource.trim()
