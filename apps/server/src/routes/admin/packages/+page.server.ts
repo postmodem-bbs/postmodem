@@ -4,7 +4,8 @@
 import { followsProfile } from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
 import { requireAdmin } from "#lib/server/admin.ts";
-import { listExtensions, switchExtension } from "#lib/server/extensions.ts";
+import { listExtensions, resolveTheme, switchExtension } from "#lib/server/extensions.ts";
+import { readerTheme } from "#lib/server/platform.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ locals, url }) => {
@@ -26,6 +27,7 @@ export const actions: Actions = {
       return fail(400, { error: true });
     if ((await switchExtension(locals.ctx, key, action === "enable", locals.user!.id)) !== "ok")
       return fail(400, { error: true });
+    locals.themeId = resolveTheme(locals.ctx, locals.prefs.get(readerTheme));
     return { saved: true };
   },
 };

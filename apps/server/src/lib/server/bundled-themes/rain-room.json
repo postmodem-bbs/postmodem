@@ -1,0 +1,86 @@
+{
+  "manifest": {
+    "format": 1,
+    "id": "rain-room",
+    "kind": "theme",
+    "tier": 1,
+    "name": "Rain Room",
+    "version": "1.0.0",
+    "engine": "*"
+  },
+  "tokens": {
+    "light": {
+      "bg": "#eaf0f0",
+      "surface": "#f6faf9",
+      "surfaceAlt": "#e6efed",
+      "text": "#243638",
+      "textMuted": "#465c5d",
+      "link": "#285650",
+      "linkHover": "#85485d",
+      "border": "#afc4c1",
+      "headerBg": "#365a58",
+      "headerText": "#f2faf8",
+      "focus": "#85485d",
+      "danger": "#a12945",
+      "accent": "#285650",
+      "controlBg": "#f6faf9",
+      "controlBorder": "#627c79"
+    },
+    "dark": {
+      "bg": "#19272c",
+      "surface": "#213137",
+      "surfaceAlt": "#283940",
+      "text": "#ecf4f2",
+      "textMuted": "#afc5c5",
+      "link": "#a4d6ca",
+      "linkHover": "#dca6b7",
+      "border": "#4d626b",
+      "headerBg": "#305050",
+      "headerText": "#f1faf6",
+      "focus": "#dca6b7",
+      "danger": "#ffa1aa",
+      "accent": "#a4d6ca",
+      "controlBg": "#19272c",
+      "controlBorder": "#829d9e"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#a64d00",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff7c7c",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "system-ui, \"Segoe UI\", sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 16,
+    "radius": "8px",
+    "density": "comfortable"
+  }
+}

@@ -27,10 +27,11 @@
             {#if p.privacyUnavailable}<br />{t("admin-packages-privacy-unavailable")}{/if}
           </th>
           <td>{t(`admin-extension-kind-${p.kind}`)}</td>
-          <td>{t("admin-extension-built-in")}</td>
+          <td>{t(`admin-extension-${p.source}`)}</td>
           <td>
-            {t(p.on ? "admin-extension-on" : "admin-extension-off")}
-            {#if !p.locked}
+            {t(p.missing ? "admin-extension-missing" : p.on ? "admin-extension-on" : "admin-extension-off")}
+            {#if p.problem}<br />{t("admin-extension-invalid", { reason: p.problem })}{/if}
+            {#if !p.locked && !p.problem && !p.missing}
               <form method="POST">
                 <input type="hidden" name="id" value={p.key} />
                 <button name="switch" value={p.on ? "disable" : "enable"}>{t(p.on ? "admin-extension-disable" : "admin-extension-enable")}</button>

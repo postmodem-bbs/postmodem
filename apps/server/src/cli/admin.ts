@@ -15,7 +15,7 @@ import {
   type Repositories,
 } from "@postmodem/core";
 import { type AppContext, createContext } from "../lib/server/bootstrap.ts";
-import { listExtensions, switchExtension } from "../lib/server/extensions.ts";
+import { listExtensions, reconcileMissingThemes, switchExtension } from "../lib/server/extensions.ts";
 
 const DAY = 86_400_000;
 
@@ -341,11 +341,12 @@ export async function extCommand(
 ): Promise<number> {
   const ctx = await createContext({ migrate: true });
   try {
+    await reconcileMissingThemes(ctx);
     const entries = listExtensions(ctx).filter((entry) => kinds.includes(entry.kind));
     if (sub === "list") {
       for (const entry of entries)
         console.log(
-          `${entry.on ? "on " : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.description}`,
+          `${entry.missing ? "missing" : entry.on ? "on" : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.source}  ${entry.problem ?? entry.description}`,
         );
       console.log(
         `\nprofile: ${ctx.config.profile}${followsProfile(ctx.settings) ? " (the enabled set follows it)" : ""}`,
@@ -361,7 +362,9 @@ export async function extCommand(
         console.error(
           result === "locked"
             ? `'${key}' is locked and stays on (see: postmodem ext list)`
-            : `no ${kinds.length === 1 ? kinds[0] : "extension"} '${key}' (see: postmodem ext list)`,
+            : result === "unavailable"
+              ? `'${key}' is missing or invalid and can't be enabled (see: postmodem ext list)`
+              : `no ${kinds.length === 1 ? kinds[0] : "extension"} '${key}' (see: postmodem ext list)`,
         );
         return 2;
       }

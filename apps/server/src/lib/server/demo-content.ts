@@ -251,6 +251,10 @@ export const TOUR_TOPICS: DemoTopic[] = [
         "mika",
         '[quote="Tom"]Pick yours at the bottom of any page.[/quote]Dark modern here, it\'s late in Japan :-)',
       ],
+      [
+        "admin",
+        "Want to try Library? An administrator can enable the Library bundle under Admin → Extensions. It then appears in the theme picker.",
+      ],
       ["kasia", "Classic, always. It looks like 2005 and I love it ;-)"],
       [
         "admin",

@@ -965,6 +965,11 @@ admin-extension-off = Disabled
 admin-extension-enable = Enable
 admin-extension-disable = Disable
 admin-extension-switch-error = This extension could not be changed.
+admin-extension-disk = Data volume
+admin-extension-invalid = Invalid theme ({ $reason })
+admin-extension-bundled = Bundled
+admin-extension-missing = Missing files
+theme-unavailable = Unavailable (using Classic)
 
 ## FAQ and BBCode guide (#148, ADR 0029)
 nav-faq = FAQ
