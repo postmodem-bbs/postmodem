@@ -14,7 +14,6 @@ import {
   findBan,
   hashPassword,
   isTimeZone,
-  maxPostLength,
   memberEmail,
   PASSWORD_MIN,
   passwordProblem,
@@ -33,9 +32,8 @@ import { releaseAvatar } from "#lib/server/avatars.ts";
 import { mayMail, queueAccountMail } from "#lib/server/emails.ts";
 import { dateFormat, language } from "#lib/server/platform.ts";
 import { readerOf } from "#lib/server/reader.ts";
+import { signatureProblem, signatureRules } from "#lib/server/signatures.ts";
 import type { Actions, PageServerLoad, RequestEvent } from "./$types";
-
-const SIGNATURE_MAX = 1000;
 
 /**
  * The Notifications section's preferences (the core's, then packages'), as the form shows
@@ -89,6 +87,7 @@ function me({ locals, url }: Pick<RequestEvent, "locals" | "url">) {
 export const load: PageServerLoad = async (event) => {
   // Re-read: after a save, locals.user is still the copy from before it.
   const user = (await event.locals.ctx.db.repos.users.get(me(event).id))!;
+  const signatures = signatureRules(event.locals.ctx.settings);
   const token = event.url.searchParams.get("email-token");
   const targetEmail =
     token === null ? undefined : await pendingEmailChange(event.locals.ctx.db.repos, user.id, token);
@@ -110,12 +109,15 @@ export const load: PageServerLoad = async (event) => {
     notifications: await notificationChoices(event.locals.ctx, user.id),
     regional: await regionalChoices(event, user.timezone),
     avatar: await avatarSection(event, user.avatar),
-    signatureHtml: user.signatureSource
-      ? await event.locals.ctx.renderer.preview(user.signatureSource, readerOf(event.locals))
-      : "",
+    // With signatures off (#135) the member's is kept, but neither shown nor editable.
+    signatures: signatures.shown,
+    signatureHtml:
+      user.signatureSource && signatures.shown
+        ? await event.locals.ctx.renderer.preview(user.signatureSource, readerOf(event.locals))
+        : "",
     passwordMin: PASSWORD_MIN,
     postsKept: event.locals.ctx.settings.get(deletedMemberPosts) === "keep",
-    signatureMax: Math.min(SIGNATURE_MAX, event.locals.ctx.settings.get(maxPostLength)),
+    signatureMax: signatures.max,
   };
 };
 
@@ -138,10 +140,15 @@ export const actions: Actions = {
     const website = String(form.get("website") ?? "")
       .trim()
       .slice(0, 200);
-    const signature = String(form.get("signature") ?? "").replace(/\r\n/g, "\n");
+    // With signatures off the form has no signature field, and the stored one stays (#135).
+    const rules = signatureRules(event.locals.ctx.settings);
+    const editSignature = rules.shown;
+    const signature = editSignature
+      ? String(form.get("signature") ?? "").replace(/\r\n/g, "\n")
+      : user.signatureSource;
     const errors: Record<string, string> = {};
     if (website && !/^https?:\/\/[^\s"'<>]+$/i.test(website)) errors.website = "invalid";
-    if ([...signature].length > SIGNATURE_MAX) errors.signature = "long";
+    if (editSignature && signatureProblem(user.signatureSource, signature, rules)) errors.signature = "long";
     const values = {
       location: String(form.get("location") ?? "")
         .trim()
@@ -161,7 +168,7 @@ export const actions: Actions = {
     await event.locals.ctx.db.repos.users.update(user.id, {
       location: values.location,
       website,
-      signatureSource: signature,
+      ...(editSignature ? { signatureSource: signature } : {}),
       notifyPm: form.get("notifyPm") === "on",
       autoWatch: form.get("autoWatch") === "on",
       allowEmail: form.get("allowEmail") === "on",

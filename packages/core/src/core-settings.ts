@@ -205,6 +205,26 @@ export const maxPostLength = defineSetting({
   default: 60_000,
 });
 
+/**
+ * Members may have a signature (phpBB2 allow_sig, #135). Off hides every signature, under
+ * posts, on profiles and on /account, without deleting any: turning it back on shows them again.
+ */
+export const signaturesAllowed = defineSetting({
+  key: "core.signatures.allow",
+  schema: z.boolean(),
+  default: true,
+});
+
+/**
+ * Longest signature, in characters (phpBB2 max_sig_chars, #135). Checked when a member saves
+ * one, so a signature saved under a higher limit stays as it is. Never above the post length.
+ */
+export const signatureMaxLength = defineSetting({
+  key: "core.signatures.maxLength",
+  schema: z.number().int().min(1).max(5000),
+  default: 1000,
+});
+
 /** Enabled packages (PACKAGES.md §5); null means "the profile's list" (POSTMODEM_PROFILE). */
 export const enabledPackagesSetting = defineSetting<string[] | null>({
   key: "core.packages.enabled",
@@ -287,6 +307,8 @@ export function coreSettings(): SettingsRegistry {
     postsPerHour,
     inboxLimit,
     maxPostLength,
+    signaturesAllowed,
+    signatureMaxLength,
     enabledPackagesSetting,
     memberlistForGuests,
     digestHour,

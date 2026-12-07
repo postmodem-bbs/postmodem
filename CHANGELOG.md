@@ -9,6 +9,9 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Board settings for signatures: switch them off for the whole board (they're hidden, not
+  deleted) and set the longest signature a member may save. An import carries the old
+  board's settings over (#PR).
 - A **Release notes** link in every board's footer, to the notes of each version up to the
   one the board runs. The demo board also has a Release notes forum, one thread per
   version (#178).

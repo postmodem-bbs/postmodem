@@ -102,6 +102,7 @@ export interface ImportReport {
     boardDescription?: string;
     defaultLocale?: "en" | "pl";
     avatars?: AvatarSettings;
+    signatures?: SignatureSettings;
     loginSecurity?: {
       maxFailures?: number;
       blockMinutes?: number;
@@ -228,6 +229,8 @@ const CONFIG_USED = [
   "site_desc",
   "default_lang",
   ...AVATAR_CONFIG.map(([key]) => key),
+  "allow_sig",
+  "max_sig_chars",
   "avatar_path",
   "avatar_gallery_path",
 ];
@@ -250,6 +253,18 @@ export function importAvatarSettings(config: ReadonlyMap<string, unknown>): Avat
     if (range === "flag") (out as Record<string, boolean>)[target] = value === "1";
     else (out as Record<string, number>)[target] = Math.min(range[1], Math.max(range[0], Number(value)));
   }
+  return Object.keys(out).length ? out : undefined;
+}
+
+type SignatureSettings = { allow?: boolean; maxLength?: number };
+
+/** phpBB2's allow_sig and max_sig_chars (#135); a limit outside Postmodem's range is brought into it. */
+export function importSignatureSettings(config: ReadonlyMap<string, unknown>): SignatureSettings | undefined {
+  const out: SignatureSettings = {};
+  const allow = String(config.get("allow_sig") ?? "").trim();
+  if (allow === "0" || allow === "1") out.allow = allow === "1";
+  const max = String(config.get("max_sig_chars") ?? "").trim();
+  if (/^\d+$/.test(max)) out.maxLength = Math.min(5000, Math.max(1, Number(max)));
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -432,6 +447,7 @@ export async function importPrzemo(
       boardDescription: config.has("site_desc") ? plain(config.get("site_desc")) : undefined,
       defaultLocale: LOCALES[plain(config.get("default_lang"))],
       avatars: importAvatarSettings(new Map([...config].map(([key, value]) => [key, plain(value)]))),
+      signatures: importSignatureSettings(new Map([...config].map(([key, value]) => [key, plain(value)]))),
     };
     report.notImported.config = [...config.keys()]
       .filter((k) => !CONFIG_USED.includes(k) && !loginSecurity.used.has(k))

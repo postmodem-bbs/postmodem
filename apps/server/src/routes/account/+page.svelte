@@ -39,22 +39,24 @@
     aria-describedby={errors.website ? "website-error" : undefined}
   />
   {#if errors.website}<p class="field-error" id="website-error">{t("account-error-website")}</p>{/if}
-  <label for="signature">{t("account-signature")}</label>
-  <textarea
-    id="signature"
-    name="signature"
-    rows="4"
-    maxlength={data.signatureMax}
-    aria-invalid={errors.signature ? "true" : undefined}
-    aria-describedby={errors.signature ? "signature-error signature-hint" : "signature-hint"}>{v.signature}</textarea>
-  <p class="muted" id="signature-hint">{t("posting-bbcode-hint")}</p>
-  {#if errors.signature}<p class="field-error" id="signature-error">{t("account-error-signature", { max: data.signatureMax })}</p>{/if}
-  {#if data.signatureHtml}
-    <div class="signature-preview">
-      <p class="muted">{t("account-signature-now")}</p>
-      <!-- Rendered by @postmodem/markup: allow-listed, sanitised HTML (ADR 0014). -->
-      <div class="post-signature">{@html data.signatureHtml}</div>
-    </div>
+  {#if data.signatures}
+    <label for="signature">{t("account-signature")}</label>
+    <textarea
+      id="signature"
+      name="signature"
+      rows="4"
+      maxlength={data.signatureMax}
+      aria-invalid={errors.signature ? "true" : undefined}
+      aria-describedby={errors.signature ? "signature-error signature-hint" : "signature-hint"}>{v.signature}</textarea>
+    <p class="muted" id="signature-hint">{t("posting-bbcode-hint")}</p>
+    {#if errors.signature}<p class="field-error" id="signature-error">{t("account-error-signature", { max: data.signatureMax })}</p>{/if}
+    {#if data.signatureHtml}
+      <div class="signature-preview">
+        <p class="muted">{t("account-signature-now")}</p>
+        <!-- Rendered by @postmodem/markup: allow-listed, sanitised HTML (ADR 0014). -->
+        <div class="post-signature">{@html data.signatureHtml}</div>
+      </div>
+    {/if}
   {/if}
   <fieldset>
     <legend>{t("account-notifications")}</legend>

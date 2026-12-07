@@ -73,6 +73,31 @@ test.describe("as the administrator", () => {
     await expectNoAxeViolations(page);
   });
 
+  test("signature settings: the limit reaches the members' form (#135)", async ({ page }) => {
+    // Raised and put back: lowering it or switching signatures off would race other specs
+    // that save signatures on the same board (the switch is covered by signatures.test.ts).
+    await asAdmin(page, "/admin/settings");
+    await expect(page.getByRole("checkbox", { name: /Members may have a signature/ })).toBeChecked();
+    const limit = page.getByLabel(/Longest signature, in characters/);
+    await expect(limit).toHaveValue("1000");
+    const setLimit = async (value: string) => {
+      await page.goto("/admin/settings");
+      await limit.fill(value);
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("status")).toHaveText("Saved.");
+    };
+    await setLimit("1234");
+    try {
+      // The stack board's other web process reads settings every few seconds.
+      await expect(async () => {
+        await page.goto("/account");
+        await expect(page.getByLabel("Signature")).toHaveAttribute("maxlength", "1234", { timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
+    } finally {
+      await setLimit("1000");
+    }
+  });
+
   test("forums: create, rename and delete an empty one", async ({ page }) => {
     const title = `Testowe ${unique()}`;
     await asAdmin(page, "/admin/forums");

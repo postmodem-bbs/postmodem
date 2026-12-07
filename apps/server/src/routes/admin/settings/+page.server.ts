@@ -60,6 +60,13 @@ const GROUPS: { label: string; fields: Field[] }[] = [
     ],
   },
   {
+    label: "admin-settings-signatures",
+    fields: [
+      { key: "core.signatures.allow", type: "boolean" },
+      { key: "core.signatures.maxLength", type: "number" },
+    ],
+  },
+  {
     label: "admin-settings-posting",
     fields: [
       { key: "core.posting.floodSeconds", type: "number" },

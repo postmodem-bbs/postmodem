@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import {
   importAvatarSettings,
+  importSignatureSettings,
   legacyAvatar,
   legacyMessageView,
   legacyRankImage,
@@ -67,4 +68,18 @@ it("carries phpBB2's avatar settings over, within Postmodem's range (#131)", () 
   });
   expect(importAvatarSettings(new Map([["avatar_filesize", "12"]]))).toEqual({ maxBytes: 1024 });
   expect(importAvatarSettings(new Map([["avatar_filesize", "lots"]]))).toBeUndefined();
+});
+
+it("carries phpBB2's signature switch and limit over, within Postmodem's range (#135)", () => {
+  expect(
+    importSignatureSettings(
+      new Map([
+        ["allow_sig", "0"],
+        ["max_sig_chars", "255"],
+      ]),
+    ),
+  ).toEqual({ allow: false, maxLength: 255 });
+  expect(importSignatureSettings(new Map([["max_sig_chars", "90000"]]))).toEqual({ maxLength: 5000 });
+  expect(importSignatureSettings(new Map([["max_sig_chars", "0"]]))).toEqual({ maxLength: 1 });
+  expect(importSignatureSettings(new Map([["allow_sig", "yes"]]))).toBeUndefined();
 });
