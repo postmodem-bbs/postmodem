@@ -76,6 +76,10 @@
       {/if}
     {/each}
   </fieldset>
+  <fieldset>
+    <legend>{t("account-privacy")}</legend>
+    <label class="check"><input type="checkbox" name="hideOnline" checked={p.hideOnline} /> {t("account-hide-online")}</label>
+  </fieldset>
   <div class="actions"><button type="submit">{t("posting-save")}</button></div>
 </form>
 

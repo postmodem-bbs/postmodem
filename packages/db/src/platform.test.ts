@@ -62,6 +62,7 @@ it("preferences: a page lists its section's booleans and enums, in registration 
   });
   const store = {
     load: async () => ({}),
+    loadKey: async () => new Map(),
     save: async () => {},
     remove: async () => {},
     deleteAll: async () => {},
@@ -119,6 +120,22 @@ describe.each(testEngines())("platform services on %s", (engine) => {
     );
     expect(view.get(colorScheme)).toBe("dark");
     expect(view.get(signature)).toBe(false);
+  });
+
+  it("preferences: one preference for many members, in one query (#134)", async () => {
+    const prefs = new Preferences(db.platform.preferences, [colorScheme, signature]);
+    await prefs.set(1, "core.showSignatures", false);
+    await prefs.set(2, "core.colorScheme", "dark");
+    await db.platform.preferences.save(3, "core.showSignatures", "not a boolean");
+    expect(await prefs.valuesFor(signature, [1, 2, 3, 4])).toEqual(
+      new Map([
+        [1, false],
+        [2, true],
+        [3, true],
+        [4, true],
+      ]),
+    );
+    expect(await prefs.valuesFor(signature, [])).toEqual(new Map());
   });
 
   it("entity fields: one query per target, read and write rules, typed storage", async () => {

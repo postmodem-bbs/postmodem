@@ -10,7 +10,7 @@ import type {
   FieldTarget,
   PreferenceStore,
 } from "@postmodem/core";
-import type { Kysely } from "kysely";
+import { CamelCasePlugin, type Kysely } from "kysely";
 import type { Schema } from "./schema.ts";
 
 const FIELD_TABLES = {
@@ -35,6 +35,19 @@ export function preferenceStore(db: Kysely<Schema>): PreferenceStore {
         .execute();
       return Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value)]));
     },
+    async loadKey(key, userIds) {
+      const out = new Map<number, unknown>();
+      for (let i = 0; i < userIds.length; i += 500) {
+        const rows = await db
+          .selectFrom("userPreferences")
+          .select(["userId", "value"])
+          .where("key", "=", key)
+          .where("userId", "in", userIds.slice(i, i + 500))
+          .execute();
+        for (const r of rows) out.set(r.userId, JSON.parse(r.value));
+      }
+      return out;
+    },
     async save(userId, key, value) {
       const json = JSON.stringify(value);
       await db
@@ -50,6 +63,14 @@ export function preferenceStore(db: Kysely<Schema>): PreferenceStore {
       await db.deleteFrom("userPreferences").where("userId", "=", userId).execute();
     },
   };
+}
+
+/**
+ * The preference store inside a repositories transaction, whose `raw` handle runs without the
+ * CamelCasePlugin: the importer writes members' preferences in its own transactions (#134).
+ */
+export function transactionPreferenceStore(tx: { raw: unknown }): PreferenceStore {
+  return preferenceStore((tx.raw as Kysely<Schema>).withPlugin(new CamelCasePlugin()));
 }
 
 function typed(value: unknown) {

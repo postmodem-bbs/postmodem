@@ -16,6 +16,7 @@ import {
   definePreference,
   Fields,
   type Logger,
+  MEMBER_PREFERENCES,
   MemoryBus,
   MemoryCounterBuffer,
   type PackageDefinition,
@@ -189,6 +190,7 @@ export function createPlatform(opts: {
     language,
     dateFormat,
     replyMail,
+    ...MEMBER_PREFERENCES,
   ]);
   const fields = new Fields(db.platform.fields);
   const collections = new Collections(db.platform.docs, (def, event, doc) => {

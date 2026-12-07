@@ -13,6 +13,7 @@ import {
   emailProblem,
   findBan,
   hashPassword,
+  hideOnline,
   isTimeZone,
   maxPostLength,
   memberEmail,
@@ -105,6 +106,7 @@ export const load: PageServerLoad = async (event) => {
       notifyPm: user.notifyPm,
       autoWatch: user.autoWatch,
       allowEmail: user.allowEmail,
+      hideOnline: (await event.locals.ctx.platform.preferences.forReader(user.id, undefined)).get(hideOnline),
     },
     memberEmail: event.locals.ctx.settings.get(memberEmail),
     notifications: await notificationChoices(event.locals.ctx, user.id),
@@ -158,6 +160,7 @@ export const actions: Actions = {
       if (!def.schema.safeParse(value).success) errors[def.key] = "invalid";
     if (Object.keys(errors).length) return fail(400, { section: "profile", errors, values });
     for (const { def, value } of chosen) await preferences.set(user.id, def.key, value);
+    await preferences.set(user.id, hideOnline.key, form.get("hideOnline") === "on");
     await event.locals.ctx.db.repos.users.update(user.id, {
       location: values.location,
       website,

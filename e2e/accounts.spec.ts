@@ -473,6 +473,40 @@ test("signed-in members show up as online, and see their members-only topics on 
   await expect(recent.getByRole("link", { name: "Tajny zlot użytkowników" })).toBeVisible();
 });
 
+test("a member hides their online status from others (#134)", async ({ page, browser }) => {
+  // Tom: a tour member no other spec signs in as, so hiding him races nothing.
+  await signIn(page, "Tom", DEMO_PASSWORD);
+  await page.goto("/account");
+  const profile = page.locator("form[action='?/profile']");
+  const hide = profile.getByRole("checkbox", { name: /Hide my online status/ });
+  await expect(hide).not.toBeChecked();
+  await expectNoAxeViolations(page);
+  await hide.check();
+  await profile.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").first()).toHaveText("Saved.");
+  try {
+    await expect(hide).toBeChecked();
+    // He still sees himself, marked as hidden.
+    await page.goto("/");
+    await expect(page.locator(".stats .online").getByRole("link", { name: /Tom/ }).locator("em")).toHaveText(
+      "Tom",
+    );
+    const guest = await browser.newContext({ locale: "en-US" });
+    try {
+      const other = await guest.newPage();
+      await other.goto("/");
+      await expect(other.locator(".stats .online").getByRole("link", { name: /^Tom/ })).toHaveCount(0);
+    } finally {
+      await guest.close();
+    }
+  } finally {
+    await page.goto("/account");
+    await hide.uncheck();
+    await profile.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("status").first()).toHaveText("Saved.");
+  }
+});
+
 test("a member downloads their data and deletes their account", async ({ page }) => {
   test.skip(!MAILPIT, "needs Mailpit (PM_MAILPIT_URL)");
   const name = unique();

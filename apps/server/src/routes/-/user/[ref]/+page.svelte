@@ -39,7 +39,7 @@
     {#if p.rank}
       <p class="rank">{p.rank.title}{#if p.rank.image}<img src={p.rank.image} alt="" referrerpolicy="no-referrer" />{/if}</p>
     {/if}
-    {#if p.online}<p class="online-now">{t("profile-online")}</p>{/if}
+    {#if p.online}<p class="online-now">{t(p.onlineHidden ? "profile-online-hidden" : "profile-online")}</p>{/if}
   </div>
   <dl class="profile-facts">
     <div><dt>{t("post-author-joined")}</dt><dd><time datetime={isoDate(p.joined)}>{formatDate(p.joined, data.dates)}</time></dd></div>

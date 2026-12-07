@@ -39,6 +39,8 @@ export function definePreference<T>(def: PreferenceDef<T>): PreferenceDef<T> {
 /** Port: members' stored values (implemented in @postmodem/db). */
 export interface PreferenceStore {
   load(userId: Id): Promise<Record<string, unknown>>;
+  /** One preference's stored values for several members (only those who chose one). */
+  loadKey(key: string, userIds: Id[]): Promise<Map<Id, unknown>>;
   save(userId: Id, key: string, value: unknown): Promise<void>;
   /** Back to the default: the stored value goes. */
   remove(userId: Id, key: string): Promise<void>;
@@ -123,6 +125,20 @@ export class Preferences {
       get: <T>(def: PreferenceDef<T>) => (values.has(def.key) ? values.get(def.key) : def.default) as T,
       chosen: () => Object.fromEntries(values),
     };
+  }
+
+  /**
+   * One preference for several members at once, such as who's online hiding their status: each
+   * member's choice, or the default.
+   */
+  async valuesFor<T>(def: PreferenceDef<T>, userIds: Id[]): Promise<Map<Id, T>> {
+    const stored = userIds.length ? await this.#store.loadKey(def.key, userIds) : new Map<Id, unknown>();
+    return new Map(
+      userIds.map((id) => {
+        const parsed = stored.has(id) ? def.schema.safeParse(stored.get(id)) : undefined;
+        return [id, parsed?.success ? parsed.data : def.default];
+      }),
+    );
   }
 
   /**

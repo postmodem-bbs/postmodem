@@ -6,7 +6,9 @@ import {
   coreRegistry,
   installCorePermissions,
   loadSnapshot,
+  MEMBER_PREFERENCES,
   type Permissions,
+  Preferences,
   permissionsFor,
   type Repositories,
   viewerFor,
@@ -16,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import { POSTS_PER_PAGE, TOPICS_PER_PAGE } from "../pagination.ts";
 import { loadForum, loadIndex, loadTopic } from "./board.ts";
 import { createRenderer } from "./content.ts";
+import { hiddenMembers } from "./online.ts";
 
 interface Size {
   forums: number;
@@ -90,7 +93,13 @@ async function board(size: Size) {
     return queries;
   };
   const counts = {
-    index: await count(() => loadIndex(r, perms)),
+    // Who's online asks once which of its members hide their status (#134), however many.
+    index: await count(() =>
+      loadIndex(r, perms, {
+        hiddenOnline: (ids) =>
+          hiddenMembers({ preferences: new Preferences(db.platform.preferences, MEMBER_PREFERENCES) }, ids),
+      }),
+    ),
     forumFirst: await count(() => loadForum(r, perms, big, 0)),
     forumLast: await count(() => loadForum(r, perms, big, lastTopics)),
     topicFirst: await count(() => loadTopic(r, perms, (p) => renderer.render(p), views, topic, 0)),
