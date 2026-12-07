@@ -54,6 +54,7 @@ test("introductions show avatars, signatures and a special rank", async ({ page 
 test("the English corner has a poll", async ({ page }) => {
   await openTopic(page, "English corner", "Which theme do you browse in?");
   await expect(page.getByText("Your favourite theme?")).toBeVisible();
+  await expect(page.getByText(/Classic stays available as the fallback/)).toBeVisible();
 });
 
 test("a locked topic says so", async ({ page }) => {
@@ -197,4 +198,18 @@ test("the footer links to the release notes, and the demo board has a thread per
   const post = page.locator(".post").first();
   await expect(post).toContainText("Postmodem");
   await expect(post).toContainText("Added");
+});
+
+test.describe("extension management without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("lists built-in extensions and protects Classic", async ({ page }) => {
+    await signIn(page, "admin", "postmodem-demo");
+    await page.goto("/admin/packages");
+    const classic = page.getByRole("row", { name: /^Classic/ });
+    await expect(classic).toContainText("Enabled");
+    await expect(classic.getByRole("button")).toHaveCount(0);
+    await expect(
+      page.getByRole("row", { name: /^Modern/ }).getByRole("button", { name: "Disable" }),
+    ).toBeVisible();
+  });
 });

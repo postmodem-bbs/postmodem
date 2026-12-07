@@ -14,6 +14,7 @@ import {
   type Repositories,
 } from "@postmodem/core";
 import { type AppContext, createContext } from "../lib/server/bootstrap.ts";
+import { listExtensions, switchExtension } from "../lib/server/extensions.ts";
 
 const DAY = 86_400_000;
 
@@ -327,39 +328,36 @@ export const PACKAGES_HELP = `  packages list | enable <key> | disable <key>
                 installed packages and which are on (profile POSTMODEM_PROFILE until the
                 first change); running servers apply a change within a few seconds`;
 
-export async function packagesCommand(sub: string | undefined, args: string[]): Promise<number> {
+export const EXT_HELP = `  ext list | enable <id> | disable <id>
+                manage installed extensions`;
+
+export async function packagesCommand(sub: string | undefined, args: string[], all = false): Promise<number> {
   const ctx = await createContext({ migrate: true });
   try {
-    const { packages, settings } = ctx;
-    const on = new Set(packages.enabled());
+    const entries = listExtensions(ctx).filter((entry) => all || entry.kind === "package");
     if (sub === "list") {
-      for (const p of packages.installed)
-        console.log(`${on.has(p.key) ? "on " : "off"}  ${p.key.padEnd(18)} T${p.tier}  ${p.description}`);
+      for (const entry of entries)
+        console.log(
+          `${entry.on ? "on " : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.description}`,
+        );
       console.log(
-        `\nprofile: ${ctx.config.profile}${settings.get(enabledPackagesSetting) === null ? " (the enabled set follows it)" : ""}`,
+        `\nprofile: ${ctx.config.profile}${ctx.settings.get(enabledPackagesSetting) === null ? " (the enabled set follows it)" : ""}`,
       );
       return 0;
     }
     const key = args[0];
     if ((sub === "enable" || sub === "disable") && key) {
-      if (!packages.installed.some((p) => p.key === key)) {
-        console.error(`no package '${key}' (see: postmodem packages list)`);
+      if (
+        !entries.some((entry) => entry.key === key) ||
+        !(await switchExtension(ctx, key, sub === "enable", null))
+      ) {
+        console.error(`cannot ${sub} '${key}'`);
         return 2;
       }
-      if (sub === "enable") on.add(key);
-      else on.delete(key);
-      await settings.set(enabledPackagesSetting, [...on].sort());
-      await ctx.db.repos.audit.append({
-        actorId: null,
-        action: `package.${sub}d`,
-        targetType: "package",
-        targetId: key,
-        details: {},
-      });
       console.log(`${key} ${sub}d`);
       return 0;
     }
-    console.error(`usage:\n${PACKAGES_HELP}`);
+    console.error(`usage:\n${all ? EXT_HELP : PACKAGES_HELP}`);
     return 2;
   } finally {
     await ctx.db.close();

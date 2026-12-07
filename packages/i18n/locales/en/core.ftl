@@ -559,7 +559,7 @@ admin-fields = Profile fields
 admin-permissions = Permissions
 admin-users = Members
 admin-access = Bans and invites
-admin-packages = Packages
+admin-packages = Extensions
 admin-audit = Audit log
 admin-stat-users = Members
 admin-stat-forums = Forums
@@ -936,3 +936,16 @@ admin-field-error-limits = Check the limits: whole numbers, the minimum no large
 admin-field-error-invalid = Check the form.
 admin-field-error-missing = That field no longer exists.
 admin-field-error-confirm = Tick the box to confirm.
+
+## Extensions (#186)
+admin-extension-kind = Kind
+admin-extension-source = Source
+admin-extension-status = Status
+admin-extension-kind-package = Package
+admin-extension-kind-theme = Theme
+admin-extension-built-in = Built in
+admin-extension-on = Enabled
+admin-extension-off = Disabled
+admin-extension-enable = Enable
+admin-extension-disable = Disable
+admin-extension-switch-error = This extension could not be changed.

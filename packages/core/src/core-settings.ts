@@ -97,6 +97,12 @@ export const avatarMaxHeight = defineSetting({
 export const THEME_IDS = ["classic", "modern", "terminal"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
+export const disabledThemes = defineSetting({
+  key: "core.extensions.disabledThemes",
+  schema: z.array(z.string()),
+  default: [],
+});
+
 export const defaultTheme = defineSetting<ThemeId>({
   key: "core.board.defaultTheme",
   schema: z.enum(THEME_IDS),
@@ -310,6 +316,7 @@ export function coreSettings(): SettingsRegistry {
     signaturesAllowed,
     signatureMaxLength,
     enabledPackagesSetting,
+    disabledThemes,
     memberlistForGuests,
     digestHour,
     searchesPerMinute,

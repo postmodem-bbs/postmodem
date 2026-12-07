@@ -126,8 +126,6 @@ test.describe("as the administrator", () => {
     await expect(page.getByRole("alert")).toContainText("Only empty forums");
   });
 
-  // Saving /admin/packages stores the whole form, so two tests switching packages at once
-  // can switch each other's package back off. These run one after the other (#38).
   test.describe("package switches", () => {
     test.describe.configure({ mode: "default" });
 
@@ -554,7 +552,11 @@ test.describe("as the administrator", () => {
     await expect(page.getByRole("alert")).toHaveText("You can't ban yourself.");
 
     await page.goto("/admin/packages");
-    await expect(page.getByRole("checkbox", { name: /Reports/ })).toBeChecked({ checked: ESSENTIALS });
+    await expect(
+      page
+        .getByRole("row", { name: /^Reports/ })
+        .getByRole("button", { name: ESSENTIALS ? "Disable" : "Enable", exact: true }),
+    ).toBeVisible();
     await expectNoAxeViolations(page);
   });
 });

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// The `postmodem` CLI: one image, many roles (CONTAINERS.md §2.2).
 import { accessSync, constants, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer, type RequestListener, type Server } from "node:http";
 import { join } from "node:path";
@@ -35,6 +33,9 @@ import { backup, restore } from "../lib/server/backup.ts";
 import { type AppContext, createContext, readConfig } from "../lib/server/bootstrap.ts";
 import { DEMO_PASSWORD, seedDemo, seedLongTopic } from "../lib/server/demo.ts";
 import { demoAccountsTable, demoFiles, isDemoBoard, setupDemo } from "../lib/server/demo-setup.ts";
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The `postmodem` CLI: one image, many roles (CONTAINERS.md §2.2).
+import { availableThemes } from "../lib/server/extensions.ts";
 import { sendDigests } from "../lib/server/notifications.ts";
 import { INSTALLED_PACKAGES, packageMigrations, packagePermissions } from "../lib/server/packages.ts";
 import { seedDefaultRanks } from "../lib/server/ranks.ts";
@@ -43,6 +44,7 @@ import { copyLegacyFiles, uploadsDir } from "../lib/server/uploads.ts";
 import {
   BAN_HELP,
   banCommand,
+  EXT_HELP,
   expireLegacyPasswords,
   FORUM_HELP,
   forumCommand,
@@ -95,6 +97,7 @@ ${FORUM_HELP}
 ${BAN_HELP}
 ${INVITE_HELP}
 ${PACKAGES_HELP}
+${EXT_HELP}
   settings list | get <key> | set <key> <value>
                 show or change board settings (values are JSON, or plain text for
                 strings), e.g. settings set core.urls.style numbered; running servers
@@ -151,6 +154,8 @@ async function settingsCommand(sub: "list" | "get" | "set", args: string[]): Pro
       value = args.slice(1).join(" ");
     }
     try {
+      if (key === "core.board.defaultTheme" && !availableThemes(ctx).some((id) => id === value))
+        throw new Error("choose an enabled theme");
       const saved = await settings.set(def, value);
       console.log(`${key} = ${JSON.stringify(saved)}`);
       return 0;
@@ -792,6 +797,8 @@ async function main(argv: string[]): Promise<number> {
       return banCommand(sub, argv.slice(2));
     case "invite":
       return inviteCommand(sub, argv.slice(2));
+    case "ext":
+      return packagesCommand(sub, argv.slice(2), true);
     case "packages":
       return packagesCommand(sub, argv.slice(2));
     case "backup": {
