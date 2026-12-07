@@ -9,6 +9,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- A profile field can be required: registration asks for it, and members who haven't filled
+  it in are reminded on every page until they do (#197).
 - Profile fields are the board's own: under **Admin** → **Profile fields**, administrators
   add text, link, number, list and date fields (a birthday, say), choose who sees each, who
   can change it, and whether it shows on the profile, next to posts or in the member list.
