@@ -397,7 +397,7 @@ disabled, which is how we keep feature parity with Przemo.
 | `editor` | posting, BBCode, smilies, quick reply | Markdown + BBCode, per-role tag toggles, `[hide]` until reply (enforced on the server), drafts autosave, preview, mentions, emoji + custom smilies |
 | `polls` | vote_* | Multiple choice, close date, results visibility rules |
 | `attachments` | Attachment Mod, quotas, extension groups | Content-type sniffing, image resize/strip EXIF, S3 storage |
-| `profiles` | custom fields, avatars, photos, signatures, gender | Field builder, privacy per field, alt text for images |
+| `profiles` | custom fields, avatars, photos, signatures, gender | Field builder in core, privacy per field, alt text for images ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |
 | `ranks` | ranks, group ranks, custom ranks, name colours | |
 | `messages` | privmsgs (inbox/sent/save) | Threaded conversations, multi-recipient, block lists |
 | `notifications` | topic watch, email notify, GG notify | In-app, email digests, web push, webhook/Matrix notifiers |

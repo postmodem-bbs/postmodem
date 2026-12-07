@@ -99,11 +99,11 @@ and everything above Core must be switchable off, as in Przemo.
 |---|---|---|
 | Registration, activation (none/user/admin), rules shown before registering | Core | Rules acceptance is stored with a version |
 | Image confirmation code (`anti_robotic_reg`) | Module `antispam` | Pluggable CAPTCHA, proof-of-work default (no third party) |
-| COPPA (fax/mail) | Dropped → reworked | A minimum-age gate setting plus GDPR consent; COPPA paperwork flow dropped |
-| Required fields at registration (gender, location, website, GG) | Module `profiles` | Any profile field can be "required at registration" |
-| Profile fields toggles (ICQ, AIM, YIM, MSN, GG, occupation, interests…) | Module `profiles` | Become **default field definitions** (only the useful ones seeded); the legacy importer maps the old ones to custom fields |
-| **Custom profile fields** (text/textarea/select, min/max, numeric, required, placement above/under post, under avatar, in profile, auto-link) | Module `profiles` | Same placements as Przemo, as slots; plus visibility per field (public/members/staff) |
-| Gender, age | Module `profiles` | Optional fields, off by default |
+| COPPA (fax/mail) | Dropped → reworked | A minimum-age confirmation at registration, no stored birth date (#192, [ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)); COPPA paperwork flow dropped |
+| Required fields at registration (gender, location, website, GG) | Core profile fields | Any board-defined field can be "required at registration" (#150, [ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |
+| Profile fields toggles (ICQ, AIM, YIM, MSN, GG, occupation, interests…) | Core profile fields | A new board starts with "From" and "Website"; the importer turns every old field that holds data into a board-defined field, closed messengers visible to the member and staff only (#133, [ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |
+| **Custom profile fields** (text/textarea/select, min/max, numeric, required, placement above/under post, under avatar, in profile, auto-link) | Core profile fields (#150) | Same placements as Przemo, as slots; plus visibility per field (public/members/staff) |
+| Gender, age | Core profile fields | Fields an admin adds: a select, and a date whose day and year each member shows or hides; birthdays are the `birthdays` package ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |
 | Avatars (gallery/remote/upload, size limits) | Module `profiles` | Remote avatars are proxied/cached (privacy). Alt text |
 | Profile photos | Module `profiles` | |
 | Signatures (max length per role, images, size limits, `[img]` off) | Module `profiles` | |

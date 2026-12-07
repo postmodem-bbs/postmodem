@@ -15,8 +15,8 @@ everything phpBB2 did, and the Przemo packages of M3 build on complete foundatio
 Half built since M1: **ranks** (imported, never shown), **polls** (shown, no voting or
 creating) and **avatars** (shown, can't be managed). Missing: word censor, smilies admin and
 picker, group control panel, who's online page, search shortcuts, forum pruning, mass
-e-mail, jumpbox, FAQ, editing members in the admin panel, and the remaining profile fields
-and preferences.
+e-mail, jumpbox, FAQ, editing members in the admin panel, and the remaining preferences.
+Profile fields become the board's own, in core ([ADR 0027](../adr/0027-minimal-registration-and-board-defined-profile-fields.md)).
 
 ## Sorting the work
 
@@ -28,9 +28,10 @@ and preferences.
 
 [PACKAGES.md §0.1](../PACKAGES.md) lists the vanilla baseline. Where a feature has a vanilla
 part and a Przemo part, the issue says which is which. For example, single-choice polls are
-core (#137) and `polls-plus` adds the rest (#54). Profile fields are core (#133), and
-admin-defined fields that can be required at registration are the `custom-fields`
-package (#150).
+core (#137) and `polls-plus` adds the rest (#54). Profile fields are the one deliberate
+exception: phpBB2's fixed fields become fields the board's admins define, in core, and the old
+fields come over as such ([ADR 0027](../adr/0027-minimal-registration-and-board-defined-profile-fields.md),
+#150 and #133).
 
 ## Slices
 
@@ -39,7 +40,7 @@ Where phpBB2 had the data, the importer carries it over in the same issue: these
 tables, so they don't wait for the Beta phase ([ADR 0024](../adr/0024-importer-work-in-the-beta-phase.md)
 covers package data only).
 
-### Slice 1 — Members and profiles (~13 d)
+### Slice 1 — Members and profiles (~17 d)
 
 | Issue | What |
 |---|---|
@@ -47,7 +48,9 @@ covers package data only).
 | [#130](https://github.com/postmodem-bbs/postmodem/issues/130) | Ranks: show post-count and special ranks, manage them in the admin panel |
 | [#131](https://github.com/postmodem-bbs/postmodem/issues/131) | Avatars: upload, gallery and remote (cached on the board), with admin limits |
 | [#132](https://github.com/postmodem-bbs/postmodem/issues/132) | Profile page: avatar, signature, rank, PM link, e-mail a member through the board |
-| [#133](https://github.com/postmodem-bbs/postmodem/issues/133) | Occupation, interests and messenger fields (**decision**) |
+| [#150](https://github.com/postmodem-bbs/postmodem/issues/150) | Profile fields defined by the board's admins, required or optional, with "From" and "Website" ready-made (ADR 0027) |
+| [#133](https://github.com/postmodem-bbs/postmodem/issues/133) | Import phpBB2's and Przemo's profile fields as board-defined fields (ADR 0027) |
+| [#192](https://github.com/postmodem-bbs/postmodem/issues/192) | Registration: minimum-age confirmation (ADR 0027) |
 | [#134](https://github.com/postmodem-bbs/postmodem/issues/134) | Member preferences: e-mail visibility, online status, signature and markup defaults |
 | [#135](https://github.com/postmodem-bbs/postmodem/issues/135) | Board settings for signatures |
 | [#136](https://github.com/postmodem-bbs/postmodem/issues/136) | Admin: edit a member's profile, rename and delete members |
@@ -82,11 +85,18 @@ covers package data only).
 
 ## Open decisions
 
-1. **Messenger and other legacy profile fields** (#133): which become core fields. Proposed:
-   occupation and interests as fields, the four messenger IDs as a contact list a board can
-   switch off.
-2. **PM folders** (#149): phpBB2's four folders, or the conversations with an archive that
+1. **PM folders** (#149): phpBB2's four folders, or the conversations with an archive that
    [PARITY.md §7](../PARITY.md#7-private-messages) planned.
+
+## Decided
+
+1. **Profile fields** (#133, 2026-12-07,
+   [ADR 0027](../adr/0027-minimal-registration-and-board-defined-profile-fields.md)):
+   registration asks only for a username, an e-mail address, a password and the rules, plus
+   a minimum-age confirmation if the board sets one (#192). Every other profile field is
+   defined by the board's admins, in core (#150): "From" and "Website" come ready-made, and
+   the importer turns the old fields (occupation, interests, the messenger IDs, Przemo's
+   Gadu-Gadu, gender and custom fields) into fields of their own (#133).
 
 ## Done when
 

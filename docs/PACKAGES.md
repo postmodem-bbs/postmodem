@@ -29,7 +29,7 @@ What of this is still missing is planned in [M2c](milestones/M2c.md); issues car
 
 Categories/forums · topics (normal/sticky/announcement) · posts · single-choice
 polls · BBCode (vanilla tag set) · smilies · word censor · users, profiles with
-the vanilla fields · avatars · signatures · ranks (post-count & special) ·
+board-defined fields (§0.2) · avatars · signatures · ranks (post-count & special) ·
 groups (open/closed/hidden, group moderators) · per-forum, per-group and per-user permissions ·
 private messages · email topic notifications · search · who's online (with
 record) · memberlist · moderator CP (lock/move/split/delete) · ban (user/IP/email) ·
@@ -48,6 +48,7 @@ or a 2026 baseline that every peer product has:
 | Audit log | `logs` | Packages write to it; moderation and security depend on it |
 | Roles & scoped grants | `jr_admin_users`, `users.disallow_forums`, `user_jr` | Absorbed: these become role assignments, so no package is needed |
 | Typed settings | ~290 config keys | Packages declare their own; the flat config table disappears |
+| Profile fields defined by the board's admins | `custom_fields`, `require_*`, the `c*` field switches, `user_gender` | Replaces vanilla's fixed fields too: registration asks only for what an account needs, and every other field is the board's choice ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)). The importer turns the old fields into such fields |
 | Global announcement *type slot* | `auth_globalannounce` | Only the extension point "register a topic type" is core; the type itself is a module (§2.2) |
 
 Everything else follows the rule, including things one might expect in core.
@@ -127,8 +128,6 @@ Legend — **T1** add-on · **T2** module · Data: **R** relational (low write),
 
 | Package | Tier | Replaces | Data | Needs |
 |---|---|---|---|---|
-| `custom-fields` | T1 | `custom_fields` ACP, `require_*`, `cicq/cyahoo/cmsn/cgg/cjob/cinter` | entity fields (admin-defined) | ACP builder for the platform service |
-| `gender` | T1 | `user_gender`, `gender`, `require_gender` | entity field | — |
 | `profile-photo` | T2 | `user_photo*`, `photo_*`, profilephoto_mod.php | **B** + image pipeline | storage provider; image resize/strip-EXIF job |
 | `signature-images` | T2 | `user_sig_image`, `sig_image*` | **B** + image pipeline | same |
 | `avatar-plus` | T2 | `user_avatar_width/height`, `allow_avatar` per post | R | extends core avatars |
@@ -181,7 +180,7 @@ and (optionally) antivirus in the stack.
 | `syndication` | T2 | fetchposts.php | none | feeds, embeds |
 
 Some widgets depend on other packages: `top_helpful` needs `helpful`,
-`user_agent` needs `post-user-agent`, `users_gender` needs `gender`,
+`user_agent` needs `post-user-agent`, `users_gender` needs a gender field the admin picks,
 `top_words` needs the search index. Widget manifests declare these as
 optional dependencies and hide themselves when the dependency is missing.
 
@@ -250,7 +249,7 @@ the [Beta phase](milestones/Beta.md) ([ADR 0024](adr/0024-importer-work-in-the-b
 **B: worth having, off by default.** Built by the project after tier A; part of the `przemo`
 profile. `shoutbox`, `groups-plus`, `name-colours`, `topic-prefixes`, `post-merge`,
 `link-forums`, `forum-password`, `no-count-forums`, `ignore-users`, `ignore-topics`,
-`custom-fields`, `premoderation`, `expiry`, `author-delete`, `syndication`, `stats` with a few
+`premoderation`, `expiry`, `author-delete`, `syndication`, `stats` with a few
 `stats-widgets` (latest, most active and most viewed topics, top posters), `theme-manager`, `visitors`, `staff`, `pages`, `announcements`, `nav-links`, `seo`, `print`,
 `notify-admin`, `display-preferences`, `listing-options`, `topic-subtitle`, `topic-colours`,
 `topic-timeline`, `registration-rules`, `profile-photo`, `ranks-plus`, `activity-stats`,
@@ -263,7 +262,7 @@ imported.
 
 | Why | Packages |
 |---|---|
-| Dated | `fun-text`, the fade/scroll/glow BBCode, `debug-footer`, `quick-register`, `topic-start-date`, `post-icons`, `signature-images`, `avatar-plus`, `gender` |
+| Dated | `fun-text`, the fade/scroll/glow BBCode, `debug-footer`, `quick-register`, `topic-start-date`, `post-icons`, `signature-images`, `avatar-plus` |
 | Hostile to security | `html-markup` (HTML in posts). Staff-only custom tags in `bbcode-extras` replace it |
 | Dead service | the Gadu-Gadu notifier; `notifier-push` / `-matrix` / `-webhook` replace it as tier B |
 | Unclear value for the effort | `threaded-view`, `marked-posts`, `censor-bypass`, `ads`, the other `stats-widgets` |
