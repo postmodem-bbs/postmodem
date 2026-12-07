@@ -12,7 +12,7 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 - Members can hide their online status: they're left out of "who is online" and their
   profile shows no "Online now", except to themselves and to administrators, who see them in
   italics. An import carries it over, with phpBB2's "always attach my signature" and "always
-  allow BBCode / smilies" choices kept for posts' own switches (#PR).
+  allow BBCode / smilies" choices kept for posts' own switches (#189).
 - A **Release notes** link in every board's footer, to the notes of each version up to the
   one the board runs. The demo board also has a Release notes forum, one thread per
   version (#178).
