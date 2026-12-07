@@ -200,8 +200,11 @@ primary key `(entity_id, field_id)`. Partial indexes on
 `(field_id, v_*)` are created only for fields declared sortable/filterable.
 View models load all fields for a page's entities in one query per target.
 
-**Admin-defined fields** (`custom-fields`) are entity fields owned by the
-pseudo add-on `custom`, created in the ACP. Same storage, same renderer.
+**Admin-defined fields** are entity fields owned by the pseudo add-on `custom`, created in
+the ACP and stored in the database. Since [ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)
+they are core and hold every profile field but the username (#150). Same storage, same
+renderer. A date field keeps a calendar date without a time, and the member chooses
+separately whether the day and month and the year are shown.
 
 **Type changes** on upgrade are declared migrations (`"migrate": { "from": "string", "via": "parseInt" }`)
 run as a background job. Uninstall keeps values for a grace period (§14).

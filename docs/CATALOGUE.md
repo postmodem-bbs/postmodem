@@ -22,7 +22,7 @@ bundled with the image, and listed on the marketplace too. The exceptions are th
   project imports from, so a later Przemo version or a separate download must have added them.
 - **Dropped:** left out, for the reason given (PARITY.md, PACKAGES.md §2.10).
 
-Counts: Built 30 · Core 18 · Planned 72 · New 18 · Dropped 14 · 152 add-ons.
+Counts: Built 30 · Core 21 · Planned 69 · New 18 · Dropped 14 · 152 add-ons.
 
 The tables below are grouped by status, with *Dropped* last. The **#** column keeps the
 add-on's position on Przemo's list.
@@ -35,7 +35,7 @@ Not in PACKAGES.md yet: each needs a tier and a priority ([#179](https://github.
 |---|---|---|---|
 | 1 | Add Topic to Bookmarks | `bookmarks` | Private bookmarks, apart from watching a topic |
 | 18 | Avatar on Index | `listing-options` | Not in PACKAGES.md yet |
-| 21 | Birthday | `birthdays` | Not in our Przemo source; entity field plus an index list |
+| 21 | Birthday | `birthdays` | Not in our Przemo source; uses a date profile field ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) plus an index list |
 | 22 | Birthday Send Congratulations | `birthdays` | A scheduled job |
 | 39 | Edit Post Date | `admin-tools` | Not in PACKAGES.md yet |
 | 50 | Groups on Profile | `groups-plus` | Not in PACKAGES.md yet |
@@ -52,7 +52,7 @@ Not in PACKAGES.md yet: each needs a tier and a priority ([#179](https://github.
 | 133 | Strong Modified ezPortal | `portal` | Not in our source |
 | 135 | Take part in discussion | `listing-options` | Marks topics you've posted in |
 
-### Planned (72)
+### Planned (69)
 
 A package already in PACKAGES.md, not built yet.
 
@@ -70,7 +70,6 @@ A package already in PACKAGES.md, not built yet.
 | 23 | Board Message MOD | `announcements` |  |
 | 24 | Board Statistics | `stats` |  |
 | 26 | ChatBox | `shoutbox` | One package with Small ShoutBox |
-| 29 | Custom Profile Field | `custom-fields` | #150 |
 | 30 | Custom Username Color Defined in Profile | `name-colours` |  |
 | 31 | Custom Username Color Manage | `name-colours` |  |
 | 32 | Custom User Rank | `ranks-plus` |  |
@@ -82,7 +81,6 @@ A package already in PACKAGES.md, not built yet.
 | 47 | Few BBCode | `bbcode-extras` |  |
 | 48 | File Attachment Mod | `attachments` |  |
 | 49 | Forum Name and Description Color | `listing-options` |  |
-| 51 | Gender | `gender` |  |
 | 52 | Generated page time | `debug-footer` |  |
 | 53 | Global Announcment | `global-announcements` |  |
 | 55 | Graphically User Agent | `post-user-agent` | A coarse label, hidden unless the member shows it; the full string for staff, kept for one month (owner, 2026-12-01) |
@@ -106,7 +104,6 @@ A package already in PACKAGES.md, not built yet.
 | 102 | Prune User Posts | `admin-tools` |  |
 | 103 | Prune Users | `admin-tools` |  |
 | 105 | Quick Register on index | `quick-register` |  |
-| 117 | Required Profile Fields | `custom-fields` |  |
 | 118 | Restrict BBCode for Anonymous | `bbcode-extras` |  |
 | 119 | Resync Forum | `admin-tools` |  |
 | 120 | Rotate Banners on Index | `ads` |  |
@@ -131,7 +128,7 @@ A package already in PACKAGES.md, not built yet.
 | 151 | Warnings | `warnings` |  |
 | 152 | Who Viewed Topic | `topic-viewers` | Names only, off by default; listed by role default, each member can override; ignores hide both ways (owner, 2026-12-01) |
 
-### Core (18)
+### Core (21)
 
 Vanilla phpBB2 or a §0.2 exception, planned in core.
 
@@ -139,17 +136,20 @@ Vanilla phpBB2 or a §0.2 exception, planned in core.
 |---|---|---|---|
 | 2 | Admin Account Actions | core admin: members | Activate, deactivate, delete; `/admin/users` |
 | 4 | Admin Manage and Permissions Link in Viewprofile | core admin | Admin links on the profile page |
+| 29 | Custom Profile Field | core profile fields | #150, [ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md) |
 | 33 | Dates For Humans | core date formatting | "Today" and "yesterday"; profiles already use them |
 | 34 | Delete All Smileys | core smilies admin | M2c |
 | 36 | Disallow/Allow User Signature | core roles | A per-member grant, no package needed |
 | 40 | E-mail Headers | core mail |  |
 | 42 | End of Vote Display | core polls |  |
+| 51 | Gender | core profile fields | A select field an admin adds; imported from Przemo ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |
 | 72 | Lock/Unlock in Posting Body | core moderation |  |
 | 75 | Log in Box on Succesfull Registration | core registration |  |
 | 77 | Major Size for Pm's and Signature Chars for Admin and Mod | core roles and quotas | PACKAGES.md §2.10 |
 | 79 | Mass Smilies Add | core smilies admin | M2c |
 | 90 | Optimize Database | core CLI | `postmodem doctor` |
 | 111 | Rebuild Search | core CLI |  |
+| 117 | Required Profile Fields | core profile fields | Any field can be required at registration (#150) |
 | 121 | Search Disable | core permissions | The search capability |
 | 125 | Redirect After Registration | core registration |  |
 | 128 | Sort Memberlist Per Letter | core memberlist | M2c |
