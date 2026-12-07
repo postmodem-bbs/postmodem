@@ -9,6 +9,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Members can hide their online status: they're left out of "who is online" and their
+  profile shows no "Online now", except to themselves and to administrators, who see them in
+  italics. An import carries it over, with phpBB2's "always attach my signature" and "always
+  allow BBCode / smilies" choices kept for posts' own switches (#189).
 - Board settings for signatures: switch them off for the whole board (they're hidden, not
   deleted) and set the longest signature a member may save. An import carries the old
   board's settings over (#188).

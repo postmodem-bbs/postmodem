@@ -8,10 +8,16 @@
 // "not imported" for its package to take over (PACKAGES §0).
 import { createHash } from "node:crypto";
 import {
+  allowBbcode,
+  allowSmilies,
+  attachSignature,
   type GroupKind,
+  hideOnline,
   type Id,
   legacyScheme,
   PASSWORD_MIN,
+  type PreferenceDef,
+  type PreferenceStore,
   type Repositories,
   type UserStatus,
 } from "@postmodem/core";
@@ -54,6 +60,8 @@ export interface ImportOptions {
     record(tx: Repositories, entry: { userId: Id; ip: string; at: number; kind: "legacy" }): Promise<void>;
   };
   log?: (message: string, fields?: Record<string, unknown>) => void;
+  /** Where members' preferences go (#134): the preferences service's store, in the transaction. */
+  preferences?: (tx: Repositories) => PreferenceStore;
 }
 
 export type IssueKind =
@@ -149,6 +157,10 @@ const USED: Record<string, string[]> = {
     "user_notify",
     "user_notify_pm",
     "user_viewemail",
+    "user_allow_viewonline",
+    "user_attachsig",
+    "user_allowbbcode",
+    "user_allowsmile",
   ],
   groups: [
     "group_id",
@@ -254,6 +266,27 @@ export function importAvatarSettings(config: ReadonlyMap<string, unknown>): Avat
     else (out as Record<string, number>)[target] = Math.min(range[1], Math.max(range[0], Number(value)));
   }
   return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * phpBB2's member preferences (#134) that differ from Postmodem's defaults. A column the old
+ * board didn't have, or left empty, keeps the default.
+ */
+export function legacyPreferences(row: Record<string, unknown>): [PreferenceDef<boolean>, boolean][] {
+  const flag = (column: string) => {
+    const v = String(row[column] ?? "").trim();
+    return v === "1" ? true : v === "0" ? false : undefined;
+  };
+  const visible = flag("user_allow_viewonline");
+  const values: [PreferenceDef<boolean>, boolean | undefined][] = [
+    [hideOnline, visible === undefined ? undefined : !visible],
+    [attachSignature, flag("user_attachsig")],
+    [allowBbcode, flag("user_allowbbcode")],
+    [allowSmilies, flag("user_allowsmile")],
+  ];
+  return values.flatMap(([def, value]) =>
+    value === undefined || value === def.default ? [] : [[def, value] as [PreferenceDef<boolean>, boolean]],
+  );
 }
 
 type SignatureSettings = { allow?: boolean; maxLength?: number };
@@ -561,6 +594,10 @@ export async function importPrzemo(
             allowEmail: num(row.user_viewemail) === 1,
             autoWatch: num(row.user_notify) === 1,
           });
+          if (opts.preferences) {
+            const store = opts.preferences(tx);
+            for (const [def, value] of legacyPreferences(row)) await store.save(id, def.key, value);
+          }
           if (num(row.user_avatar_type) === 2 && !legacyAvatar(2, plain(row.user_avatar)))
             issue("remote-avatar-dropped", "users", id, "remote avatar without https; not shown");
           const stored = plain(row.user_password);

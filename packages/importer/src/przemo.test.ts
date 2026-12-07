@@ -13,7 +13,7 @@ import {
   type Repositories,
   viewerFor,
 } from "@postmodem/core";
-import type { Database } from "@postmodem/db";
+import { type Database, transactionPreferenceStore } from "@postmodem/db";
 import { openTestDatabase, testEngines } from "@postmodem/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { anonymise, type ImportReport, importLoginSecuritySettings, importPrzemo } from "./przemo.ts";
@@ -272,6 +272,44 @@ it("maps supported legacy login settings and keeps the core password floor", () 
     settings: undefined,
     used: new Set(),
   });
+});
+
+it("imports members' preferences into the preferences store (#134)", async () => {
+  const db = await openTestDatabase("sqlite");
+  try {
+    await db.migrate();
+    const empty = async () => [];
+    const source: LegacySource = {
+      prefix: "phpbb_",
+      tables: async () => ["phpbb_users"],
+      columns: empty,
+      all: empty,
+      batch: async (table, _key, after) =>
+        table === "users" && after < 0
+          ? [
+              { user_id: 5, username: "hidden", user_active: 1, user_allow_viewonline: 0, user_attachsig: 0 },
+              {
+                user_id: 6,
+                username: "visible",
+                user_active: 1,
+                user_allow_viewonline: 1,
+                user_attachsig: 1,
+              },
+            ]
+          : [],
+      query: empty,
+      close: async () => {},
+    };
+    // In the import's own transaction, as the CLI does.
+    await importPrzemo(db.repos, source, { preferences: transactionPreferenceStore });
+    expect(await db.platform.preferences.load(5)).toEqual({
+      "core.hideOnline": true,
+      "core.attachSignature": false,
+    });
+    expect(await db.platform.preferences.load(6)).toEqual({});
+  } finally {
+    await db.close();
+  }
 });
 
 it("imports recent Przemo IPs for known accounts and resumes without duplicate records", async () => {

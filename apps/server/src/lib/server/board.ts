@@ -24,6 +24,7 @@ import { messageIds, type SupportedLocale, translator } from "@postmodem/i18n";
 import { excerpt } from "@postmodem/markup";
 import { normaliseStart, POSTS_PER_PAGE, TOPICS_PER_PAGE } from "../pagination.ts";
 import type { NodeRef, TopicRef, UserRef } from "../urls.ts";
+import { mayShowOnline } from "./online.ts";
 
 export { POSTS_PER_PAGE, TOPICS_PER_PAGE };
 
@@ -174,7 +175,13 @@ async function forumRows(
 export async function loadIndex(
   repos: Repositories,
   perms: Permissions,
-  opts: { categoryId?: Id; classic?: ClassicIds; decorate?: Decorate } = {},
+  opts: {
+    categoryId?: Id;
+    classic?: ClassicIds;
+    decorate?: Decorate;
+    /** Which of these members hide their online status (#134); without it, none do. */
+    hiddenOnline?: (ids: Id[]) => Promise<Set<Id>>;
+  } = {},
 ) {
   const tree = await repos.nodes.tree();
   const all = visibleTree(perms, tree);
@@ -219,10 +226,12 @@ export async function loadIndex(
   const now = Date.now();
   const onlineIds = await repos.sessions.activeUserIds(now - ONLINE_WINDOW_MS, now);
   const onlineUsers = await repos.users.getMany(onlineIds.slice(0, ONLINE_LIST_MAX));
+  const hidden = opts.hiddenOnline ? await opts.hiddenOnline([...onlineUsers.keys()]) : new Set<Id>();
+  // Members who hide their status are left out (#134), unless the viewer may see them.
   const online = onlineIds.flatMap((id) => {
     const u = onlineUsers.get(id);
-    return u && u.status === "active"
-      ? [{ ref: { id: u.id, slug: u.slug } as UserRef, name: u.username }]
+    return u && u.status === "active" && mayShowOnline(perms, id, hidden.has(id))
+      ? [{ ref: { id: u.id, slug: u.slug } as UserRef, name: u.username, hidden: hidden.has(id) }]
       : [];
   });
   return {

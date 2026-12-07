@@ -5,6 +5,7 @@ import {
   importSignatureSettings,
   legacyAvatar,
   legacyMessageView,
+  legacyPreferences,
   legacyRankImage,
   postSubject,
   safeRelativePath,
@@ -68,6 +69,24 @@ it("carries phpBB2's avatar settings over, within Postmodem's range (#131)", () 
   });
   expect(importAvatarSettings(new Map([["avatar_filesize", "12"]]))).toEqual({ maxBytes: 1024 });
   expect(importAvatarSettings(new Map([["avatar_filesize", "lots"]]))).toBeUndefined();
+});
+
+it("carries phpBB2's member preferences over, only where they differ from the defaults (#134)", () => {
+  const keys = (row: Record<string, unknown>) =>
+    Object.fromEntries(legacyPreferences(row).map(([def, value]) => [def.key, value]));
+  expect(
+    keys({ user_allow_viewonline: 0, user_attachsig: 0, user_allowbbcode: "0", user_allowsmile: 0 }),
+  ).toEqual({
+    "core.hideOnline": true,
+    "core.attachSignature": false,
+    "core.allowBbcode": false,
+    "core.allowSmilies": false,
+  });
+  expect(
+    keys({ user_allow_viewonline: 1, user_attachsig: 1, user_allowbbcode: 1, user_allowsmile: 1 }),
+  ).toEqual({});
+  // Missing or empty columns keep the defaults.
+  expect(keys({ user_attachsig: null })).toEqual({});
 });
 
 it("carries phpBB2's signature switch and limit over, within Postmodem's range (#135)", () => {

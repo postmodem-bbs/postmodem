@@ -74,6 +74,8 @@ export interface DemoMember {
   avatar?: "upload" | "gallery";
   /** Given the tour's special rank. */
   specialRank?: boolean;
+  /** Hides their online status (#134): left out of who's online, except for Admin. */
+  hideOnline?: boolean;
   /** Banned, with this reason. */
   banned?: string;
 }
@@ -109,6 +111,7 @@ export const TOUR_MEMBERS: DemoMember[] = [
     locale: "en",
     timezone: "Asia/Tokyo",
     avatar: "gallery",
+    hideOnline: true,
   },
   {
     key: "spammer",

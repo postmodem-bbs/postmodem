@@ -58,6 +58,11 @@ export const CORE_CAPABILITIES = [
   { key: "moderate.split", scope: "node", requires: readable, description: "Split and merge topics" },
   { key: "moderate.ip", scope: "node", requires: readable, description: "See posters' IP addresses" },
   { key: "pm.send", scope: "global", description: "Send private messages" },
+  {
+    key: "members.seeHidden",
+    scope: "global",
+    description: "See members who hide their online status (phpBB2 showed them to administrators)",
+  },
   { key: "admin.access", scope: "global", description: "Open the admin panel" },
   { key: "admin.config", scope: "global", requires: ["admin.access"], description: "Change board settings" },
   {

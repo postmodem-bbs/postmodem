@@ -18,7 +18,7 @@
       topics: number;
       users: number;
       newest: { ref: UserRef; name: string } | null;
-      online: { count: number; users: { ref: UserRef; name: string }[]; minutes: number };
+      online: { count: number; users: { ref: UserRef; name: string; hidden: boolean }[]; minutes: number };
     };
   }
   let { data, t }: { data: IndexData; t: Translate } = $props();
@@ -55,7 +55,7 @@
   {/if}
   <p class="online">
     {t("stats-online", { count: data.stats.online.count, minutes: data.stats.online.minutes })}{#if data.stats.online.users.length}&nbsp;—
-      {#each data.stats.online.users as u, i (u.ref.id)}{#if i > 0}{", "}{/if}<a href={urls.user(u.ref)}>{u.name}</a>{/each}
+      {#each data.stats.online.users as u, i (u.ref.id)}{#if i > 0}{", "}{/if}<a href={urls.user(u.ref)}>{#if u.hidden}<em>{u.name}</em><span class="visually-hidden">{` (${t("online-hidden")})`}</span>{:else}{u.name}{/if}</a>{/each}
     {/if}
   </p>
 </section>

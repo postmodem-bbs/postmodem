@@ -28,6 +28,7 @@ import {
   signaturesAllowed,
   usernameProblem,
 } from "@postmodem/core";
+import { transactionPreferenceStore } from "@postmodem/db";
 import { anonymise, importPrzemo, type LegacySource, openMysqlSource, summarise } from "@postmodem/importer";
 import { IP_LOG_RETENTION_DAYS, ipLogStore, loginSecuritySettings } from "@postmodem/modules";
 import { backup, restore } from "../lib/server/backup.ts";
@@ -315,6 +316,7 @@ async function importBoard(args: string[]): Promise<number> {
             record: (tx, entry) => ipLogStore(tx.raw).add(entry),
           }
         : undefined,
+      preferences: transactionPreferenceStore,
       dryRun,
       charset: charset as "latin2" | "cp1250" | "utf8" | undefined,
       log: (msg, fields) => ctx.log.info(`import: ${msg}`, fields),

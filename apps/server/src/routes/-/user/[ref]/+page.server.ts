@@ -8,6 +8,7 @@ import { memberEmail, reachableByMail } from "@postmodem/core";
 import { error } from "@sveltejs/kit";
 import { avatarUrl, ONLINE_WINDOW_MS, rankView } from "#lib/server/board.ts";
 import { absoluteUrl, ensureCanonical, resolveUser } from "#lib/server/links.ts";
+import { hiddenMembers, mayShowOnline } from "#lib/server/online.ts";
 import { postStats } from "#lib/server/profile.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import { signatureRules } from "#lib/server/signatures.ts";
@@ -30,7 +31,12 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   const topics = await repos.topics.recentByAuthor(user.id, [...titles.keys()], RECENT_TOPICS);
   const now = Date.now();
   // The board index's "who is online" counts the same window, so the two always agree.
-  const online = (await repos.sessions.activeUserIds(now - ONLINE_WINDOW_MS, now)).includes(user.id);
+  // A member who hides their status shows as online only to themselves and to those who may
+  // see hidden members (#134).
+  const hidden = (await hiddenMembers(locals.ctx.platform, [user.id])).has(user.id);
+  const online =
+    mayShowOnline(locals.perms, user.id, hidden) &&
+    (await repos.sessions.activeUserIds(now - ONLINE_WINDOW_MS, now)).includes(user.id);
   const total = readable.reduce((sum, n) => sum + n.postCount, 0);
   return {
     recentTopics: topics.map((t) => ({
@@ -47,6 +53,8 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
       posts: user.postCount,
       postStats: postStats(user.postCount, total, user.createdAt, now),
       online: user.status === "active" && online,
+      /** Online, but hidden from everyone who isn't the member or allowed to see them. */
+      onlineHidden: hidden,
       rank: rankView(await repos.ranks.all(), user, locals.locale),
       location: user.location,
       website: /^https?:\/\//i.test(user.website) ? user.website : "",

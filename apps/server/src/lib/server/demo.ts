@@ -5,7 +5,14 @@
 // signatures and ranks, private messages, watches, a poll, a locked topic, an open report, a
 // banned and a pending member. The words are in demo-content.ts. Refuses to touch a board
 // that already has forums.
-import { hashPassword, type Id, installCorePermissions, type Repositories } from "@postmodem/core";
+import {
+  hashPassword,
+  hideOnline,
+  type Id,
+  installCorePermissions,
+  type Repositories,
+} from "@postmodem/core";
+import { transactionPreferenceStore } from "@postmodem/db";
 import type { SupportedLocale } from "@postmodem/i18n";
 import { reportsStore } from "@postmodem/modules";
 import type { AvatarLimits } from "./avatars.ts";
@@ -384,6 +391,7 @@ async function seedTour(r: Repositories, c: TourContext) {
       timezone: m.timezone ?? null,
     });
     if (m.status === "active") await r.credentials.set(user.id, c.credential.scheme, c.credential.hash);
+    if (m.hideOnline) await transactionPreferenceStore(r).save(user.id, hideOnline.key, true);
     if (m.banned)
       await r.bans.create({
         kind: "user",

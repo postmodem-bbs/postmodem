@@ -3,7 +3,7 @@
 // board set up with `postmodem demo` (PM_DEMO=1). When a feature lands with new demo content,
 // a check for it goes here (CONTRIBUTING.md, "Demo board").
 import { expect, type Page, test } from "@playwright/test";
-import { ESSENTIALS, expectNoAxeViolations, guardCsp, openDemoSignIn } from "./helpers.ts";
+import { ESSENTIALS, expectNoAxeViolations, guardCsp, openDemoSignIn, signIn } from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
@@ -91,6 +91,28 @@ test("Kasia's profile is filled in", async ({ page }) => {
   await expect(card).toContainText("Online now");
   await expect(page.locator(".profile-facts")).toContainText(/% of all posts, [\d.]+ a day/);
   await expectNoAxeViolations(page);
+});
+
+test("Mika hides her online status (#134)", async ({ page, browser }) => {
+  // Not one of the sign-in page's one-click accounts: the demo password, as every demo account.
+  await signIn(page, "Mika", "postmodem-demo");
+  await page.goto("/account");
+  await expect(page.getByRole("checkbox", { name: /Hide my online status/ })).toBeChecked();
+  await page.goto("/memberlist.php");
+  await page.getByRole("link", { name: "Mika", exact: true }).first().click();
+  await expect(page.locator(".profile-card")).toContainText("Online now, hidden from other members");
+  await expectNoAxeViolations(page);
+  // Signed in, but a guest doesn't see her in who's online or on her profile.
+  const guest = await browser.newContext({ locale: "en-US" });
+  try {
+    const other = await guest.newPage();
+    await other.goto("/");
+    await expect(other.locator("p.online")).not.toContainText("Mika");
+    await other.goto(page.url());
+    await expect(other.locator(".profile-card")).not.toContainText("Online now");
+  } finally {
+    await guest.close();
+  }
 });
 
 test("a member without an avatar gets the silhouette on the profile", async ({ page }) => {
