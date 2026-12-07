@@ -49,7 +49,7 @@ describe("demo seed", () => {
     expect((await repos.nodes.tree()).find((n) => n.title === "Komputery")?.id).toBe(6);
   });
 
-  it("adds the feature tour: forums, members with avatars and ranks, a ban, a pending member", async () => {
+  it("adds the feature tour: forums, members with avatars and ranks, a ban, a pending and a switched-off member", async () => {
     const { c, repos, result } = await seeded();
     const titles = (await repos.nodes.tree()).map((n) => n.title);
     for (const f of TOUR_FORUMS) expect(titles).toContain(f.title);
@@ -73,6 +73,8 @@ describe("demo seed", () => {
 
     const pending = TOUR_MEMBERS.find((m) => m.status === "pending")!;
     expect((await repos.users.byUsername(pending.username))?.status).toBe("pending");
+    const inactive = TOUR_MEMBERS.find((m) => m.status === "inactive")!;
+    expect((await repos.users.byUsername(inactive.username))?.status).toBe("inactive");
   });
 
   it("adds a poll, a locked topic, watches, private messages and an open report", async () => {

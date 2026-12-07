@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The Avatar section of /account (#131): upload a file or give a link, pick one from the
-// gallery, or remove it. Plain forms, no JavaScript needed. The board's settings say which
+// The Avatar section of /account (#131), and of an admin's edit of a member (#136): upload a
+// file or give a link, pick one from the gallery, or remove it. Plain forms, no JavaScript needed. The board's settings say which
 // sources are open and how large an avatar may be.
+
+import type { Id } from "@postmodem/core";
 import { avatarsGallery, avatarsRemote, avatarsUpload } from "@postmodem/core";
 import { fail, type RequestEvent } from "@sveltejs/kit";
 import {
@@ -40,19 +42,19 @@ export async function avatarSection(event: Pick<RequestEvent, "locals" | "url">,
   };
 }
 
-async function replace(event: Event, avatar: string | null) {
-  const user = event.locals.user!;
+async function replace(event: Event, userId: Id, avatar: string | null) {
   const { repos } = event.locals.ctx.db;
-  const before = (await repos.users.get(user.id))?.avatar ?? null;
-  await repos.users.update(user.id, { avatar });
+  const before = (await repos.users.get(userId))?.avatar ?? null;
+  await repos.users.update(userId, { avatar });
   if (before !== avatar) await releaseAvatar(event.locals.ctx.config.dataDir, repos, before);
 }
 
 const problem = (p: AvatarProblem) => fail(400, { section: "avatar", error: p });
 
+/** The actions, for the member whose avatar it is (the caller checks who may change it). */
 export const avatarActions = {
   /** A file, or failing that a link: phpBB2's "upload" and "upload from a URL". */
-  avatarUpload: async (event: Event) => {
+  avatarUpload: async (event: Event, userId: Id) => {
     const { settings, config } = event.locals.ctx;
     const form = await event.request.formData();
     const limits = avatarLimits(settings);
@@ -72,20 +74,20 @@ export const avatarActions = {
     } else return problem("empty");
     const stored = await storeAvatar(config.dataDir, bytes, limits);
     if ("problem" in stored) return problem(stored.problem);
-    await replace(event, stored.avatar);
+    await replace(event, userId, stored.avatar);
     return { section: "avatar", saved: true };
   },
-  avatarGallery: async (event: Event) => {
+  avatarGallery: async (event: Event, userId: Id) => {
     const { settings, config } = event.locals.ctx;
     const form = await event.request.formData();
     if (!settings.get(avatarsGallery)) return problem("type");
     const avatar = await galleryAvatar(config.dataDir, String(form.get("image") ?? ""));
     if (!avatar) return problem("empty");
-    await replace(event, avatar);
+    await replace(event, userId, avatar);
     return { section: "avatar", saved: true };
   },
-  avatarRemove: async (event: Event) => {
-    await replace(event, null);
+  avatarRemove: async (event: Event, userId: Id) => {
+    await replace(event, userId, null);
     return { section: "avatar", saved: true };
   },
 };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The admin panel v0 (M2 slice 8). CI gives the demo board's Admin a password through
 // `postmodem user set-password` and passes it as PM_ADMIN_PASSWORD; without it these skip.
-// Nothing here bans or resets a demo member (other specs sign in as them in parallel).
+// Nothing here bans, resets or edits a demo member (other specs sign in as them in parallel).
 import { isIP } from "node:net";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
@@ -347,6 +347,99 @@ test.describe("as the administrator", () => {
     await page.locator("form[action='?/invite']").getByLabel("Note (for you)").fill("e2e");
     await page.locator("form[action='?/invite']").getByRole("button", { name: "Create" }).click();
     await expect(page.locator(".invite-link")).toContainText("/register?invite=");
+  });
+
+  test("edit a member: rename, profile, rank, switch off and on, delete (#136)", async ({
+    page,
+    browser,
+    baseURL,
+    ignoreHTTPSErrors,
+  }) => {
+    // A member of its own: other specs sign in as the demo members in parallel.
+    const name = `edit${unique()}`;
+    const renamed = `${name}x`;
+    const password = "a long enough passphrase";
+    const member = await browser.newPage({ baseURL, ignoreHTTPSErrors });
+    try {
+      await member.goto("/register");
+      await member.getByLabel("Username").fill(name);
+      await member.getByLabel("E-mail address").fill(`${name}@example.org`);
+      await member.getByLabel("Password").fill(password);
+      await member.getByLabel("I have read and accept the board rules").check();
+      await member.getByRole("button", { name: "Create account" }).click();
+
+      await asAdmin(page, `/admin/users?q=${name}`);
+      const row = page.getByRole("region", { name });
+      // With e-mail confirmation on, the account waits for it; an admin can activate it.
+      if (await row.getByRole("button", { name: "Activate" }).count())
+        await row.getByRole("button", { name: "Activate" }).click();
+      await page
+        .getByRole("region", { name })
+        .getByRole("link", { name: `Edit ${name}` })
+        .click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Edit member: ${name}`);
+      await expectNoAxeViolations(page);
+
+      // Registration's checks: a lookalike of an existing name is refused.
+      await page.getByLabel("Username").fill("Adm1n");
+      await page.getByRole("button", { name: "Save", exact: true }).first().click();
+      await expect(
+        page.getByText("This username, or one that looks just like it, is already taken."),
+      ).toBeVisible();
+      await page.getByLabel("Username").fill(renamed);
+      await page.getByLabel("E-mail address").fill(`${renamed}@example.org`);
+      await page.getByRole("button", { name: "Save", exact: true }).first().click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Edit member: ${renamed}`);
+
+      await page.getByLabel("From", { exact: true }).fill("Gdańsk");
+      await page.getByRole("button", { name: "Save", exact: true }).nth(1).click();
+      await expect(page.getByRole("status")).toHaveText("Saved.");
+      await page.getByLabel("Rank", { exact: true }).selectOption({ label: "VIP user" });
+      await page.getByRole("button", { name: "Save rank" }).click();
+      await expect(page.getByLabel("Rank", { exact: true })).toHaveValue(/\d+/);
+
+      // The audit log keeps the old name.
+      await page.goto("/admin/audit");
+      await expect(page.getByText(`"from":"${name}"`).first()).toBeVisible();
+
+      // Switched off: signed out, and the member can't sign in until it's switched back on.
+      await signIn(member, renamed, password);
+      await page.goto(`/admin/users?q=${renamed}`);
+      await page
+        .getByRole("region", { name: renamed })
+        .getByRole("link", { name: `Edit ${renamed}` })
+        .click();
+      await page.getByRole("button", { name: "Switch the account off" }).click();
+      await expect(page.getByText("Status: switched off by an admin.")).toBeVisible();
+      await member.goto("/account");
+      await expect(member).toHaveURL(/\/login\.php/);
+      await signIn(member, renamed, password);
+      await expect(member.getByRole("alert")).toContainText("This account can’t sign in right now.");
+      await page.getByRole("button", { name: "Switch the account back on" }).click();
+      await expect(page.getByText("Status: active.")).toBeVisible();
+      await signIn(member, renamed, password);
+      await member.goto("/account");
+      await expect(member.getByLabel("From", { exact: true })).toHaveValue("Gdańsk");
+
+      // Deleting needs the box ticked, then the account is gone.
+      await page.getByRole("button", { name: "Delete the account" }).click();
+      await expect(page.getByRole("alert")).toHaveText("Tick the box to confirm.");
+      await page.getByLabel(`Yes, delete ${renamed}'s account for good`).check();
+      await page.getByRole("button", { name: "Delete the account" }).click();
+      await expect(page.getByRole("status")).toHaveText(`The account of ${renamed} has been deleted.`);
+      await member.goto("/account");
+      await expect(member).toHaveURL(/\/login\.php/);
+    } finally {
+      await member.close();
+    }
+  });
+
+  test("an admin can't switch off or delete their own account (#136)", async ({ page }) => {
+    await asAdmin(page, "/admin/users?q=Admin");
+    await page.getByRole("region", { name: "Admin" }).getByRole("link", { name: "Edit Admin" }).click();
+    await expect(page.getByText("You can't switch off your own account.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Switch the account off" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Delete the account" })).toHaveCount(0);
   });
 
   test("members and packages", async ({ page }) => {

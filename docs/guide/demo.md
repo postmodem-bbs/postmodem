@@ -123,7 +123,10 @@ Use a normal window and a private window to be two people at once.
     topic, a banned member's post and an open report in "Moderacja na pokaz". Sign in as
     `Admin` for an unread message and the report, or as `Kasia` for her conversation with Tom.
     `Mika` hides her online status: signed in as her, she isn't in "who is online" for anyone
-    else, while `Admin` sees her name there in italics.
+    else, while `Admin` sees her name there in italics. `uspiony_czlonek` was switched off by
+    an admin and can't sign in: as `Admin`, find them under **Admin** → **Members**, choose
+    **Edit**, and switch the account back on. The same page renames a member, changes their
+    e-mail address, profile, rank, avatar and preferences, or deletes the account.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

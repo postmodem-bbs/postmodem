@@ -9,6 +9,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Administrators can edit a member under **Admin** → **Members** → **Edit**: rename them
+  (with registration's rules, the old name kept in the audit log), change their e-mail
+  address, profile, signature, avatar, rank and preferences, switch the account off and back
+  on, or delete it, keeping or removing posts as the board's settings say. An import brings
+  accounts the old board had switched off in as switched off, no longer as banned (#191).
 - Members can hide their online status: they're left out of "who is online" and their
   profile shows no "Online now", except to themselves and to administrators, who see them in
   italics. An import carries it over, with phpBB2's "always attach my signature" and "always
