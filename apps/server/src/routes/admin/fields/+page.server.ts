@@ -96,8 +96,10 @@ function readDefinition(form: FormData, type: ProfileFieldType): Definition | { 
   const editable = oneOf(FIELD_EDITORS, form.get("editable"));
   if (!visibility || !editable) return { error: "invalid" };
   const placements = FIELD_PLACEMENTS.filter((p) => form.getAll("placements").includes(p));
-  // Required at registration comes with the registration form (#150's second part).
-  return { title, help, options, min, max, required: false, visibility, editable, placements };
+  // Asked at registration and of every member until filled in: only a field members change.
+  const required = form.get("required") === "on";
+  if (required && editable !== "member") return { error: "required" };
+  return { title, help, options, min, max, required, visibility, editable, placements };
 }
 
 /** After a change: this process sees it at once, other replicas with the next settings refresh. */
@@ -135,6 +137,7 @@ export const actions: Actions = {
       key: before.key,
       title,
       renamed,
+      required: def.required,
     });
     return { done: "update", id };
   },

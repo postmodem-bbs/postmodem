@@ -61,6 +61,12 @@
 </header>
 
 <main id="main" class="wrap" tabindex="-1">
+  {#if data.missingFields.length}
+    <p class="panel notice fields-reminder">
+      {t("fields-reminder", { fields: data.missingFields.join(", "), count: data.missingFields.length })}
+      <a href="/account#profile">{t("fields-reminder-link")}</a>
+    </p>
+  {/if}
   {@render children()}
 </main>
 

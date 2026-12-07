@@ -116,6 +116,14 @@ export async function openDemoSignIn(page: Page) {
 const SETTINGS_REFRESH_MS = 5_000;
 
 /**
+ * Waits until every board process has re-read settings and profile fields: the stack board's
+ * second web process learns of an admin's change only then.
+ */
+export async function waitForRefresh(page: Page) {
+  await page.waitForTimeout(SETTINGS_REFRESH_MS + 1_000);
+}
+
+/**
  * Turns a package on from /admin/packages, where an administrator's `page` already is. The
  * stack board runs two web processes behind its proxy, and the one that didn't take the save
  * keeps the old package list until it next reads settings. So after a change this waits out

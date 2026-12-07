@@ -54,11 +54,11 @@
   {:else if f.type === "date"}
     {@const d = date(f)}
     <fieldset class="field-date" aria-describedby={describedBy(f)}>
-      <legend>{f.title}</legend>
+      <legend>{f.title}{#if f.required} <span class="muted">{t("field-required")}</span>{/if}</legend>
       <div class="date-parts">
         <span>
           <label for="{id(f.key)}-day">{t("field-date-day")}</label>
-          <select id="{id(f.key)}-day" name="{f.key}.day" aria-invalid={errors[f.key] ? "true" : undefined}>
+          <select id="{id(f.key)}-day" name="{f.key}.day" required={f.required || undefined} aria-invalid={errors[f.key] ? "true" : undefined}>
             <option value="">—</option>
             {#each Array.from({ length: 31 }, (_, i) => String(i + 1)) as day (day)}
               <option value={day} selected={d.day === day}>{day}</option>
@@ -67,7 +67,7 @@
         </span>
         <span>
           <label for="{id(f.key)}-month">{t("field-date-month")}</label>
-          <select id="{id(f.key)}-month" name="{f.key}.month" aria-invalid={errors[f.key] ? "true" : undefined}>
+          <select id="{id(f.key)}-month" name="{f.key}.month" required={f.required || undefined} aria-invalid={errors[f.key] ? "true" : undefined}>
             <option value="">—</option>
             {#each months as name, i (i)}
               <option value={String(i + 1)} selected={d.month === String(i + 1)}>{name}</option>
@@ -94,17 +94,18 @@
       {#if errors[f.key]}<p class="field-error" id="{id(f.key)}-error">{problem(f)}</p>{/if}
     </fieldset>
   {:else}
-    <label for={id(f.key)}>{f.title}</label>
+    <label for={id(f.key)}>{f.title}{#if f.required} <span class="muted">{t("field-required")}</span>{/if}</label>
     {#if f.type === "textarea"}
       <textarea
         id={id(f.key)}
         name={f.key}
+        required={f.required || undefined}
         rows="3"
         maxlength={f.max ?? 2000}
         aria-invalid={errors[f.key] ? "true" : undefined}
         aria-describedby={describedBy(f)}>{text(f)}</textarea>
     {:else if f.type === "select"}
-      <select id={id(f.key)} name={f.key} aria-invalid={errors[f.key] ? "true" : undefined} aria-describedby={describedBy(f)}>
+      <select id={id(f.key)} name={f.key} required={f.required || undefined} aria-invalid={errors[f.key] ? "true" : undefined} aria-describedby={describedBy(f)}>
         <option value="">—</option>
         {#each f.options as option (option)}
           <option value={option} selected={text(f) === option}>{option}</option>
@@ -114,6 +115,7 @@
       <input
         id={id(f.key)}
         name={f.key}
+        required={f.required || undefined}
         type={f.type === "link" ? "url" : "text"}
         inputmode={f.type === "number" ? "numeric" : undefined}
         maxlength={f.type === "number" ? undefined : (f.max ?? 255)}

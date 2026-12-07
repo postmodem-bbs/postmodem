@@ -2,6 +2,7 @@
 <script lang="ts">
   import { translator } from "@postmodem/i18n";
   import { onMount } from "svelte";
+  import FieldInputs from "#lib/components/FieldInputs.svelte";
 
   let { data, form } = $props();
   // Proof of work (lib/server/captcha.ts): find the number whose SHA-256 the server sent.
@@ -104,6 +105,15 @@
   />
   <p class="hint" id="password-hint">{t("register-password-hint")}</p>
   {#if errors.password}<p class="field-error" id="password-error">{t(`password-error-${errors.password}`)}</p>{/if}
+
+  <!-- The profile fields the board's admins made required (#150). -->
+  <FieldInputs
+    fields={data.fields}
+    months={data.months}
+    errors={errors as Record<string, string>}
+    typed={form?.typed ?? null}
+    {t}
+  />
 
   <!-- Shown in full, as phpBB2 did: no scroll box to reach by keyboard, no extra landmark. -->
   <div class="rules">
