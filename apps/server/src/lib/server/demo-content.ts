@@ -252,6 +252,10 @@ export const TOUR_TOPICS: DemoTopic[] = [
         '[quote="Tom"]Pick yours at the bottom of any page.[/quote]Dark modern here, it\'s late in Japan :-)',
       ],
       ["kasia", "Classic, always. It looks like 2005 and I love it ;-)"],
+      [
+        "admin",
+        "Open Admin → Extensions to see which themes are available. Classic stays available as the fallback.",
+      ],
     ],
     poll: {
       question: "Your favourite theme?",

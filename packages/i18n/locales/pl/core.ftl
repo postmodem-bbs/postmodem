@@ -576,7 +576,7 @@ admin-fields = Pola profilu
 admin-permissions = Uprawnienia
 admin-users = Użytkownicy
 admin-access = Bany i zaproszenia
-admin-packages = Pakiety
+admin-packages = Rozszerzenia
 admin-audit = Dziennik zdarzeń
 admin-stat-users = Użytkownicy
 admin-stat-forums = Fora
@@ -967,3 +967,16 @@ admin-field-required = Wymagane
 admin-field-required-hint = Pytamy o nie przy rejestracji, a użytkowników, którzy go nie uzupełnili, na każdej stronie, dopóki tego nie zrobią. Tylko dla pól, które zmienia użytkownik.
 admin-field-required-short = wymagane
 admin-field-error-required = Pole wymagane musi być takie, które użytkownik zmienia sam.
+
+## Extensions (#186)
+admin-extension-kind = Rodzaj
+admin-extension-source = Źródło
+admin-extension-status = Stan
+admin-extension-kind-package = Pakiet
+admin-extension-kind-theme = Motyw
+admin-extension-built-in = Wbudowane
+admin-extension-on = Włączone
+admin-extension-off = Wyłączone
+admin-extension-enable = Włącz
+admin-extension-disable = Wyłącz
+admin-extension-switch-error = Nie udało się zmienić stanu rozszerzenia.

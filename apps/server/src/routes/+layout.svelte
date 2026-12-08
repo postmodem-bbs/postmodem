@@ -94,7 +94,7 @@
         {t("theme-label")}
         <select name="boardTheme">
           <option value="board" selected={data.theme === "board"}>{t("theme-board-default")}</option>
-          {#each Object.values(THEMES) as theme (theme.id)}
+          {#each data.availableThemes.map((id) => THEMES[id]!) as theme (theme.id)}
             <option value={theme.id} selected={data.theme === theme.id}>{theme.name}</option>
           {/each}
         </select>

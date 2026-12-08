@@ -16,6 +16,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
   can change it, and whether it shows on the profile, next to posts or in the member list.
   "From" and "Website" become two ready-made fields that keep every member's values. A date's
   owner chooses whether the day and the year (their age) show (#195).
+- Administrators can manage built-in packages and themes from **Admin** → **Extensions** or the
+  `postmodem ext` command. Classic stays available as the fallback. The audit log now records
+  `extension.enabled` and `extension.disabled` where it recorded `package.enabled`,
+  `package.disabled` and `packages.changed`, so filters on the old names miss newer
+  entries (#194).
 - Administrators can edit a member under **Admin** → **Members** → **Edit**: rename them
   (with registration's rules, the old name kept in the audit log), change their e-mail
   address, profile, signature, avatar, rank and preferences, switch the account off and back
@@ -63,6 +68,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 - Account export and erasure include packages' data (#92).
 - Client IP addresses are resolved through trusted proxy chains (#95), and logged with
   each request (#90).
+
+### Deprecated
+
+- `postmodem packages` is now an alias of `postmodem ext` for packages only, and will be
+  removed in a later release; use `postmodem ext list|enable|disable` (#194).
 
 ### Fixed
 

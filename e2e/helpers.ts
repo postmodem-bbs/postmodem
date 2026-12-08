@@ -130,10 +130,9 @@ export async function waitForRefresh(page: Page) {
  * that refresh, and the test's next request finds the package on whichever process answers.
  */
 export async function enablePackage(page: Page, name: RegExp) {
-  const box = page.getByRole("checkbox", { name });
-  if (await box.isChecked()) return;
-  await box.check();
-  await page.getByRole("button", { name: "Save" }).click();
+  const button = page.getByRole("row", { name }).getByRole("button", { name: "Enable", exact: true });
+  if (!(await button.count())) return;
+  await button.click();
   await expect(page.getByRole("status")).toHaveText("Saved.");
   await page.waitForTimeout(SETTINGS_REFRESH_MS + 1_000);
 }

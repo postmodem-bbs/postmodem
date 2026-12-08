@@ -1,26 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// /admin/packages: which installed packages are on (PACKAGES.md, ADR 0019).
-import { enabledPackagesSetting } from "@postmodem/core";
+// /admin/packages: the extension list (ADR 0026): installed packages and themes, their kind,
+// source and status. Packages follow the profile until an admin switches one (ADR 0019).
+import { followsProfile } from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
-import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
+import { requireAdmin } from "#lib/server/admin.ts";
+import { listExtensions, switchExtension } from "#lib/server/extensions.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ locals, url }) => {
   requireAdmin(locals, url, "admin.packages");
-  const on = new Set(locals.ctx.packages.enabled());
   return {
     profile: locals.ctx.config.profile,
-    followsProfile: locals.ctx.settings.get(enabledPackagesSetting) === null,
-    packages: locals.ctx.packages.installed.map((p) => ({
-      key: p.key,
-      name: p.name,
-      description: p.description,
-      tier: p.tier,
-      version: p.version,
-      on: on.has(p.key),
-      privacyUnavailable: !!p.personalData && locals.ctx.packages.privacyUnavailable(p.key),
-      personalData: p.personalData ?? null,
-    })),
+    followsProfile: followsProfile(locals.ctx.settings),
+    extensions: listExtensions(locals.ctx),
   };
 };
 
@@ -28,18 +20,12 @@ export const actions: Actions = {
   default: async ({ locals, url, request }) => {
     requireAdmin(locals, url, "admin.packages");
     const form = await request.formData();
-    const installed = new Set(locals.ctx.packages.installed.map((p) => p.key));
-    const on = form
-      .getAll("on")
-      .map(String)
-      .filter((k) => installed.has(k))
-      .sort();
-    try {
-      await locals.ctx.settings.set(enabledPackagesSetting, on);
-    } catch {
+    const key = form.get("id");
+    const action = form.get("switch");
+    if (typeof key !== "string" || (action !== "enable" && action !== "disable"))
       return fail(400, { error: true });
-    }
-    await adminAudit(locals, "packages.changed", "packages", "", { enabled: on });
+    if ((await switchExtension(locals.ctx, key, action === "enable", locals.user!.id)) !== "ok")
+      return fail(400, { error: true });
     return { saved: true };
   },
 };
