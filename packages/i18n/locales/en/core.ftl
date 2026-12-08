@@ -1056,3 +1056,7 @@ admin-faq-error-answer = Write an answer, up to 10,000 characters.
 admin-faq-error-full = The FAQ holds up to 100 questions. Delete one to add another.
 admin-faq-error-missing = This question no longer exists. Reload the page.
 admin-faq-error-confirm = Tick the box to confirm.
+
+## Jump to forum (#147)
+jumpbox-label = Jump to
+jumpbox-go = Go

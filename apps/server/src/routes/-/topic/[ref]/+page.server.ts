@@ -5,6 +5,7 @@ import type { User } from "@postmodem/core";
 import { error, redirect } from "@sveltejs/kit";
 import { loadTopic, POSTS_PER_PAGE } from "#lib/server/board.ts";
 import { jsonLdTag } from "#lib/server/jsonld.ts";
+import { loadJumpbox } from "#lib/server/jumpbox.ts";
 import { absoluteUrl, classicCategoryIds, ensureCanonical, resolveTopic } from "#lib/server/links.ts";
 import { topicVisited } from "#lib/server/notifications.ts";
 import { forRequest } from "#lib/server/packages.ts";
@@ -87,6 +88,8 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   const site = locals.ctx.config.publicUrl;
   return {
     ...data,
+    jumpbox: await loadJumpbox(repos, locals.perms),
+    forumId: topic.nodeId,
     canonical: absoluteUrl(site, urls.topic(data.topic, data.start)),
     description: data.summary?.description ?? "",
     jsonLd: data.summary ? jsonLdTag(discussionPosting(data, site, urls)) : "",

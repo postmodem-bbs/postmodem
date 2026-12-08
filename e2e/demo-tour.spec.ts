@@ -274,3 +274,20 @@ test("the FAQ and the BBCode guide are linked from the header, a topic and the e
     "/faq/bbcode",
   );
 });
+
+test("forum and topic pages end with a jump-to-forum box, the tour's forums in their own group", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "English corner", exact: true }).click();
+  const box = page.getByRole("combobox", { name: "Jump to" });
+  await expect(box.locator("option:checked")).toHaveText("English corner");
+  await expect(box.locator("optgroup[label='Pokaz funkcji · Feature tour'] option")).toHaveText([
+    "Przedstaw się · Introductions",
+    "English corner",
+    "Moderacja na pokaz · Moderation",
+  ]);
+  await box.selectOption({ label: "Przedstaw się · Introductions" });
+  await page.getByRole("button", { name: "Go", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Przedstaw się · Introductions");
+});

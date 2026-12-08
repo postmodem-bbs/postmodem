@@ -1077,3 +1077,7 @@ admin-faq-error-answer = Napisz odpowiedź, do 10 000 znaków.
 admin-faq-error-full = FAQ mieści do 100 pytań. Usuń jedno, aby dodać kolejne.
 admin-faq-error-missing = Tego pytania już nie ma. Odśwież stronę.
 admin-faq-error-confirm = Zaznacz pole, aby potwierdzić.
+
+## Skocz do działu (#147)
+jumpbox-label = Skocz do
+jumpbox-go = Idź

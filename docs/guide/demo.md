@@ -139,6 +139,9 @@ Use a normal window and a private window to be two people at once.
     linked from the FAQ and under the editor, shows every tag with its result. As `Admin`,
     **Admin** → **FAQ**: add a question, move it up, edit a built-in one (from then on it reads
     the same in every language), or restore the built-in list.
+14. **Jump to a forum.** At the bottom of every forum and topic page, **Jump to** lists the
+    forums you can see, grouped by category, with the current one chosen: pick another and
+    press **Go**. Signed in as `Ola`, it also offers "Moderatornia".
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

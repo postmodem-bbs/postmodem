@@ -3,6 +3,7 @@
   import { translator } from "@postmodem/i18n";
   import { NO_AVATAR } from "#lib/avatar.ts";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
+  import Jumpbox from "#lib/components/Jumpbox.svelte";
   import Pagination from "#lib/components/Pagination.svelte";
   import ShownFields from "#lib/components/ShownFields.svelte";
   import Slot from "#lib/components/Slot.svelte";
@@ -153,3 +154,4 @@
   {#if data.topic.canReply}<a class="button-link" href={urls.posting.reply(data.topic.id)}>{t("posting-reply")}</a>{:else if data.topic.locked}<p class="muted">{t("topic-locked-hint")}</p>{/if}
   {#if data.topic.canModerate}<a href={urls.modcp(data.topic.id)}>{t("modcp-link")}</a>{/if}
 </div>
+<Jumpbox groups={data.jumpbox} current={data.forumId} jump={urls.jump} {t} />

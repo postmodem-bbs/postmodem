@@ -3,6 +3,7 @@
 // /forum/slug?page=N, redirected to the canonical one. A category reached here goes to its own URL.
 import { error, redirect } from "@sveltejs/kit";
 import { loadForum, TOPICS_PER_PAGE } from "#lib/server/board.ts";
+import { loadJumpbox } from "#lib/server/jumpbox.ts";
 import { absoluteUrl, classicCategoryIds, ensureCanonical, resolveNode } from "#lib/server/links.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import { requestedStart } from "#lib/urls.ts";
@@ -35,6 +36,7 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   return {
     ...data,
     tools: await forRequest(locals).slot("forum.tools", { node }),
+    jumpbox: await loadJumpbox(repos, locals.perms),
     canonical: absoluteUrl(locals.ctx.config.publicUrl, urls.forum(data.forum, data.start)),
   };
 };
