@@ -2,6 +2,8 @@
 
 - Status: accepted · 2026-11-29 · amends [ADR 0001](0001-container-first-delivery.md) (when
   images are built) and [CONTAINERS.md §6](../CONTAINERS.md#6-cicd-pipeline)
+- A push to `main` also runs the full tier, after the merge: see
+  [ADR 0030](0030-full-e2e-on-every-push-to-main.md) (proposed).
 
 ## Context
 
