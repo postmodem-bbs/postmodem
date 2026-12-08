@@ -2,7 +2,7 @@
 // Accounts (M1 slice 4) against the seeded demo: demo members sign in with "postmodem-demo".
 // Mail tests read the board's e-mails from Mailpit (PM_MAILPIT_URL), as CI provides.
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   ESSENTIALS,
   expectNoAxeViolations,
@@ -11,6 +11,7 @@ import {
   linkIn,
   MAILPIT,
   mailCount,
+  registerMember,
   signIn,
 } from "./helpers.ts";
 
@@ -20,17 +21,6 @@ test.use({ locale: "en-US" });
 const DEMO_PASSWORD = "postmodem-demo";
 const unique = () => `e2e${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
-/** Fills in and submits the registration form, opening it first unless the page is on it. */
-async function registerAccount(page: Page, name: string, password = "a long enough passphrase") {
-  if (new URL(page.url()).pathname !== "/register") await page.goto("/register");
-  await page.getByLabel("Username").fill(name);
-  await page.getByLabel("E-mail address").fill(`${name}@example.org`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByLabel("I have read and accept the board rules").check();
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("status")).toContainText("We’ve sent a link to your e-mail address");
-}
-
 test("register, confirm the e-mail address, see members-only forums, sign out", async ({ page }) => {
   test.skip(!MAILPIT, "needs Mailpit (PM_MAILPIT_URL)");
   const name = unique();
@@ -39,7 +29,7 @@ test("register, confirm the e-mail address, see members-only forums, sign out", 
   await page.getByRole("link", { name: "Register" }).click();
   // The link navigates client-side, and Playwright doesn't wait for that (#120).
   await expect(page).toHaveURL(/\/register$/);
-  await registerAccount(page, name);
+  await registerMember(page, name);
   await expect(page.locator(".site-header")).toContainText("Sign in"); // not signed in yet
   await expectNoAxeViolations(page);
 
@@ -73,7 +63,7 @@ test("register, confirm the e-mail address, see members-only forums, sign out", 
 test("an unconfirmed account can't sign in, but can get a new link", async ({ page }) => {
   test.skip(!MAILPIT, "needs Mailpit (PM_MAILPIT_URL)");
   const name = unique();
-  await registerAccount(page, name);
+  await registerMember(page, name);
   const first = await latestMail(`${name}@example.org`);
 
   await signIn(page, name, "a long enough passphrase");
@@ -97,7 +87,7 @@ test("password reset by e-mail signs in with the new password and ends other ses
   test.skip(!MAILPIT, "needs Mailpit (PM_MAILPIT_URL)");
   const name = unique();
   const email = `${name}@example.org`;
-  await registerAccount(page, name, "the original passphrase");
+  await registerMember(page, name, { password: "the original passphrase" });
   await page.goto(linkIn((await latestMail(email)).text, "/verify"));
   await page.getByRole("button", { name: "Confirm and sign in" }).click();
   await expect(page.locator(".site-header")).toContainText(`Signed in as ${name}`);
@@ -328,7 +318,7 @@ test("a member e-mails another through the board; neither address is shown (#132
   const sender = await browser.newContext({ javaScriptEnabled: false, locale: "en-US" });
   const spage = await sender.newPage();
   try {
-    await registerAccount(rpage, to);
+    await registerMember(rpage, to);
     const confirmation = await latestMail(`${to}@example.org`, wait);
     await rpage.goto(linkIn(confirmation.text, "/verify"));
     await rpage.getByRole("button", { name: "Confirm and sign in" }).click();
@@ -510,7 +500,7 @@ test("a member hides their online status from others (#134)", async ({ page, bro
 test("a member downloads their data and deletes their account", async ({ page }) => {
   test.skip(!MAILPIT, "needs Mailpit (PM_MAILPIT_URL)");
   const name = unique();
-  await registerAccount(page, name);
+  await registerMember(page, name);
   await page.goto(linkIn((await latestMail(`${name}@example.org`)).text, "/verify"));
   await page.getByRole("button", { name: "Confirm and sign in" }).click();
   await expect(page.locator(".site-header")).toContainText(`Signed in as ${name}`);
@@ -569,6 +559,11 @@ test("the privacy notice is linked from every page and from registration", async
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("registering works with the plain form", async ({ page }) => {
+    // The page must carry the no-JavaScript answer to the proof of work (captcha.ts).
+    await registerMember(page, unique(), { js: false });
+  });
 
   test("signing in and out works with plain forms", async ({ page }) => {
     await signIn(page, "Łukasz Żółć", DEMO_PASSWORD);
