@@ -72,16 +72,16 @@ Postmodem's design is already written down. Before you design anything, read wha
 say about the area you're working in. Don't infer the design from the code nearby: a lot of
 the design hasn't been built yet.
 
-| Working on | Read first |
-| --- | --- |
-| Extensions, packages, themes | [DESIGN.md §6–7](docs/DESIGN.md), [PLATFORM-SERVICES.md](docs/PLATFORM-SERVICES.md) (§0 trust, §1 manifest, §9.3 CSS, §14 lifecycle), [PACKAGES.md](docs/PACKAGES.md), [EXTENSION-POINTS.md](docs/EXTENSION-POINTS.md), ADRs 0003, 0019, 0020, 0026 |
-| Files on disk, CLI, deployment | [CONTAINERS.md](docs/CONTAINERS.md) (§2.4 `/data` layout, §4 the stack, §5.4 the `ext` tooling) |
-| Anything a member sees | [DESIGN.md §8](docs/DESIGN.md) (accessibility, i18n), the demo board rules in [CONTRIBUTING](CONTRIBUTING.md#demo-board) |
-| The issue you're closing | its milestone doc in [`docs/milestones/`](docs/milestones/) and every ADR it links |
+| Working on                     | Read first                                                                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Extensions, packages, themes   | [DESIGN.md §6–7](docs/DESIGN.md), [PLATFORM-SERVICES.md](docs/PLATFORM-SERVICES.md) (§0 trust, §1 manifest, §9.3 CSS, §14 lifecycle), [PACKAGES.md](docs/PACKAGES.md), [EXTENSION-POINTS.md](docs/EXTENSION-POINTS.md), ADRs 0003, 0019, 0020, 0026 |
+| Files on disk, CLI, deployment | [CONTAINERS.md](docs/CONTAINERS.md) (§2.4 `/data` layout, §4 the stack, §5.4 the `ext` tooling)                                                                                                                                                     |
+| Anything a member sees         | [DESIGN.md §8](docs/DESIGN.md) (accessibility, i18n), the demo board rules in [CONTRIBUTING](CONTRIBUTING.md#demo-board)                                                                                                                            |
+| The issue you're closing       | its milestone doc in [`docs/milestones/`](docs/milestones/) and every ADR it links                                                                                                                                                                  |
 
 - **A format, a file name or a manifest field that a doc already defines is used as defined.**
   Don't invent a parallel one, even a "simpler first version".
-- **Departing from a doc takes an ADR, written before the code.** List *every* doc the ADR
+- **Departing from a doc takes an ADR, written before the code.** List _every_ doc the ADR
   changes, not just the ADR that prompted it, and update those docs in the same pull
   request. Open questions get the `decision` label: the maintainer decides them. An ADR
   you write stays `proposed` until then.
@@ -96,7 +96,7 @@ Bundles, uploads, imported data, cookies and form fields are untrusted.
   Searching for banned substrings doesn't count as a check.
 - Every value that ends up in CSS, HTML or a URL is validated for the context it ends up in,
   including design tokens that end up in custom properties.
-- Limit sizes *after* decoding (decompression, base64, JSON), not only from what the input
+- Limit sizes _after_ decoding (decompression, base64, JSON), not only from what the input
   says about itself.
 - Write a test for each way around the check you can think of, not just for the plain case.
 
@@ -130,7 +130,7 @@ Bundles, uploads, imported data, cookies and form fields are untrusted.
   content: feature tests go in that feature's own spec.
 - User-facing text goes into both `en` and `pl` Fluent files. Errors shown to admins are codes
   that get translated, not English strings from the server.
-- Comments say *why*, and cite the doc or ADR section they follow. Every file keeps its SPDX
+- Comments say _why_, and cite the doc or ADR section they follow. Every file keeps its SPDX
   line and its header comment.
 - Fill in the pull request template. In the description, list every place where you departed
   from a doc, and why.
