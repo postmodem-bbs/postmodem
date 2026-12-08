@@ -15,7 +15,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
   "From" and "Website" become two ready-made fields that keep every member's values. A date's
   owner chooses whether the day and the year (their age) show (#195).
 - Administrators can manage built-in packages and themes from **Admin** → **Extensions** or the
-  `postmodem ext` command. Classic stays available as the fallback (#194).
+  `postmodem ext` command. Classic stays available as the fallback. The audit log now records
+  `extension.enabled` and `extension.disabled` where it recorded `package.enabled`,
+  `package.disabled` and `packages.changed`, so filters on the old names miss newer
+  entries (#194).
 - Administrators can edit a member under **Admin** → **Members** → **Edit**: rename them
   (with registration's rules, the old name kept in the audit log), change their e-mail
   address, profile, signature, avatar, rank and preferences, switch the account off and back
