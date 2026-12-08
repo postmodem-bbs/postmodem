@@ -6,6 +6,13 @@ import { expect, type Page, test } from "@playwright/test";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+/**
+ * Fails on any WCAG 2.2 AA violation axe finds. In Firefox, axe and a lookup by an accessible
+ * name that comes from `aria-labelledby` (say `getByRole("region", { name })` on a
+ * `<section aria-labelledby>`) must not both run on one document, in either order: Firefox's
+ * content process crashes ("Page crashed", Playwright 1.65). Reload the page between them.
+ * 03ee522 worked around the same crash on /register by changing the markup.
+ */
 export async function expectNoAxeViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
@@ -23,6 +30,40 @@ export async function open(page: Page, url: string) {
   await page.goto(url);
   await page.waitForFunction(() => history.state?.["sveltekit:metadata"] !== undefined);
 }
+
+/**
+ * Registers `name` (e-mail `<name>@example.org`) through /register, opening it unless the page
+ * is already there, and returns once the board has answered. With JavaScript the browser first
+ * solves the proof of work (lib/server/captcha.ts, up to POW_MAX hashes). Firefox and WebKit on
+ * a busy CI runner can take well over the default 5 s for it, and a caller that moves on before
+ * the answer looks for an account that doesn't exist yet. Without JavaScript the form must wait
+ * NO_JS_WAIT_MS after the page was issued, so this waits that long before sending.
+ */
+export async function registerMember(
+  page: Page,
+  name: string,
+  { password = "a long enough passphrase", js = true }: { password?: string; js?: boolean } = {},
+) {
+  if (new URL(page.url()).pathname !== "/register") {
+    if (js) await open(page, "/register");
+    else await page.goto("/register");
+  } else if (js) {
+    await page.waitForFunction(() => history.state?.["sveltekit:metadata"] !== undefined);
+  }
+  const issued = Date.now();
+  await page.getByLabel("Username").fill(name);
+  await page.getByLabel("E-mail address").fill(`${name}@example.org`);
+  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("I have read and accept the board rules").check();
+  if (!js) await page.waitForTimeout(Math.max(0, NO_JS_WAIT_MS + 500 - (Date.now() - issued)));
+  await page.getByRole("button", { name: "Create account" }).click();
+  // With e-mail confirmation on (CI's Mailpit) the board sends a link; without it, it signs in.
+  const answered = /We’ve sent a link to your e-mail address|Welcome aboard/;
+  await expect(page.getByRole("status").filter({ hasText: answered })).toBeVisible({ timeout: 30_000 });
+}
+
+/** How long a form sent without JavaScript must wait (NO_JS_WAIT_MS, lib/server/captcha.ts). */
+const NO_JS_WAIT_MS = 5_000;
 
 export function guardCsp() {
   test.beforeEach(async ({ page }) => {

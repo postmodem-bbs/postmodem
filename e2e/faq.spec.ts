@@ -22,6 +22,8 @@ test("the FAQ lists its questions, each linking to its answer", async ({ page })
   await expect(page.getByRole("region", { name: "I can't sign in. What now?" }).locator("em")).toHaveText(
     "Forgot your password?",
   );
+  // A fresh load for axe after lookups by name: see expectNoAxeViolations.
+  await page.reload();
   await expectNoAxeViolations(page);
 });
 
@@ -46,6 +48,8 @@ test("the BBCode guide shows every tag rendered by the board", async ({ page }) 
   await expect(page.getByRole("region", { name: "[quote]" }).locator(".post-body blockquote")).toBeVisible();
   // [you] is the reader: a guest here.
   await expect(page.getByRole("region", { name: "[you]" }).locator(".post-body")).toHaveText("Hello, guest!");
+  // A fresh load for axe after lookups by name: see expectNoAxeViolations.
+  await page.reload();
   await expectNoAxeViolations(page);
 });
 

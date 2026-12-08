@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, type Page, test } from "@playwright/test";
-import { guardCsp, latestMail, linkIn, MAILPIT, open, signIn } from "./helpers.ts";
+import { guardCsp, latestMail, linkIn, MAILPIT, open, registerMember, signIn } from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
@@ -58,12 +58,7 @@ test("a member's theme follows their account and can reset to the board default"
   const username = `theme${crypto.randomUUID().slice(0, 8)}`;
   const email = `${username}@example.org`;
   const password = "a long enough passphrase";
-  await open(page, "/register");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("E-mail address").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByLabel("I have read and accept the board rules").check();
-  await page.getByRole("button", { name: "Create account" }).click();
+  await registerMember(page, username, { password });
   await open(page, linkIn((await latestMail(email)).text, "/verify"));
   await page.getByRole("button", { name: "Confirm and sign in" }).click();
   await expect(page.locator(".site-header")).toContainText(`Signed in as ${username}`);

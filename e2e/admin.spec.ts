@@ -10,6 +10,7 @@ import {
   enablePackage,
   expectNoAxeViolations,
   guardCsp,
+  registerMember,
   signIn,
   waitForRefresh,
 } from "./helpers.ts";
@@ -366,12 +367,8 @@ test.describe("as the administrator", () => {
     const password = "a long enough passphrase";
     const member = await browser.newPage({ baseURL, ignoreHTTPSErrors });
     try {
-      await member.goto("/register");
-      await member.getByLabel("Username").fill(name);
-      await member.getByLabel("E-mail address").fill(`${name}@example.org`);
-      await member.getByLabel("Password").fill(password);
-      await member.getByLabel("I have read and accept the board rules").check();
-      await member.getByRole("button", { name: "Create account" }).click();
+      // Waits for the account to exist before the admin looks for it.
+      await registerMember(member, name, { password });
 
       await asAdmin(page, `/admin/users?q=${name}`);
       const row = page.getByRole("region", { name });
@@ -478,12 +475,8 @@ test.describe("as the administrator", () => {
     const context = await browser.newContext({ baseURL, ignoreHTTPSErrors, locale: "en-US" });
     const member = await context.newPage();
     try {
-      await member.goto("/register");
-      await member.getByLabel("Username").fill(name);
-      await member.getByLabel("E-mail address").fill(`${name}@example.org`);
-      await member.getByLabel("Password").fill(password);
-      await member.getByLabel("I have read and accept the board rules").check();
-      await member.getByRole("button", { name: "Create account" }).click();
+      // Waits for the account to exist before the admin looks for it.
+      await registerMember(member, name, { password });
       await page.goto(`/admin/users?q=${name}`);
       const row = page.getByRole("region", { name });
       if (await row.getByRole("button", { name: "Activate" }).count())
