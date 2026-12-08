@@ -20,6 +20,8 @@ import {
   demoBoard,
   describeConfig,
   emailProblem,
+  enabledExtensionsSetting,
+  enabledPackagesSetting,
   hashPassword,
   installCorePermissions,
   PASSWORD_MIN,
@@ -46,6 +48,7 @@ import {
   banCommand,
   EXT_HELP,
   expireLegacyPasswords,
+  extCommand,
   FORUM_HELP,
   forumCommand,
   GROUP_HELP,
@@ -96,8 +99,8 @@ ${GROUP_HELP}
 ${FORUM_HELP}
 ${BAN_HELP}
 ${INVITE_HELP}
-${PACKAGES_HELP}
 ${EXT_HELP}
+${PACKAGES_HELP}
   settings list | get <key> | set <key> <value>
                 show or change board settings (values are JSON, or plain text for
                 strings), e.g. settings set core.urls.style numbered; running servers
@@ -156,6 +159,11 @@ async function settingsCommand(sub: "list" | "get" | "set", args: string[]): Pro
     try {
       if (key === "core.board.defaultTheme" && !availableThemes(ctx).some((id) => id === value))
         throw new Error("choose an enabled theme");
+      // Read only until the first switch moves it into core.extensions.enabled (#186).
+      if (def.key === enabledPackagesSetting.key && settings.get(enabledExtensionsSetting) !== null)
+        throw new Error(
+          "core.packages.enabled is no longer read; switch packages with: postmodem ext enable|disable <key>",
+        );
       const saved = await settings.set(def, value);
       console.log(`${key} = ${JSON.stringify(saved)}`);
       return 0;
@@ -798,7 +806,7 @@ async function main(argv: string[]): Promise<number> {
     case "invite":
       return inviteCommand(sub, argv.slice(2));
     case "ext":
-      return packagesCommand(sub, argv.slice(2), true);
+      return extCommand(sub, argv.slice(2));
     case "packages":
       return packagesCommand(sub, argv.slice(2));
     case "backup": {
