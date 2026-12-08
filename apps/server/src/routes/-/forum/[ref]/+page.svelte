@@ -3,6 +3,7 @@
   import { translator } from "@postmodem/i18n";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
   import ForumTable from "#lib/components/ForumTable.svelte";
+  import Jumpbox from "#lib/components/Jumpbox.svelte";
   import Pagination from "#lib/components/Pagination.svelte";
   import Slot from "#lib/components/Slot.svelte";
   import { formatDateTime, isoDate } from "#lib/format.ts";
@@ -83,4 +84,5 @@
   {/if}
 
   <Pagination total={data.total} perPage={data.perPage} start={data.start} href={(s) => urls.forum(data.forum, s)} {t} />
+  <Jumpbox groups={data.jumpbox} current={data.forum.id} jump={urls.jump} {t} />
 {/if}

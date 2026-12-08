@@ -744,6 +744,18 @@ ul.avatar-gallery {
   gap: var(--pm-space-2);
   margin-block: var(--pm-space-3);
 }
+/* The jump-to-forum box (#147): at the end of forum and topic pages, on one line where it fits. */
+.jumpbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pm-space-2);
+  margin-block: var(--pm-space-3);
+}
+.jumpbox select {
+  max-inline-size: 100%;
+}
 .button-link {
   display: inline-block;
   padding: var(--pm-space-1) var(--pm-space-3);

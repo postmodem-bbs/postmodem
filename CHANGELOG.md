@@ -9,6 +9,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Forum and topic pages end with phpBB2's "Jump to" box: every forum you can see, grouped
+  by category, and a **Go** button that works without JavaScript (#147).
 - A profile field can be required: registration asks for it, and members who haven't filled
   it in are reminded on every page until they do (#197).
 - Profile fields are the board's own: under **Admin** → **Profile fields**, administrators

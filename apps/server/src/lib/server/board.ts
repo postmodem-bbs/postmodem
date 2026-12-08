@@ -96,7 +96,7 @@ export function access(perms: Permissions, node: Node): Access {
 }
 
 /** Nodes the viewer can see, with every ancestor also visible (a tree, not scattered nodes). */
-function visibleTree(perms: Permissions, all: Node[]): Node[] {
+export function visibleTree(perms: Permissions, all: Node[]): Node[] {
   const byId = new Map(all.map((n) => [n.id, n]));
   const ok = (n: Node): boolean =>
     perms.can("node.view", n) && (n.parentId === null || (byId.has(n.parentId) && ok(byId.get(n.parentId)!)));

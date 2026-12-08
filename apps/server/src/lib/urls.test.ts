@@ -84,3 +84,14 @@ describe("urls service (ADR 0012)", () => {
     expect(requestedStart(q(""), 15)).toBe(0);
   });
 });
+
+describe("the jump-to-forum form (#147)", () => {
+  it("sends its choice to an address every style routes to the forum", () => {
+    for (const style of URL_STYLES) {
+      const { jump } = makeUrls(style);
+      const url = new URL(`http://board.test${jump.action}`);
+      url.searchParams.set(jump.param, "5");
+      expect(internalPath(url), style).toBe("/-/forum/5");
+    }
+  });
+});

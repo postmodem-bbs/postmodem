@@ -980,3 +980,7 @@ admin-extension-off = Wyłączone
 admin-extension-enable = Włącz
 admin-extension-disable = Wyłącz
 admin-extension-switch-error = Nie udało się zmienić stanu rozszerzenia.
+
+## Skocz do działu (#147)
+jumpbox-label = Skocz do
+jumpbox-go = Idź

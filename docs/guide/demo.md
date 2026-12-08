@@ -134,6 +134,9 @@ Use a normal window and a private window to be two people at once.
     text, a link, a number, a choice from a list or a date), choose who sees it and where it
     shows, and it is on every member's form under **Your account** at once. Tick **Required**
     and registration asks for it, and members who haven't filled it in are asked on every page.
+13. **Jump to a forum.** At the bottom of every forum and topic page, **Jump to** lists the
+    forums you can see, grouped by category, with the current one chosen: pick another and
+    press **Go**. Signed in as `Ola`, it also offers "Moderatornia".
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

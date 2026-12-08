@@ -959,3 +959,7 @@ admin-extension-off = Disabled
 admin-extension-enable = Enable
 admin-extension-disable = Disable
 admin-extension-switch-error = This extension could not be changed.
+
+## Jump to forum (#147)
+jumpbox-label = Jump to
+jumpbox-go = Go

@@ -68,6 +68,11 @@ export interface Urls {
   };
   /** phpBB2's modcp.php for one topic. */
   modcp(topicId: Id): string;
+  /**
+   * Where the jump-to-forum form goes (#147): a GET form can't build a slug or numbered path,
+   * so it sends `f=<id>` to the classic address, which every style accepts and redirects.
+   */
+  jump: { action: string; param: string };
 }
 
 const POSTING = {
@@ -116,6 +121,7 @@ export function makeUrls(style: UrlStyle): Urls {
     postOnPage: (t, start, id) => `${topic(t, start)}#p${id}`,
     posting: POSTING,
     modcp: (t) => `/modcp.php?t=${t}`,
+    jump: { action: "/viewforum.php", param: "f" },
     user: (u) =>
       classic
         ? `/profile.php?mode=viewprofile&u=${u.id}`
