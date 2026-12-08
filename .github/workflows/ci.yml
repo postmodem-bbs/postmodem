@@ -434,8 +434,8 @@ jobs:
         run: |
           pm() { docker compose -f compose.solo.yaml -f ci/mailpit.yaml exec -T postmodem /nodejs/bin/node /app/postmodem.js "$@"; }
           PM_ADMIN_PASSWORD=postmodem-demo PM_TEST_THEME_SWITCH=1 pnpm --dir .. exec playwright test e2e/themes.spec.ts -g 'without JavaScript'
-          ids=$(node --input-type=module -e 'import { bundledThemes } from "../apps/server/src/lib/server/bundled-themes/index.ts"; for (const { manifest } of bundledThemes) console.log(manifest.id)')
-          for id in $ids; do pm ext enable "$id"; done
+          # The shipped bundles: one JSON file per theme, named for its ID.
+          for file in ../apps/server/src/lib/server/bundled-themes/*.json; do pm ext enable "$(basename "$file" .json)"; done
           for attempt in $(seq 1 30); do
             if curl -fs "$PM_BASE_URL/theme/signal-stack.css" >/dev/null; then break; fi
             if [ "$attempt" = 30 ]; then exit 1; fi
