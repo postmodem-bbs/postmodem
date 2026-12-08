@@ -6,8 +6,7 @@
     "tier": 1,
     "name": "Signal Stack",
     "version": "1.0.0",
-    "engine": "*",
-    "styles": ["compact-header"]
+    "engine": "*"
   },
   "tokens": {
     "light": {
@@ -83,5 +82,6 @@
     "baseSize": 15,
     "radius": "0",
     "density": "compact"
-  }
+  },
+  "css": ".site-header { padding-block: var(--pm-space-2); }\n"
 }

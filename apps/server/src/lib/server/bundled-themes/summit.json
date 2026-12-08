@@ -6,8 +6,7 @@
     "tier": 1,
     "name": "Summit",
     "version": "1.0.0",
-    "engine": "*",
-    "styles": ["unread-accent"]
+    "engine": "*"
   },
   "tokens": {
     "light": {
@@ -83,5 +82,6 @@
     "baseSize": 16,
     "radius": "8px",
     "density": "comfortable"
-  }
+  },
+  "css": "tr.pm-unread :is(a.topic-title, a.forum-title) { color: var(--pm-color-accent); }\n"
 }

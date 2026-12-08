@@ -30,7 +30,7 @@
           <td>{t(`admin-extension-${p.source}`)}</td>
           <td>
             {t(p.missing ? "admin-extension-missing" : p.on ? "admin-extension-on" : "admin-extension-off")}
-            {#if p.problem}<br />{t("admin-extension-invalid", { reason: p.problem })}{/if}
+            {#if p.problem}<br />{t("admin-extension-invalid", { reason: t(`admin-extension-problem-${p.problem.code}`, { detail: p.problem.detail }) })}{/if}
             {#if !p.locked && !p.problem && !p.missing}
               <form method="POST">
                 <input type="hidden" name="id" value={p.key} />
