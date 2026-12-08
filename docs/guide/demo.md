@@ -134,6 +134,11 @@ Use a normal window and a private window to be two people at once.
     text, a link, a number, a choice from a list or a date), choose who sees it and where it
     shows, and it is on every member's form under **Your account** at once. Tick **Required**
     and registration asks for it, and members who haven't filled it in are asked on every page.
+13. **FAQ and BBCode guide.** **FAQ** in the header answers the common questions, in your
+    language; "English corner" → "Where do I find the FAQ?" points to both. The **BBCode guide**,
+    linked from the FAQ and under the editor, shows every tag with its result. As `Admin`,
+    **Admin** → **FAQ**: add a question, move it up, edit a built-in one (from then on it reads
+    the same in every language), or restore the built-in list.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

@@ -49,6 +49,7 @@ or a 2026 baseline that every peer product has:
 | Roles & scoped grants | `jr_admin_users`, `users.disallow_forums`, `user_jr` | Absorbed: these become role assignments, so no package is needed |
 | Typed settings | ~290 config keys | Packages declare their own; the flat config table disappears |
 | Profile fields defined by the board's admins | `custom_fields`, `require_*`, the `c*` field switches, `user_gender` | Replaces vanilla's fixed fields too: registration asks only for what an account needs, and every other field is the board's choice ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)). The importer turns the old fields into such fields |
+| FAQ editor | Admin FAQ Editor | phpBB2's FAQ said nothing about the board it was on; its admins edit the questions and answers, and the built-in ones follow each reader's language until changed ([ADR 0029](adr/0029-faq-editor-in-core.md)) |
 | Global announcement *type slot* | `auth_globalannounce` | Only the extension point "register a topic type" is core; the type itself is a module (§2.2) |
 
 Everything else follows the rule, including things one might expect in core.
@@ -205,7 +206,7 @@ Not a Przemo feature; listed here because it shapes the core and the stack.
 |---|---|---|---|---|
 | `theme-manager` | T2 | xs_mod (install/import/export/clone, `xs_*`) | **B** (theme bundles) | theme registry; ACP. No in-browser code editing, no FTP |
 | `announcements` | T1 | `board_msg*` | collection | slots |
-| `pages` | T1 | FAQ editor | collection (Markdown) | routes for add-on pages |
+| `pages` | T1 | — (the FAQ editor is core, [ADR 0029](adr/0029-faq-editor-in-core.md)) | collection (Markdown) | routes for add-on pages |
 | `nav-links` | T1 | own links in menu | collection | nav slot |
 | `seo` | T1 | `meta_keywords`, `meta_description` | settings | head slot |
 | `debug-footer` | T1 | `generate_time*` | none | Server-Timing data |

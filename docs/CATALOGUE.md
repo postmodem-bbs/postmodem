@@ -22,7 +22,7 @@ bundled with the image, and listed on the marketplace too. The exceptions are th
   project imports from, so a later Przemo version or a separate download must have added them.
 - **Dropped:** left out, for the reason given (PARITY.md, PACKAGES.md §2.10).
 
-Counts: Built 30 · Core 21 · Planned 69 · New 18 · Dropped 14 · 152 add-ons.
+Counts: Built 30 · Core 22 · Planned 68 · New 18 · Dropped 14 · 152 add-ons.
 
 The tables below are grouped by status, with *Dropped* last. The **#** column keeps the
 add-on's position on Przemo's list.
@@ -52,13 +52,12 @@ Not in PACKAGES.md yet: each needs a tier and a priority ([#179](https://github.
 | 133 | Strong Modified ezPortal | `portal` | Not in our source |
 | 135 | Take part in discussion | `listing-options` | Marks topics you've posted in |
 
-### Planned (69)
+### Planned (68)
 
 A package already in PACKAGES.md, not built yet.
 
 | # | Add-on (as Przemo lists it) | Postmodem | Note |
 |---|---|---|---|
-| 3 | Admin FAQ Editor | `pages` | FAQ as a Markdown page |
 | 6 | Admin Voting | `polls-plus` | Who voted, for admins |
 | 8 | Admin Private Messages Viewer | `reports` | Reported messages only, by staff with the review capability (owner, 2026-12-01) |
 | 9 | Advanced Banned User Management | `bans-plus` |  |
@@ -128,13 +127,14 @@ A package already in PACKAGES.md, not built yet.
 | 151 | Warnings | `warnings` |  |
 | 152 | Who Viewed Topic | `topic-viewers` | Names only, off by default; listed by role default, each member can override; ignores hide both ways (owner, 2026-12-01) |
 
-### Core (21)
+### Core (22)
 
 Vanilla phpBB2 or a §0.2 exception, planned in core.
 
 | # | Add-on (as Przemo lists it) | Postmodem | Note |
 |---|---|---|---|
 | 2 | Admin Account Actions | core admin: members | Activate, deactivate, delete; `/admin/users` |
+| 3 | Admin FAQ Editor | core FAQ | #148, [ADR 0029](adr/0029-faq-editor-in-core.md) |
 | 4 | Admin Manage and Permissions Link in Viewprofile | core admin | Admin links on the profile page |
 | 29 | Custom Profile Field | core profile fields | #150, [ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md) |
 | 33 | Dates For Humans | core date formatting | "Today" and "yesterday"; profiles already use them |

@@ -145,7 +145,7 @@ and everything above Core must be switchable off, as in Przemo.
 | Prune inactive users, delete users, prune a user's posts | Module `moderation` | With dry-run previews |
 | Post count resync, forum stats resync | Infra / CLI | `postmodem repair` jobs, also runnable from the ACP |
 | Search index rebuild | Module `search` | Background job with progress |
-| FAQ editor | Add-on `pages` | General static pages (FAQ, rules, privacy) with Markdown |
+| FAQ editor | Core | Questions and answers the admins edit; the built-in ones follow the reader's language ([ADR 0029](adr/0029-faq-editor-in-core.md)). Other static pages: add-on `pages` |
 | Staff page (+ which forums) | Add-on `staff` | |
 | Statistics page (15 stat modules) | Core data + Add-on `stats` widgets | |
 | Admin notifications via GG (new reply / all messages) | Module `notifications` | Admin notifiers: email, web push, Matrix, Discord/Slack webhook |

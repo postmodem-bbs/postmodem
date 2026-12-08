@@ -38,6 +38,7 @@ export const ADMIN_SECTIONS: { path: string; label: string; capability?: AdminCa
   { path: "/admin", label: "admin-overview" },
   { path: "/admin/settings", label: "admin-settings", capability: "admin.config" },
   { path: "/admin/forums", label: "admin-forums", capability: "admin.forums" },
+  { path: "/admin/faq", label: "admin-faq", capability: "admin.config" },
   { path: "/admin/groups", label: "admin-groups", capability: "admin.users" },
   { path: "/admin/ranks", label: "admin-ranks", capability: "admin.users" },
   { path: "/admin/fields", label: "admin-fields", capability: "admin.users" },
