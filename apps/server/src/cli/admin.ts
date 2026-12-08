@@ -347,11 +347,15 @@ export async function packagesCommand(sub: string | undefined, args: string[], a
     }
     const key = args[0];
     if ((sub === "enable" || sub === "disable") && key) {
-      if (
-        !entries.some((entry) => entry.key === key) ||
-        (await switchExtension(ctx, key, sub === "enable", null)) !== "ok"
-      ) {
-        console.error(`cannot ${sub} '${key}'`);
+      const result = entries.some((entry) => entry.key === key)
+        ? await switchExtension(ctx, key, sub === "enable", null)
+        : "unknown";
+      if (result !== "ok") {
+        console.error(
+          result === "locked"
+            ? `'${key}' is locked and stays on (see: postmodem ext list)`
+            : `no ${all ? "extension" : "package"} '${key}' (see: postmodem ext list)`,
+        );
         return 2;
       }
       console.log(`${key} ${sub}d`);
