@@ -84,25 +84,25 @@ Values are JSON, or plain text for strings. The ones people change most:
 ## Theme bundles
 
 Classic, Modern and Terminal ship enabled by default. Classic is always available as
-the fallback. Additional shipped themes and themes found under `<dataDir>/extensions`
-appear under **Admin** → **Extensions**. Use **Enable** or
-`postmodem ext enable <id>` to make a theme available to the board and its readers.
-Once Postmodem detects an enabled theme's removal, it requires explicit enablement
-when the theme returns.
+the fallback. The 16 themes that ship with the image and the bundles found in
+`<dataDir>/extensions` appear under **Admin** → **Extensions**, off until you enable them
+there or with `postmodem ext enable <id>`. Postmodem looks at the folder when it starts and
+again every few seconds. Replacing a bundle's files keeps it enabled. If an enabled bundle
+disappears, it is listed as missing and readers fall back to Classic; when it comes back, it
+stays off until you enable it again.
 
-Version 1 bundles are a directory named for the theme ID or a ZIP named
-`<id>.pmext`, with three files at its root:
+A bundle is a directory named for the theme's ID, or a ZIP named `<id>.pmext`, with these
+files at its root ([ADR 0028](../adr/0028-theme-bundles-unsigned-with-css.md)):
 
-- `postmodem.extension.json` contains `format: 1`, `kind: "theme"`, `tier: 1`,
-  `id`, `name`, a semantic `version`, and an `engine` semver range. Optional
-  `styles` selects stylesheet rules from `category-border`, `quote-border`,
-  `underlined-links`, `compact-header`, and `unread-accent`.
-- `tokens.json` contains both palettes and the other theme tokens. Postmodem
-  validates their contrast in both modes and generates the stylesheet. The shipped
-  [Library bundle](../../apps/server/src/lib/server/bundled-themes/library.json)
-  shows the manifest and token structures.
-- `signature.json` contains the key ID in `key` and a base64 Ed25519
-  `signature`. The signed bytes are `postmodem-theme-v1` followed by a NUL
-  byte and the two binary SHA-256 digests of the manifest and tokens files,
-  in that order. Place the trusted public key in
-  `<dataDir>/theme-keys/<key>.pem`. Review the key's provenance before trusting it.
+- `postmodem.extension.json`: `format: 1`, `kind: "theme"`, `tier: 1`, `id`, `name`, a
+  semantic `version` and an `engine` semver range the board's version must satisfy.
+- `tokens.json`: both colour palettes and the other theme tokens. Postmodem checks their
+  contrast in light and dark mode and generates the stylesheet from them.
+- `theme.css` (optional): rules appended to that stylesheet, at most 64 KiB. It may not use
+  `@import`, `url(`, `image-set(`, `expression(` or backslash escapes, so a theme can't load
+  anything from another site.
+
+The shipped [Summit theme](../../apps/server/src/lib/server/bundled-themes/summit.json) holds
+the same three parts in one file. A bundle that fails a check is listed with the reason and
+can't be enabled. Bundles aren't signed: anyone who can write to the data folder can add one,
+so look at a bundle before you enable it.
