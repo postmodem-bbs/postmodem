@@ -251,3 +251,26 @@ test("the footer links to the release notes, and the demo board has a thread per
   await expect(post).toContainText("Postmodem");
   await expect(post).toContainText("Added");
 });
+
+test("the FAQ and the BBCode guide are linked from the header, a topic and the editor", async ({ page }) => {
+  await openTopic(page, "English corner", "Where do I find the FAQ?");
+  await expect(page.locator("article.post").nth(1).locator("li")).toHaveCount(2);
+
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "FAQ" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Frequently asked questions");
+  await expect(page.getByRole("heading", { level: 2, name: "Do I need an account?" })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await page.getByRole("link", { name: "BBCode guide" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("BBCode guide");
+  await expect(page.locator("#tag-list li")).toHaveCount(3);
+  await expectNoAxeViolations(page);
+
+  await signInAs(page, "Kasia");
+  await openTopic(page, "English corner", "Where do I find the FAQ?");
+  await page.getByRole("link", { name: "Reply", exact: true }).first().click();
+  await expect(page.getByRole("link", { name: "BBCode guide (opens in a new tab)" })).toHaveAttribute(
+    "href",
+    "/faq/bbcode",
+  );
+});

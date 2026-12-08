@@ -9,6 +9,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- A FAQ and a BBCode guide, linked from the header and from the editor; phpBB2's `faq.php`
+  links lead to them. Administrators edit the FAQ under **Admin** → **FAQ**: add, change,
+  reorder and delete questions, or restore the built-in ones, which show in each reader's
+  language until changed. The guide lists every tag the board accepts with a rendered
+  example (#148).
 - A profile field can be required: registration asks for it, and members who haven't filled
   it in are reminded on every page until they do (#197).
 - Profile fields are the board's own: under **Admin** → **Profile fields**, administrators

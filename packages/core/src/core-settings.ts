@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings owned by the core itself.
 import { z } from "zod";
+import { faqEntries } from "./faq.ts";
 import { defineSetting, SettingsRegistry } from "./settings.ts";
 
 export const LOCALES = ["en", "pl"] as const;
@@ -334,5 +335,6 @@ export function coreSettings(): SettingsRegistry {
     deletedMemberPosts,
     privacyNotice,
     demoBoard,
+    faqEntries,
   );
 }
