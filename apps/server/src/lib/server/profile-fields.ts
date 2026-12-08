@@ -221,21 +221,94 @@ export interface ReadFields {
   typed: TypedFields;
 }
 
-/** Reads the profile form's fields that this viewer may change. Saves nothing. */
+/**
+ * The fields the board asks every member for (#150): required, and ones the member fills in.
+ * A required field only admins change can't be asked of the member, so it isn't one.
+ */
+export function requiredFields(ctx: Pick<App.Locals["ctx"], "profileFields">): ProfileField[] {
+  return ctx.profileFields.list.filter((f) => f.required && f.editable === "member");
+}
+
+/** Reads one field, and a required one left empty is a problem. */
+function readOne(f: ProfileField, form: FormData, out: ReadFields, required: boolean) {
+  const read = readFieldInput(f, form);
+  if ("problem" in read) out.problems[f.key] = read.problem;
+  else if (read.value === null && required && f.required && f.editable === "member")
+    out.problems[f.key] = "required";
+  else out.changes.push([f.key, read.value]);
+}
+
+function typedOf(form: FormData): TypedFields {
+  const typed: TypedFields = {};
+  for (const [name, value] of form)
+    if (name.startsWith("custom.") && typeof value === "string") typed[name] = value;
+  return typed;
+}
+
+/**
+ * Reads the profile form's fields that this viewer may change. Saves nothing. The member's own
+ * form can't leave a required field empty; an admin editing someone else's can.
+ */
 export function readFieldInputs(reader: Reader, userId: Id, form: FormData): ReadFields {
   const { fields } = reader.ctx.platform;
   const access = accessFor(reader.perms, userId);
-  const out: ReadFields = { changes: [], problems: {}, typed: {} };
+  const self = reader.perms.viewer.userId === userId;
+  const out: ReadFields = { changes: [], problems: {}, typed: typedOf(form) };
   for (const f of reader.ctx.profileFields.list) {
     const def = fields.definition(f.key);
     if (!def || typeof def.write !== "function" || !def.write(access)) continue;
-    const read = readFieldInput(f, form);
-    if ("problem" in read) out.problems[f.key] = read.problem;
-    else out.changes.push([f.key, read.value]);
+    readOne(f, form, out, self);
   }
-  for (const [name, value] of form)
-    if (name.startsWith("custom.") && typeof value === "string") out.typed[name] = value;
   return out;
+}
+
+/** Registration's inputs: the required fields, empty. */
+export function registrationInputs(ctx: App.Locals["ctx"], locale: SupportedLocale): FieldInput[] {
+  return requiredFields(ctx).map((f) => ({
+    key: f.key,
+    title: fieldTitle(f, locale),
+    help: f.help,
+    type: f.type,
+    options: f.options,
+    min: f.min,
+    max: f.max,
+    required: true,
+    editable: true,
+    value: null,
+    shown: null,
+  }));
+}
+
+/** Reads registration's required fields. Saves nothing: the account doesn't exist yet. */
+export function readRegistrationFields(ctx: App.Locals["ctx"], form: FormData): ReadFields {
+  const out: ReadFields = { changes: [], problems: {}, typed: typedOf(form) };
+  for (const f of requiredFields(ctx)) readOne(f, form, out, true);
+  return out;
+}
+
+/** Stores registration's fields on the new account; readRegistrationFields checked them. */
+export async function writeRegistrationFields(
+  ctx: App.Locals["ctx"],
+  userId: Id,
+  changes: ReadFields["changes"],
+) {
+  for (const [key, value] of changes)
+    if (value !== null) await ctx.db.repos.fields.save("user", userId, key, value);
+}
+
+/** The names of the required fields this member hasn't filled in, for the reminder on every page. */
+export async function missingRequired(ctx: App.Locals["ctx"], userId: Id, locale: SupportedLocale) {
+  const required = requiredFields(ctx);
+  if (!required.length) return [];
+  const stored =
+    (
+      await ctx.db.repos.fields.load(
+        "user",
+        [userId],
+        required.map((f) => f.key),
+      )
+    ).get(userId) ?? {};
+  return required.filter((f) => !(f.key in stored)).map((f) => fieldTitle(f, locale));
 }
 
 /** Stores what readFieldInputs read. */

@@ -936,6 +936,16 @@ admin-field-error-limits = Check the limits: whole numbers, the minimum no large
 admin-field-error-invalid = Check the form.
 admin-field-error-missing = That field no longer exists.
 admin-field-error-confirm = Tick the box to confirm.
+field-required = (required)
+fields-reminder = { $count ->
+    [one] The board asks every member for this: { $fields }.
+   *[other] The board asks every member for these: { $fields }.
+}
+fields-reminder-link = Fill in your profile
+admin-field-required = Required
+admin-field-required-hint = Asked for at registration, and of members who haven't filled it in, on every page until they do. Only for a field members change.
+admin-field-required-short = required
+admin-field-error-required = A required field must be one members change themselves.
 
 ## Extensions (#186)
 admin-extension-kind = Kind

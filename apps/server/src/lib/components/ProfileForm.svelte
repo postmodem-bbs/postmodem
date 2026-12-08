@@ -18,7 +18,7 @@
   const typed = $derived(form?.section === "profile" ? (form.values?.fields ?? null) : null);
 </script>
 
-<form method="POST" action="?/profile" class="panel form" novalidate>
+<form method="POST" action="?/profile" class="panel form" id="profile" novalidate>
   <h2>{t("account-profile")}</h2>
   {#if form?.section === "profile" && form.saved}<p class="notice" role="status">{t("account-saved")}</p>{/if}
   <FieldInputs fields={profile.fields} months={profile.months} {errors} {typed} {t} />

@@ -132,7 +132,8 @@ Use a normal window and a private window to be two people at once.
     her posts; Tom shows only the day and month of his. As `Admin`, **Admin** →
     **Profile fields** lists "From", "Website", "Urodziny" and "Pierwszy komputer": add one (a
     text, a link, a number, a choice from a list or a date), choose who sees it and where it
-    shows, and it is on every member's form under **Your account** at once.
+    shows, and it is on every member's form under **Your account** at once. Tick **Required**
+    and registration asks for it, and members who haven't filled it in are asked on every page.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

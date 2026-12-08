@@ -3,6 +3,7 @@ import { boardName, registrationOpen, urlStyle } from "@postmodem/core";
 import { availableThemes } from "#lib/server/extensions.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import { readerTheme } from "#lib/server/platform.ts";
+import { missingRequired } from "#lib/server/profile-fields.ts";
 import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
@@ -29,5 +30,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
     headerBadges: locals.user ? await forRequest(locals).slot("header.badges") : [],
     isAdmin: !!locals.user && locals.perms.can("admin.access", null),
     unreadMessages: locals.user ? await locals.ctx.db.repos.messages.unreadCount(locals.user.id) : 0,
+    // Required profile fields the member hasn't filled in (#150): asked on every page until they do.
+    missingFields: locals.user ? await missingRequired(locals.ctx, locals.user.id, locals.locale) : [],
   };
 };

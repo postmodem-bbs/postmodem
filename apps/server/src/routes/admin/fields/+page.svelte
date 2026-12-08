@@ -61,6 +61,8 @@
       <label class="check"><input type="radio" name="editable" value={e} checked={(f?.editable ?? "member") === e} /> {t(`admin-field-editable-${e}`)}</label>
     {/each}
   </fieldset>
+  <label class="check"><input type="checkbox" name="required" checked={f?.required ?? false} aria-describedby={`${prefix}-required-hint`} /> {t("admin-field-required")}</label>
+  <p class="muted" id={`${prefix}-required-hint`}>{t("admin-field-required-hint")}</p>
   <fieldset class="choices">
     <legend>{t("admin-field-placements")}</legend>
     {#each data.placements as p (p)}
@@ -73,7 +75,7 @@
   {@const error = errorFor("update", f.id)}
   {@const deleteError = errorFor("delete", f.id)}
   <section class="panel" aria-label={f.title}>
-    <h2>{f.title} <span class="muted">· {t(`admin-field-type-${f.type}`)}</span></h2>
+    <h2>{f.title} <span class="muted">· {t(`admin-field-type-${f.type}`)}{#if f.required} · {t("admin-field-required-short")}{/if}</span></h2>
     {#if error}<p class="form-error" role="alert">{t(`admin-field-error-${error}`)}</p>{/if}
     <details open={error ? true : undefined}>
       <summary>{t("admin-field-edit")}</summary>

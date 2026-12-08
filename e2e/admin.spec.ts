@@ -5,7 +5,14 @@
 import { isIP } from "node:net";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { ESSENTIALS, enablePackage, expectNoAxeViolations, guardCsp, signIn } from "./helpers.ts";
+import {
+  ESSENTIALS,
+  enablePackage,
+  expectNoAxeViolations,
+  guardCsp,
+  signIn,
+  waitForRefresh,
+} from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
@@ -462,6 +469,8 @@ test.describe("as the administrator", () => {
       await create.getByLabel("Moderators and admins").check();
       await create.getByLabel("Admins only").check();
     });
+    // The stack board's other web process learns of new fields with its next refresh.
+    await waitForRefresh(page);
 
     const name = `fields${unique()}`;
     const password = "a long enough passphrase";

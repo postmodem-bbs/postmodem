@@ -3,7 +3,14 @@
 // board set up with `postmodem demo` (PM_DEMO=1). When a feature lands with new demo content,
 // a check for it goes here (CONTRIBUTING.md, "Demo board").
 import { expect, type Page, test } from "@playwright/test";
-import { ESSENTIALS, expectNoAxeViolations, guardCsp, openDemoSignIn, signIn } from "./helpers.ts";
+import {
+  ESSENTIALS,
+  expectNoAxeViolations,
+  guardCsp,
+  openDemoSignIn,
+  signIn,
+  waitForRefresh,
+} from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
@@ -181,6 +188,51 @@ test("the board's own profile fields: a birthday, a choice on the author card, t
   for (const name of ["From", "Website", "Urodziny", "Pierwszy komputer"])
     await expect(page.getByRole("region", { name })).toBeVisible();
   await expectNoAxeViolations(page);
+});
+
+test("a required field: asked at registration and of members who haven't filled it in (#150)", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  // Here and not in the main suite, whose specs register accounts while this runs.
+  const setRequired = async (on: boolean) => {
+    await page.goto("/admin/fields");
+    const section = page.getByRole("region", { name: "Pierwszy komputer" });
+    await section.getByText("Edit", { exact: true }).click();
+    await section.getByLabel("Required", { exact: true }).setChecked(on);
+    await section.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await waitForRefresh(page);
+  };
+  await signInAs(page, "Admin");
+  await setRequired(true);
+  const guest = await browser.newContext({ baseURL, locale: "en-US" });
+  try {
+    const register = await guest.newPage();
+    await register.goto("/register");
+    await expect(register.getByLabel("Pierwszy komputer")).toHaveAttribute("required", "");
+    await expect(register.getByText("(required)")).toBeVisible();
+
+    // Ola hasn't said: every page asks, until she does.
+    const ola = await guest.newPage();
+    await openDemoSignIn(ola);
+    await ola.getByRole("button", { name: "Sign in as Ola", exact: true }).click();
+    const reminder = ola.locator(".fields-reminder");
+    await expect(reminder).toContainText("The board asks every member for this: Pierwszy komputer.");
+    await expectNoAxeViolations(ola);
+    await reminder.getByRole("link", { name: "Fill in your profile" }).click();
+    const profile = ola.locator("form[action='?/profile']");
+    await profile.getByRole("button", { name: "Save" }).click();
+    await expect(profile.getByText("Fill this in.")).toBeVisible();
+    await profile.getByLabel("Pierwszy komputer").selectOption("Amiga 500");
+    await profile.getByRole("button", { name: "Save" }).click();
+    await expect(ola.getByRole("status").first()).toHaveText("Saved.");
+    await expect(ola.locator(".fields-reminder")).toHaveCount(0);
+  } finally {
+    await guest.close();
+    await setRequired(false);
+  }
 });
 
 test("the footer links to the release notes, and the demo board has a thread per version", async ({

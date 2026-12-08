@@ -18,6 +18,12 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { setSessionCookie } from "#lib/server/auth.ts";
 import { encodeAnswer, issueChallenge, verifyAnswer } from "#lib/server/captcha.ts";
 import { sendAccountMail } from "#lib/server/emails.ts";
+import {
+  monthNames,
+  readRegistrationFields,
+  registrationInputs,
+  writeRegistrationFields,
+} from "#lib/server/profile-fields.ts";
 import type { Actions, PageServerLoad, RequestEvent } from "./$types";
 
 const hashCode = (code: string) => createHash("sha256").update(code.trim()).digest("hex");
@@ -43,6 +49,9 @@ export const load: PageServerLoad = async (event) => {
     inviteValid: invite !== undefined && invite !== null,
     challenge,
     answer: encodeAnswer(challenge, null),
+    // The profile fields the board's admins made required (#150).
+    fields: registrationInputs(locals.ctx, locals.locale),
+    months: monthNames(locals.locale),
   };
 };
 
@@ -55,24 +64,29 @@ export const actions: Actions = {
       username: String(form.get("username") ?? "").slice(0, 100),
       email: String(form.get("email") ?? "").slice(0, 300),
     };
+    const fields = readRegistrationFields(ctx, form);
+    const typed = fields.typed;
     const ip = getClientAddress();
     const now = Date.now();
     const invite = await inviteFor({ locals, url });
-    if (invite === null) return fail(403, { values, errors: { invite: "invalid" }, throttled: 0 });
+    if (invite === null) return fail(403, { values, typed, errors: { invite: "invalid" }, throttled: 0 });
     const captcha = await verifyAnswer(
       captchaSecret(locals),
       form.get("captcha")?.toString() ?? null,
       ctx.db.repos.throttle,
       now,
     );
-    if (captcha !== "ok") return fail(400, { values, errors: { captcha }, throttled: 0 });
+    if (captcha !== "ok") return fail(400, { values, typed, errors: { captcha }, throttled: 0 });
     const wait = await ctx.throttles.register.wait(ip, now);
-    if (wait > 0) return fail(429, { values, errors: {}, throttled: Math.ceil(wait / 60_000) });
+    if (wait > 0) return fail(429, { values, typed, errors: {}, throttled: Math.ceil(wait / 60_000) });
 
     // phpBB2's banlist: banned addresses (and wildcards like *@spam.example) can't register.
     if (findBan(await ctx.activeBans(), { email: values.email.trim(), ip }))
-      return fail(403, { values, errors: { email: "banned" } });
+      return fail(403, { values, typed, errors: { email: "banned" }, throttled: 0 });
 
+    // The required fields first: the account is only made once they are right.
+    if (Object.keys(fields.problems).length)
+      return fail(400, { values, typed, errors: fields.problems as Record<string, string>, throttled: 0 });
     const result = await register(
       ctx.db.repos,
       {
@@ -89,7 +103,8 @@ export const actions: Actions = {
       },
       now,
     );
-    if (!result.ok) return fail(400, { values, errors: result.errors, throttled: 0 });
+    if (!result.ok) return fail(400, { values, typed, errors: result.errors, throttled: 0 });
+    await writeRegistrationFields(ctx, result.user.id, fields.changes);
     if (invite) {
       await ctx.db.repos.invites.consume(invite.id);
       await ctx.db.repos.audit.append({
