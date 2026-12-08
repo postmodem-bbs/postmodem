@@ -65,3 +65,72 @@ already on a pushed branch:
 git rebase --signoff origin/main
 git push --force-with-lease
 ```
+
+## Designing a change: the docs come first
+
+Postmodem's design is already written down. Before you design anything, read what the docs
+say about the area you're working in. Don't infer the design from the code nearby: a lot of
+the design hasn't been built yet.
+
+| Working on                     | Read first                                                                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Extensions, packages, themes   | [DESIGN.md §6–7](docs/DESIGN.md), [PLATFORM-SERVICES.md](docs/PLATFORM-SERVICES.md) (§0 trust, §1 manifest, §9.3 CSS, §14 lifecycle), [PACKAGES.md](docs/PACKAGES.md), [EXTENSION-POINTS.md](docs/EXTENSION-POINTS.md), ADRs 0003, 0019, 0020, 0026 |
+| Files on disk, CLI, deployment | [CONTAINERS.md](docs/CONTAINERS.md) (§2.4 `/data` layout, §4 the stack, §5.4 the `ext` tooling)                                                                                                                                                     |
+| Anything a member sees         | [DESIGN.md §8](docs/DESIGN.md) (accessibility, i18n), the demo board rules in [CONTRIBUTING](CONTRIBUTING.md#demo-board)                                                                                                                            |
+| The issue you're closing       | its milestone doc in [`docs/milestones/`](docs/milestones/) and every ADR it links                                                                                                                                                                  |
+
+- **A format, a file name or a manifest field that a doc already defines is used as defined.**
+  Don't invent a parallel one, even a "simpler first version".
+- **Departing from a doc takes an ADR, written before the code.** List _every_ doc the ADR
+  changes, not just the ADR that prompted it, and update those docs in the same pull
+  request. Open questions get the `decision` label: the maintainer decides them. An ADR
+  you write stays `proposed` until then.
+- **Once a format is in `docs/guide/`, it is public.** Settle it before you document it.
+
+## Code that handles untrusted input
+
+Bundles, uploads, imported data, cookies and form fields are untrusted.
+
+- **Allow what you know is safe, don't block what you know is bad.** Accept only a strict
+  grammar, or parse the input and rebuild it (PLATFORM-SERVICES §9.3 processes CSS this way).
+  Searching for banned substrings doesn't count as a check.
+- Every value that ends up in CSS, HTML or a URL is validated for the context it ends up in,
+  including design tokens that end up in custom properties.
+- Limit sizes _after_ decoding (decompression, base64, JSON), not only from what the input
+  says about itself.
+- Write a test for each way around the check you can think of, not just for the plain case.
+
+## Code that runs on every request
+
+- No filesystem access, no scans, no crypto and no settings writes in `hooks.server.ts`,
+  layouts or anything else that runs per request. Load at startup, refresh it with the
+  settings refresh (`watchSettings`), and read it from memory.
+- Assume several replicas, possibly on several hosts, sharing one database but not always one
+  `/data`. One replica must never change board-wide state because of something that is only
+  true on its own disk.
+- Whatever an admin installs under `/data` is included in `postmodem backup` and `restore`.
+
+## State and lifecycle
+
+- The board's state lives in settings defined in `packages/core` and goes through the
+  `Settings` API. Before adding a setting, check whether an existing one already covers the
+  concept: one concept, one setting.
+- Every change an admin, the CLI or the system makes to what is enabled writes an admin audit
+  entry. Changes the system makes by itself use `actorId: null`.
+- Whatever the panel says is what is in effect. If an item can be on, the panel always offers
+  a way to switch it off.
+
+## Before you ask for review
+
+- `pnpm check` passes, plus `pnpm e2e` for anything a page renders. For a change to themes,
+  browsers or the image, run the full CI tier by hand
+  (`gh workflow run ci.yml --ref <branch> -f suite=full`) and link the run.
+- Pin dependencies to exact versions, as `package.json` does everywhere.
+- e2e specs don't import from `apps/server/src`. `e2e/demo-tour.spec.ts` checks only demo
+  content: feature tests go in that feature's own spec.
+- User-facing text goes into both `en` and `pl` Fluent files. Errors shown to admins are codes
+  that get translated, not English strings from the server.
+- Comments say _why_, and cite the doc or ADR section they follow. Every file keeps its SPDX
+  line and its header comment.
+- Fill in the pull request template. In the description, list every place where you departed
+  from a doc, and why.
