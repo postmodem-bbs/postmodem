@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {
   coreSettings,
-  disabledThemes,
-  enabledPackages,
+  enabledExtensions,
+  enabledExtensionsSetting,
   enabledPackagesSetting,
+  extensionId,
   type Id,
   Settings,
   THEME_IDS,
@@ -12,11 +13,12 @@ import { THEMES } from "@postmodem/ui";
 import type { AppContext } from "./bootstrap.ts";
 
 export function availableThemes(ctx: AppContext) {
-  const disabled = ctx.settings.get(disabledThemes);
-  return THEME_IDS.filter((id) => id === "classic" || !disabled.includes(id));
+  const enabled = enabledExtensions(ctx.settings, ctx.config.profile);
+  return THEME_IDS.filter((id) => id === "classic" || enabled.has(extensionId("theme", id)));
 }
 
 export function listExtensions(ctx: AppContext) {
+  const themes = availableThemes(ctx);
   return [
     ...ctx.packages.installed.map((p) => ({
       key: p.key,
@@ -37,7 +39,7 @@ export function listExtensions(ctx: AppContext) {
       tier: 1,
       version: ctx.config.version,
       kind: "theme" as const,
-      on: availableThemes(ctx).includes(key),
+      on: themes.includes(key),
       locked: key === "classic",
       privacyUnavailable: false,
       personalData: undefined,
@@ -45,26 +47,28 @@ export function listExtensions(ctx: AppContext) {
   ];
 }
 
-export async function switchExtension(ctx: AppContext, key: string, on: boolean, actorId: Id | null) {
+export type SwitchResult = "ok" | "unknown" | "locked";
+
+/** Switches one extension and writes its audit entry in the same transaction. */
+export async function switchExtension(
+  ctx: AppContext,
+  key: string,
+  on: boolean,
+  actorId: Id | null,
+): Promise<SwitchResult> {
   const entry = listExtensions(ctx).find((candidate) => candidate.key === key);
-  if (!entry || entry.locked) return false;
+  if (!entry) return "unknown";
+  if (entry.locked) return "locked";
   await ctx.db.updateSettings(async (store, repos) => {
     const settings = new Settings(coreSettings(), store);
     await settings.init();
-    if (entry.kind === "package") {
-      const configured = settings.get(enabledPackagesSetting);
-      const enabled = new Set(
-        configured ?? enabledPackages(ctx.packages.installed, null, ctx.config.profile),
-      );
-      if (on) enabled.add(key);
-      else enabled.delete(key);
-      await settings.set(enabledPackagesSetting, [...enabled].sort());
-    } else {
-      const disabled = new Set(settings.get(disabledThemes));
-      if (on) disabled.delete(key);
-      else disabled.add(key);
-      await settings.set(disabledThemes, [...disabled].sort());
-    }
+    const enabled = enabledExtensions(settings, ctx.config.profile);
+    const id = extensionId(entry.kind, key);
+    if (on) enabled.add(id);
+    else enabled.delete(id);
+    await settings.set(enabledExtensionsSetting, [...enabled].sort());
+    // The package list from before #186 now lives in the list above.
+    if (settings.get(enabledPackagesSetting) !== null) await settings.set(enabledPackagesSetting, null);
     await repos.audit.append({
       actorId,
       action: on ? "extension.enabled" : "extension.disabled",
@@ -74,5 +78,5 @@ export async function switchExtension(ctx: AppContext, key: string, on: boolean,
     });
   });
   await ctx.settings.reload();
-  return true;
+  return "ok";
 }

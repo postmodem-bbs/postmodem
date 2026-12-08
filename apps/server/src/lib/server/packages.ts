@@ -9,8 +9,8 @@ import {
   type CapabilityDef,
   type ContentHooks,
   type Decoration,
+  enabledExtensions,
   enabledPackages,
-  enabledPackagesSetting,
   type Id,
   type Logger,
   type LoginAttempt,
@@ -96,7 +96,7 @@ export async function createPackageHost(opts: {
   platform: Platform;
 }): Promise<PackageHost> {
   const { installed, settings, log } = opts;
-  const enabled = () => enabledPackages(installed, settings.get(enabledPackagesSetting), opts.profile);
+  const enabled = () => enabledPackages(installed, enabledExtensions(settings, opts.profile));
   const runtimes = new Map<PackageKey, PackageRuntime>();
   const isEnabled = (key: PackageKey) => runtimes.has(key) && enabled().has(key);
   const privateTopicStates = new Map<PackageKey, Set<string>>();

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // /admin/packages: the extension list (ADR 0026): installed packages and themes, their kind,
 // source and status. Packages follow the profile until an admin switches one (ADR 0019).
-import { enabledPackagesSetting } from "@postmodem/core";
+import { followsProfile } from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
 import { requireAdmin } from "#lib/server/admin.ts";
 import { listExtensions, switchExtension } from "#lib/server/extensions.ts";
@@ -11,7 +11,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
   requireAdmin(locals, url, "admin.packages");
   return {
     profile: locals.ctx.config.profile,
-    followsProfile: locals.ctx.settings.get(enabledPackagesSetting) === null,
+    followsProfile: followsProfile(locals.ctx.settings),
     extensions: listExtensions(locals.ctx),
   };
 };
@@ -24,7 +24,7 @@ export const actions: Actions = {
     const action = form.get("switch");
     if (typeof key !== "string" || (action !== "enable" && action !== "disable"))
       return fail(400, { error: true });
-    if (!(await switchExtension(locals.ctx, key, action === "enable", locals.user!.id)))
+    if ((await switchExtension(locals.ctx, key, action === "enable", locals.user!.id)) !== "ok")
       return fail(400, { error: true });
     return { saved: true };
   },

@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   banProblem,
   banUser,
-  enabledPackagesSetting,
+  followsProfile,
   type GroupKind,
   type Id,
   type Node,
@@ -341,7 +341,7 @@ export async function packagesCommand(sub: string | undefined, args: string[], a
           `${entry.on ? "on " : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.description}`,
         );
       console.log(
-        `\nprofile: ${ctx.config.profile}${ctx.settings.get(enabledPackagesSetting) === null ? " (the enabled set follows it)" : ""}`,
+        `\nprofile: ${ctx.config.profile}${followsProfile(ctx.settings) ? " (the enabled set follows it)" : ""}`,
       );
       return 0;
     }
@@ -349,7 +349,7 @@ export async function packagesCommand(sub: string | undefined, args: string[], a
     if ((sub === "enable" || sub === "disable") && key) {
       if (
         !entries.some((entry) => entry.key === key) ||
-        !(await switchExtension(ctx, key, sub === "enable", null))
+        (await switchExtension(ctx, key, sub === "enable", null)) !== "ok"
       ) {
         console.error(`cannot ${sub} '${key}'`);
         return 2;

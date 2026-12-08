@@ -97,12 +97,6 @@ export const avatarMaxHeight = defineSetting({
 export const THEME_IDS = ["classic", "modern", "terminal"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const disabledThemes = defineSetting({
-  key: "core.extensions.disabledThemes",
-  schema: z.array(z.string()),
-  default: [],
-});
-
 export const defaultTheme = defineSetting<ThemeId>({
   key: "core.board.defaultTheme",
   schema: z.enum(THEME_IDS),
@@ -231,7 +225,24 @@ export const signatureMaxLength = defineSetting({
   default: 1000,
 });
 
-/** Enabled packages (PACKAGES.md §5); null means "the profile's list" (POSTMODEM_PROFILE). */
+/**
+ * The enabled extensions, every kind in one list (ADR 0026): ids such as `package:reports` or
+ * `theme:modern`. Null means the defaults: the profile's packages (POSTMODEM_PROFILE) and every
+ * built-in theme. Classic is on whatever the list says. Read through `enabledExtensions`.
+ */
+export const enabledExtensionsSetting = defineSetting<string[] | null>({
+  key: "core.extensions.enabled",
+  schema: z
+    .array(z.string().regex(/^(package|theme):[a-z][a-z0-9-]*$/))
+    .max(500)
+    .nullable(),
+  default: null,
+});
+
+/**
+ * Enabled packages before #186 (PACKAGES.md §5); null means "the profile's list". Still read
+ * while `core.extensions.enabled` is unset; the first switch moves it there and clears this one.
+ */
 export const enabledPackagesSetting = defineSetting<string[] | null>({
   key: "core.packages.enabled",
   schema: z
@@ -316,7 +327,7 @@ export function coreSettings(): SettingsRegistry {
     signaturesAllowed,
     signatureMaxLength,
     enabledPackagesSetting,
-    disabledThemes,
+    enabledExtensionsSetting,
     memberlistForGuests,
     digestHour,
     searchesPerMinute,
