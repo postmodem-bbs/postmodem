@@ -142,6 +142,9 @@ Use a normal window and a private window to be two people at once.
 14. **Jump to a forum.** At the bottom of every forum and topic page, **Jump to** lists the
     forums you can see, grouped by category, with the current one chosen: pick another and
     press **Go**. Signed in as `Ola`, it also offers "Moderatornia".
+15. **The member list.** **Members** sorts by name, joining date and posts, and by the
+    profile fields shown in it that you may see: "From" and "Pierwszy komputer". Members who
+    left a field empty come last. **Top posters** lists the ten with the most posts.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

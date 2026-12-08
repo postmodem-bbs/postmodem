@@ -33,9 +33,11 @@ import {
   rootPath,
   type Session,
   type Smiley,
+  SORTABLE_KEY,
   type Subject,
   skeleton,
   slugify,
+  sortColumn,
   type Topic,
   USER_SLUG_MAX,
   type User,
@@ -66,6 +68,37 @@ const atomic = <T>(db: Db, fn: (db: Db) => Promise<T>): Promise<T> =>
   db.isTransaction ? fn(db) : db.transaction().execute((trx) => fn(trx));
 
 const pending = () => `__pending_${Math.random().toString(36).slice(2)}`;
+
+/** The SQL literal of a sortable field's key: only keys of the strict grammar are inlined. */
+function sortKeyLiteral(key: string) {
+  if (!SORTABLE_KEY.test(key)) throw new Error(`not a sortable field key: ${key}`);
+  return sql.lit(key);
+}
+
+const SORT_COLUMN = { vText: "v_text", vInt: "v_int" } as const;
+
+/**
+ * Keeps the partial index a sortable profile field's member-list order reads (PLATFORM-SERVICES
+ * §5: "partial indexes on (field_id, v_*) are created only for fields declared sortable"). The
+ * index is named after the field's id; it is dropped and made again only when the column it
+ * covers changes, so reordering fields builds nothing.
+ */
+async function syncSortIndex(
+  db: Db,
+  id: Id,
+  before: Pick<ProfileField, "type" | "placements"> | null,
+  after: Pick<ProfileField, "key" | "type" | "placements"> | null,
+) {
+  const was = before && sortColumn(before);
+  const now = after && SORTABLE_KEY.test(after.key) ? sortColumn(after) : null;
+  if (was === now) return;
+  const name = sql.id(`field_values_user_sort_${Number(id)}`);
+  await sql`drop index if exists ${name}`.execute(db);
+  if (now && after)
+    await sql`create index if not exists ${name} on field_values_user (field, ${sql.id(SORT_COLUMN[now])}) where field = ${sortKeyLiteral(after.key)}`.execute(
+      db,
+    );
+}
 
 async function uniqueSlug(
   db: Db,
@@ -994,6 +1027,26 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     async list(q) {
       const base = db.selectFrom("users").where("origin", "=", "local").where("status", "=", "active");
       const total = await base.select((eb) => eb.fn.countAll().as("c")).executeTakeFirstOrThrow();
+      if (typeof q.sort === "object") {
+        // By a profile field (#144). The key is inlined, as in the sort index's condition, so the
+        // planner can use that partial index. Members without a value come last whichever way it
+        // goes; members with the same value are in name order.
+        const by = q.sort;
+        const rows = await base
+          .leftJoin("fieldValuesUser as fv", (join) =>
+            join.onRef("fv.entityId", "=", "users.id").on("fv.field", "=", sortKeyLiteral(by.field)),
+          )
+          .selectAll("users")
+          .orderBy(
+            sql`${sql.ref(`fv.${SORT_COLUMN[by.column]}`)} ${sql.raw(q.order === "desc" ? "desc" : "asc")} nulls last`,
+          )
+          .orderBy("users.usernameKey")
+          .orderBy("users.id")
+          .limit(q.page.perPage)
+          .offset(offset(q.page))
+          .execute();
+        return paginate(rows.map(toUser), n(total.c), q.page);
+      }
       const column = q.sort === "username" ? "usernameKey" : q.sort === "posts" ? "postCount" : "createdAt";
       const rows = await base
         .selectAll()
@@ -1377,16 +1430,25 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           .set({ key: `custom.f${id}` })
           .where("id", "=", id)
           .execute();
-      return (await profileFields.get(id))!;
+      const created = (await profileFields.get(id))!;
+      await syncSortIndex(db, id, null, created);
+      return created;
     },
     async update(id, patch) {
       const set = profileFieldRow(patch);
-      if (Object.keys(set).length)
-        await db.updateTable("profileFields").set(set).where("id", "=", id).execute();
-      return profileFields.get(id);
+      if (!Object.keys(set).length) return profileFields.get(id);
+      return atomic(db, async (tx) => {
+        const self = createRepositories(tx, dialect).profileFields;
+        const before = await self.get(id);
+        await tx.updateTable("profileFields").set(set).where("id", "=", id).execute();
+        const after = await self.get(id);
+        if (before) await syncSortIndex(tx, id, before, after ?? null);
+        return after;
+      });
     },
     async delete(id) {
       await db.deleteFrom("profileFields").where("id", "=", id).execute();
+      await sql`drop index if exists ${sql.id(`field_values_user_sort_${Number(id)}`)}`.execute(db);
     },
   };
 

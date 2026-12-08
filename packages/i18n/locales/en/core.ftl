@@ -536,6 +536,12 @@ search-error-author = There's no member with that name.
 search-error-throttled = Too many searches. Try again in { $seconds } s.
 members-title = Members
 members-name = Username
+members-top = Top posters
+members-all = All members
+members-top-caption = { $count ->
+    [one] The member with the most posts
+   *[other] The { $count } members with the most posts
+}
 posting-error-new-member-links = New members can't post links yet. Write a few posts first.
 pm-error-new-member = New members can't send private messages yet. Write a few posts first.
 register-invite-only = Registration is by invitation only right now. Ask an administrator for an invite link.

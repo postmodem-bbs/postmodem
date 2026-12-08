@@ -215,14 +215,23 @@ export interface UserRepository {
   byEmail(email: string): Promise<User | undefined>;
   update(id: Id, patch: Partial<Omit<User, "id" | "usernameKey" | "createdAt">>): Promise<User>;
   adjustPostCount(id: Id, by: number): Promise<void>;
-  /** Active local members for the member list. */
+  /**
+   * Active local members for the member list, in one of its orders or by a sortable profile
+   * field (#144, `sortColumn`): members without a value come last either way.
+   */
   list(q: {
-    sort: "joined" | "username" | "posts";
+    sort: "joined" | "username" | "posts" | MemberFieldSort;
     order: "asc" | "desc";
     page: PageRequest;
   }): Promise<Page<User>>;
   count(): Promise<number>;
   newest(): Promise<User | undefined>;
+}
+
+/** A member-list order by a profile field: its key and the typed column holding its values. */
+export interface MemberFieldSort {
+  field: string;
+  column: "vText" | "vInt";
 }
 
 export type PasswordScheme = "argon2id" | "phpbb2-md5" | "phpass";
@@ -518,7 +527,10 @@ export interface FieldStore {
 export interface ProfileFieldRepository {
   all(): Promise<ProfileField[]>;
   get(id: Id): Promise<ProfileField | undefined>;
-  /** Adds a field at the end; its key is `custom.f<id>` unless one is given. */
+  /**
+   * Adds a field at the end; its key is `custom.f<id>` unless one is given. Create, update and
+   * delete keep the sort index of a field the member list can sort by (`sortColumn`, #144).
+   */
   create(field: NewProfileField): Promise<ProfileField>;
   update(id: Id, patch: Partial<Omit<ProfileField, "id" | "key">>): Promise<ProfileField | undefined>;
   delete(id: Id): Promise<void>;

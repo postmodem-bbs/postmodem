@@ -291,3 +291,20 @@ test("forum and topic pages end with a jump-to-forum box, the tour's forums in t
   await page.getByRole("button", { name: "Go", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Przedstaw się · Introductions");
 });
+
+test("the member list sorts by profile fields and lists the top posters (#144)", async ({ page }) => {
+  await page.goto("/memberlist.php");
+  await page.getByRole("columnheader", { name: "Pierwszy komputer" }).getByRole("link").click();
+  await expect(page.getByRole("columnheader", { name: "Pierwszy komputer" })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  // Kasia's Commodore 64 before Tom's ZX Spectrum.
+  const names = page.locator("tbody th[scope=row]");
+  await expect(names.first()).toHaveText("Kasia");
+  await expect(names.nth(1)).toHaveText("Tom");
+  await page.getByRole("link", { name: "Top posters" }).click();
+  await expect(page.getByRole("table").locator("caption")).toContainText("with the most posts");
+  await expect(page.getByRole("columnheader", { name: "Posts" })).toHaveAttribute("aria-sort", "descending");
+  await expectNoAxeViolations(page);
+});

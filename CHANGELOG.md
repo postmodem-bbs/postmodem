@@ -9,6 +9,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- The member list sorts by the profile fields shown in it (text, link, list and number
+  fields, such as "From"), for readers who may see everyone's value; members without one
+  come last. **Top posters** lists the ten with the most posts, and phpBB2's
+  `mode=location` and `mode=topten` links work again (#204).
 - Forum and topic pages end with phpBB2's "Jump to" box: every forum you can see, grouped
   by category, and a **Go** button that works without JavaScript (#203).
 - A FAQ and a BBCode guide, linked from the header and from the editor; phpBB2's `faq.php`
