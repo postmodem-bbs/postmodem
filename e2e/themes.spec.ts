@@ -1,21 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readdirSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { bundledThemes } from "../apps/server/src/lib/server/bundled-themes/index.ts";
 import {
-	expectNoAxeViolations,
-	guardCsp,
-	latestMail,
-	linkIn,
-	MAILPIT,
-	open,
-	registerMember,
-	signIn,
+  expectNoAxeViolations,
+  guardCsp,
+  latestMail,
+  linkIn,
+  MAILPIT,
+  open,
+  registerMember,
+  signIn,
 } from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
 
 const boardTheme = process.env.PM_BOARD_THEME ?? "classic";
+// The shipped bundles, one JSON file per theme named for its ID.
+const bundledThemeIds = readdirSync(new URL("../apps/server/src/lib/server/bundled-themes/", import.meta.url))
+  .filter((name) => name.endsWith(".json"))
+  .map((name) => name.slice(0, -".json".length));
 const adminPassword = process.env.PM_ADMIN_PASSWORD;
 
 async function expectTheme(page: Page, theme: string) {
@@ -117,7 +121,7 @@ test("admin changes the board default", async ({ page, browser, baseURL, ignoreH
 
 test.describe("shipped theme bundles", () => {
   test.skip(!process.env.PM_TEST_THEME_BUNDLES, "needs a demo board with all shipped themes enabled");
-  for (const id of ["classic", "modern", "terminal", ...bundledThemes.map(({ manifest }) => manifest.id)]) {
+  for (const id of ["classic", "modern", "terminal", ...bundledThemeIds]) {
     test(`${id} passes axe in light and dark`, async ({ page }) => {
       await open(page, "/");
       await chooseTheme(page, id);
