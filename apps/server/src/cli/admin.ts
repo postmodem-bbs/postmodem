@@ -346,7 +346,7 @@ export async function extCommand(
     if (sub === "list") {
       for (const entry of entries)
         console.log(
-          `${entry.missing ? "missing" : entry.on ? "on" : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.source}  ${entry.problem ?? entry.description}`,
+          `${entry.missing ? "missing" : entry.on ? "on" : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.source}  ${entry.problem ? `invalid: ${entry.problem.code}${entry.problem.detail && ` (${entry.problem.detail})`}` : entry.description}`,
         );
       console.log(
         `\nprofile: ${ctx.config.profile}${followsProfile(ctx.settings) ? " (the enabled set follows it)" : ""}`,

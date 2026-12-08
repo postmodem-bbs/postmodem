@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { createHash, createPublicKey, verify } from "node:crypto";
-import { type Dirent, lstatSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { themeIdSchema as themeId } from "@postmodem/core";
-import { BB_COLORS, COLOR_TOKENS, contrast, type Theme, themeContrastFailures } from "@postmodem/ui";
-import { unzipSync } from "fflate";
-import semver from "semver";
+// Theme bundles (#187, ADR 0026 and its amendment ADR 0028): the theme kind on top of the
+// generic loader in extension-files.ts. A bundle carries `tokens.json`, checked against the
+// token schema and the contrast thresholds in both colour modes, and may carry `theme.css`,
+// appended to the stylesheet generated from the tokens. The CSS is checked so it can't load
+// anything from elsewhere (see checkThemeCss); what it does to the page is for the admin who
+// enables it to judge.
+import { BB_COLORS, COLOR_TOKENS, type Theme, themeContrastFailures } from "@postmodem/ui";
 import { z } from "zod";
+import { ExtensionProblem, type KindLoader, type Manifest, parseJson, parseWith } from "./extension-files.ts";
 
-const styles = {
-  "unread-accent": "tr.pm-unread :is(a.topic-title, a.forum-title) { color: var(--pm-color-accent); }",
-  "category-border": ".category-title { border-block-end: 2px solid var(--pm-color-focus); }",
-  "quote-border": ".bb-quote { border-inline-start-color: var(--pm-color-focus); }",
-  "underlined-links": ":is(main, footer) a { text-decoration: underline; text-underline-offset: 0.15em; }",
-  "compact-header": ".site-header { padding-block: var(--pm-space-2); }",
-} as const;
+export const TOKENS = "tokens.json";
+export const CSS = "theme.css";
+const MAX_CSS = 64 * 1024;
 
-export type BundleTheme = Theme & { version: string; extraCss: string };
+export type BundleTheme = Theme & { version: string; css: string };
 
 const hex = z.string().regex(/^#[\da-f]{6}$/i);
 const palette = z.record(z.enum(COLOR_TOKENS), hex);
@@ -45,151 +42,58 @@ const tokens = z.strictObject({
     })
     .optional(),
 });
-const manifest = z.strictObject({
+
+/** The manifest fields a theme may have: the shared ones, kind "theme" and tier 1, nothing else. */
+const themeManifest = z.strictObject({
   format: z.literal(1),
-  id: themeId,
+  id: z.string(),
   kind: z.literal("theme"),
   tier: z.literal(1),
-  name: z
-    .string()
-    .min(1)
-    .max(80)
-    .regex(/^[^\n\r*/<>]+$/),
-  version: z.string().refine((value) => !!semver.valid(value)),
-  engine: z
-    .string()
-    .max(120)
-    .refine((value) => !!semver.validRange(value)),
-  styles: z
-    .array(z.enum(Object.keys(styles) as (keyof typeof styles)[]))
-    .max(4)
-    .optional(),
+  name: z.string(),
+  version: z.string(),
+  engine: z.string(),
 });
 
-export function parseThemeBundle(id: string, metadata: unknown, data: unknown, version: string): BundleTheme {
-  const m = manifest.parse(metadata);
-  if (m.id !== id) throw new Error("theme ID must match its filename");
-  if (!semver.satisfies(version, m.engine, { includePrerelease: true }))
-    throw new Error(`requires Postmodem ${m.engine}`);
-  const theme = { id, name: m.name, version: m.version, ...tokens.parse(data) };
+/**
+ * Bundle CSS may restyle the page but not reach outside it: no `@import`, no `url()` or
+ * `image-set()` (the board's CSP allows images from any https: host, so a selector on an
+ * attribute plus a background URL could send page data away), no legacy `expression()`, and no
+ * backslash escapes, which could spell any of those. Checked with comments removed.
+ */
+export function checkThemeCss(css: string): string {
+  if (Buffer.byteLength(css) > MAX_CSS) throw new ExtensionProblem("css", "size");
+  const text = css.replace(/\/\*[\s\S]*?(\*\/|$)/g, " ").toLowerCase();
+  if (text.includes("\\")) throw new ExtensionProblem("css", "\\");
+  if (text.includes("</")) throw new ExtensionProblem("css", "</");
+  for (const banned of ["@import", "url(", "image-set(", "expression("])
+    if (text.includes(banned)) throw new ExtensionProblem("css", banned);
+  return css;
+}
+
+/** A theme from its checked manifest, its tokens and its CSS. Shipped bundles use it too. */
+export function parseTheme(manifest: Manifest, raw: unknown, data: unknown, css: string): BundleTheme {
+  parseWith(themeManifest, raw, "manifest");
+  const theme = {
+    id: manifest.id,
+    name: manifest.name,
+    version: manifest.version,
+    ...parseWith(tokens, data, "tokens"),
+  };
   const [failure] = themeContrastFailures(theme);
   if (failure)
-    throw new Error(`${failure.variant} ${failure.pair}: ${failure.ratio.toFixed(2)} < ${failure.minimum}`);
-  if (m.styles?.includes("unread-accent")) {
-    for (const variant of ["light", "dark"] as const) {
-      const p = theme[variant];
-      for (const surface of ["bg", "surface", "surfaceAlt"] as const) {
-        const ratio = contrast(p.accent, p[surface]);
-        if (ratio < 4.5) throw new Error(`${variant} accent/${surface}: ${ratio.toFixed(2)} < 4.5`);
-      }
-    }
-  }
-  const extraCss = (m.styles ?? []).map((style) => styles[style]).join("\n");
-  return { ...theme, extraCss };
+    throw new ExtensionProblem(
+      "contrast",
+      `${failure.variant} ${failure.pair}: ${failure.ratio.toFixed(2)} < ${failure.minimum}`,
+    );
+  return { ...theme, css: checkThemeCss(css) };
 }
 
-const MAX_FILE = 64 * 1024;
-const MANIFEST = "postmodem.extension.json";
-const TOKENS = "tokens.json";
-const SIGNATURE = "signature.json";
-
-function readFile(path: string, limit = MAX_FILE) {
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.size > limit) throw new Error("invalid theme bundle file");
-  const bytes = readFileSync(path);
-  if (bytes.length > limit) throw new Error("theme bundle file too large");
-  return bytes;
-}
-
-function parseJson(bytes: Uint8Array): unknown {
-  try {
-    return JSON.parse(Buffer.from(bytes).toString("utf8"));
-  } catch {
-    throw new Error("malformed bundle JSON");
-  }
-}
-
-function archiveReader(file: string) {
-  const seen = new Set<string>();
-  const entries = unzipSync(readFile(file, 256 * 1024), {
-    filter(entry) {
-      if (
-        ![MANIFEST, TOKENS, SIGNATURE].includes(entry.name) ||
-        seen.has(entry.name) ||
-        entry.originalSize > MAX_FILE
-      )
-        throw new Error("invalid theme archive entry");
-      seen.add(entry.name);
-      return true;
-    },
-  });
-  return (name: string) => {
-    const bytes = entries[name];
-    if (!bytes || bytes.length > MAX_FILE) throw new Error("missing or oversized theme archive entry");
-    return bytes;
-  };
-}
-
-function checkSignature(bytes: Uint8Array, metadata: Uint8Array, tokens: Uint8Array, keyDir: string) {
-  const signature = z
-    .strictObject({
-      key: themeId,
-      signature: z.string().regex(/^[A-Za-z0-9+/]{86}==$/),
-    })
-    .parse(parseJson(bytes));
-  const key = createPublicKey(readFile(join(keyDir, `${signature.key}.pem`), 4096));
-  const message = Buffer.concat([
-    Buffer.from("postmodem-theme-v1\0"),
-    createHash("sha256").update(metadata).digest(),
-    createHash("sha256").update(tokens).digest(),
-  ]);
-  if (
-    key.asymmetricKeyType !== "ed25519" ||
-    !verify(null, message, key, Buffer.from(signature.signature, "base64"))
-  )
-    throw new Error("theme bundle signature verification failed");
-}
-
-export function readThemeDirectories(root: string, version: string, keyDir: string) {
-  let directories: Dirent[];
-  try {
-    directories = readdirSync(root, { withFileTypes: true });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
-  }
-  const sources = new Map<string, Dirent[]>();
-  for (const entry of directories) {
-    const archive = entry.isFile() && entry.name.endsWith(".pmext");
-    if (!archive && !entry.isDirectory()) continue;
-    const id = archive ? entry.name.slice(0, -6) : entry.name;
-    if (themeId.safeParse(id).success) sources.set(id, [...(sources.get(id) ?? []), entry]);
-  }
-  return [...sources].map(([id, entries]) => {
-    try {
-      if (entries.length !== 1) throw new Error("duplicate theme bundle ID");
-      const entry = entries[0]!;
-      const path = join(root, entry.name);
-      const read = entry.isDirectory() ? (name: string) => readFile(join(path, name)) : archiveReader(path);
-      const metadata = read(MANIFEST);
-      const data = read(TOKENS);
-      checkSignature(read(SIGNATURE), metadata, data, keyDir);
-      return {
-        id,
-        theme: parseThemeBundle(id, parseJson(metadata), parseJson(data), version),
-        problem: null,
-      };
-    } catch (error) {
-      return {
-        id,
-        theme: null,
-        problem:
-          error instanceof z.ZodError
-            ? error.issues[0]?.path.join(".") || "manifest/tokens"
-            : (error as NodeJS.ErrnoException).code
-              ? "required bundle file or trusted key unavailable"
-              : (error as Error).message,
-      };
-    }
-  });
-}
+export const themeLoader: KindLoader<BundleTheme> = {
+  files: [TOKENS, CSS],
+  load(manifest, raw, read) {
+    const data = read(TOKENS);
+    if (!data) throw new ExtensionProblem("unreadable", TOKENS);
+    const css = read(CSS);
+    return parseTheme(manifest, raw, parseJson(data, TOKENS), css ? Buffer.from(css).toString("utf8") : "");
+  },
+};

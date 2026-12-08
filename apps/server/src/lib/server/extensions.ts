@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { join } from "node:path";
+// The board's extension list (ADR 0026): built-in packages and themes, shipped theme bundles and
+// bundles on disk, as the admin panel and the CLI show them, and the switch that enables one.
+// Everything here reads the registry in memory (extension-registry.ts), never the disk. Whether
+// each extension is on is the board's one enabled list (`core.extensions.enabled`).
+import { createHash } from "node:crypto";
 import {
   coreSettings,
   defaultTheme,
@@ -11,33 +15,42 @@ import {
   missingExtensionsSetting,
   Settings,
 } from "@postmodem/core";
-import { THEMES } from "@postmodem/ui";
+import { themeCss } from "@postmodem/ui";
 import type { AppContext } from "./bootstrap.ts";
-import { bundledThemes } from "./bundled-themes/index.ts";
-import { parseThemeBundle, readThemeDirectories } from "./theme-bundles.ts";
+import type { Problem } from "./extension-files.ts";
+import { builtInThemes } from "./extension-registry.ts";
+import type { BundleTheme } from "./theme-bundles.ts";
 
-const shippedThemes = bundledThemes.map(({ manifest, tokens }) =>
-  parseThemeBundle(manifest.id, manifest, tokens, "0.0.0-dev"),
-);
+type ThemeEntry = {
+  id: string;
+  theme: BundleTheme | null;
+  version: string;
+  problem: Problem | null;
+  source: "built-in" | "bundled" | "disk";
+  on: boolean;
+  missing: boolean;
+};
 
-function installedThemes(ctx: AppContext) {
+function installedThemes(ctx: AppContext): ThemeEntry[] {
   const enabled = enabledExtensions(ctx.settings, ctx.config.profile);
   const isOn = (id: string) => enabled.has(extensionId("theme", id));
-  const builtIn = Object.values(THEMES).map((theme) => ({
+  const builtIn = builtInThemes.map((theme) => ({
     id: theme.id,
-    theme: { ...theme, extraCss: "" },
+    theme,
     version: ctx.config.version,
     problem: null,
     source: "built-in" as const,
     on: theme.id === "classic" || isOn(theme.id),
+    missing: false,
   }));
-  const shipped = shippedThemes.map((theme) => ({
+  const shipped = ctx.extensions.shipped.map((theme) => ({
     id: theme.id,
     theme,
     version: theme.version,
     problem: null,
     source: "bundled" as const,
     on: isOn(theme.id),
+    missing: false,
   }));
   const reserved = new Set([
     "board",
@@ -45,19 +58,23 @@ function installedThemes(ctx: AppContext) {
     ...shipped.map(({ id }) => id),
     ...ctx.packages.installed.map(({ key }) => key),
   ]);
-  const disk = diskThemes(ctx);
+  const disk = ctx.extensions.disk();
   const external = (disk ?? [])
     .filter(({ id }) => !reserved.has(id))
-    .map((entry) => ({
-      ...entry,
-      version: entry.theme?.version ?? "",
+    .map(({ id, value, manifest, problem }) => ({
+      id,
+      theme: value,
+      version: manifest?.version ?? "",
+      problem,
       source: "disk" as const,
-      on: !!entry.theme && isOn(entry.id),
+      on: !!value && isOn(id),
+      missing: false,
     }));
   const present = new Set([...reserved, ...external.map(({ id }) => id)]);
-  const enabledThemeIds = [...enabled].flatMap((id) => (id.startsWith("theme:") ? [id.slice(6)] : []));
-  const missingIds = ctx.settings.get(missingExtensionsSetting).map((id) => id.slice(id.indexOf(":") + 1));
-  const missing = (disk ? [...new Set([...enabledThemeIds, ...missingIds])] : [])
+  const listed = [...enabled, ...ctx.settings.get(missingExtensionsSetting)].flatMap((id) =>
+    id.startsWith("theme:") ? [id.slice("theme:".length)] : [],
+  );
+  const missing = (disk ? [...new Set(listed)] : [])
     .filter((id) => !present.has(id))
     .map((id) => ({
       id,
@@ -71,47 +88,9 @@ function installedThemes(ctx: AppContext) {
   return [...builtIn, ...shipped, ...external, ...missing];
 }
 
-function diskThemes(ctx: AppContext) {
-  try {
-    return readThemeDirectories(
-      join(ctx.config.dataDir, "extensions"),
-      ctx.config.version,
-      join(ctx.config.dataDir, "theme-keys"),
-    );
-  } catch (error) {
-    ctx.log.warn("theme directory unavailable", { error: (error as Error).message });
-    return null;
-  }
-}
-
-/** Moves enabled theme bundles that left the extensions folder to the missing list. */
-export async function reconcileMissingThemes(ctx: AppContext) {
-  const absent = (ids: Set<string>) => {
-    const disk = diskThemes(ctx);
-    if (!disk) return [];
-    const present = new Set(
-      [...Object.keys(THEMES), ...shippedThemes.map(({ id }) => id), ...disk.map(({ id }) => id)].map((id) =>
-        extensionId("theme", id),
-      ),
-    );
-    return [...ids].filter((id) => id.startsWith("theme:") && !present.has(id));
-  };
-  if (!absent(enabledExtensions(ctx.settings, ctx.config.profile)).length) return;
-  await ctx.db.updateSettings(async (store) => {
-    const settings = new Settings(coreSettings(), store);
-    await settings.init();
-    const current = enabledExtensions(settings, ctx.config.profile);
-    const missing = new Set(absent(current));
-    if (!missing.size) return;
-    await settings.set(
-      enabledExtensionsSetting,
-      [...current].filter((id) => !missing.has(id)),
-    );
-    await settings.set(missingExtensionsSetting, [
-      ...new Set([...settings.get(missingExtensionsSetting), ...missing]),
-    ]);
-  });
-  await ctx.settings.reload();
+/** Moves enabled themes whose files left the extensions folder to the missing list. */
+export function reconcileMissingThemes(ctx: AppContext) {
+  return ctx.extensions.reconcile(ctx.db, ctx.settings, ctx.config.profile);
 }
 
 export function availableThemes(ctx: AppContext) {
@@ -121,6 +100,19 @@ export function availableThemes(ctx: AppContext) {
 export function resolveTheme(ctx: AppContext, preference: string) {
   const selected = preference === "board" ? ctx.settings.get(defaultTheme) : preference;
   return availableThemes(ctx).some(({ id }) => id === selected) ? selected : "classic";
+}
+
+const stylesheets = new WeakMap<BundleTheme, { css: string; etag: string }>();
+
+/** A theme's stylesheet and its ETag, built once per loaded theme. */
+export function themeStylesheet(theme: BundleTheme) {
+  let sheet = stylesheets.get(theme);
+  if (!sheet) {
+    const css = theme.css ? `${themeCss(theme)}\n${theme.css}` : themeCss(theme);
+    sheet = { css, etag: `"${createHash("sha256").update(css).digest("base64url").slice(0, 22)}"` };
+    stylesheets.set(theme, sheet);
+  }
+  return sheet;
 }
 
 export function listExtensions(ctx: AppContext) {
@@ -133,31 +125,28 @@ export function listExtensions(ctx: AppContext) {
       version: p.version,
       kind: "package" as const,
       source: "built-in" as const,
-      problem: null,
+      problem: null as Problem | null,
       missing: false,
       on: ctx.packages.isEnabled(p.key),
       locked: false,
       privacyUnavailable: !!p.personalData && ctx.packages.privacyUnavailable(p.key),
       personalData: p.personalData,
     })),
-    ...installedThemes(ctx).map((entry) => {
-      const { id: key, theme, version, on, source, problem } = entry;
-      return {
-        key,
-        name: theme?.name ?? key,
-        source,
-        problem,
-        description: "",
-        tier: 1,
-        version,
-        kind: "theme" as const,
-        on,
-        locked: key === "classic",
-        privacyUnavailable: false,
-        personalData: undefined,
-        missing: "missing" in entry,
-      };
-    }),
+    ...installedThemes(ctx).map(({ id: key, theme, version, on, source, problem, missing }) => ({
+      key,
+      name: theme?.name ?? key,
+      description: "",
+      tier: 1,
+      version,
+      kind: "theme" as const,
+      source,
+      problem,
+      missing,
+      on,
+      locked: key === "classic",
+      privacyUnavailable: false,
+      personalData: undefined,
+    })),
   ];
 }
 

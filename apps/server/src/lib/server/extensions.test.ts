@@ -1,26 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enabledExtensionsSetting, enabledPackagesSetting, followsProfile } from "@postmodem/core";
+import {
+  enabledExtensionsSetting,
+  enabledPackagesSetting,
+  followsProfile,
+  missingExtensionsSetting,
+} from "@postmodem/core";
 import { modern } from "@postmodem/ui";
 import { zipSync } from "fflate";
 import { expect, it } from "vitest";
 import { type AppContext, createContext, readConfig } from "./bootstrap.ts";
-import { availableThemes, listExtensions, reconcileMissingThemes, switchExtension } from "./extensions.ts";
+import { bundledThemes } from "./bundled-themes/index.ts";
+import {
+  availableThemes,
+  listExtensions,
+  reconcileMissingThemes,
+  switchExtension,
+  themeStylesheet,
+} from "./extensions.ts";
+import { checkThemeCss } from "./theme-bundles.ts";
 
 const themeIds = (ctx: AppContext) => availableThemes(ctx).map(({ id }) => id);
 
-async function withBoard(fn: (ctx: AppContext) => Promise<void>) {
+async function withBoard(fn: (ctx: AppContext, dir: string) => Promise<void>, version?: string) {
   const dir = await mkdtemp(join(tmpdir(), "pm-extensions-"));
   const loaded = readConfig();
   loaded.config.dataDir = dir;
   loaded.config.databaseUrl = `sqlite://${join(dir, "board.db")}`;
   loaded.config.profile = "essentials";
+  if (version) loaded.config.version = version;
   const ctx = await createContext({ loaded, migrate: true });
   try {
-    await fn(ctx);
+    await fn(ctx, dir);
   } finally {
     await ctx.db.close();
     await rm(dir, { recursive: true, force: true });
@@ -73,86 +86,108 @@ it("moves a package list set before #186 into the extension list on the first sw
     expect(ctx.packages.enabled()).toEqual(["reports"]);
   }));
 
-it("validates signed themes, keeps a replacement enabled, and requires reactivation after removal", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "pm-theme-bundle-"));
-  const loaded = readConfig();
-  loaded.config.dataDir = dir;
-  loaded.config.databaseUrl = `sqlite://${join(dir, "board.db")}`;
-  loaded.config.version = "1.1.0";
-  const ctx = await createContext({ loaded, migrate: true });
-  const extensionDir = join(dir, "extensions");
-  const file = join(extensionDir, "local-theme.pmext");
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-  const { id: _id, name: _name, ...themeTokens } = modern;
-  const install = async ({
-    name = "Local theme",
-    engine = "^1.0.0",
-    badContrast = false,
-    tamper = false,
-    directory = false,
-  } = {}) => {
-    const metadata = Buffer.from(
-      JSON.stringify({
-        format: 1,
-        id: "local-theme",
-        kind: "theme",
-        tier: 1,
-        name,
-        engine,
-        version: "1.0.0",
-      }),
+it("ships every bundled theme off, valid, and in the same list once enabled", () =>
+  withBoard(async (ctx) => {
+    const shipped = listExtensions(ctx).filter(({ source }) => source === "bundled");
+    expect(shipped.map(({ key }) => key).sort()).toEqual(
+      bundledThemes.map(({ manifest }) => manifest.id).sort(),
     );
-    const data = Buffer.from(
-      JSON.stringify(
-        badContrast
-          ? { ...themeTokens, light: { ...themeTokens.light, text: themeTokens.light.bg } }
-          : themeTokens,
-      ),
-    );
-    const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest();
-    const signature = sign(
-      null,
-      Buffer.concat([Buffer.from("postmodem-theme-v1\0"), hash(metadata), hash(data)]),
-      privateKey,
-    );
-    const files = {
-      "postmodem.extension.json": metadata,
-      "tokens.json": tamper ? Buffer.concat([data, Buffer.from(" ")]) : data,
-      "signature.json": Buffer.from(JSON.stringify({ key: "test", signature: signature.toString("base64") })),
+    expect(shipped.every(({ on, problem }) => !on && !problem)).toBe(true);
+    expect(await switchExtension(ctx, "summit", true, null)).toBe("ok");
+    expect(ctx.settings.get(enabledExtensionsSetting)).toContain("theme:summit");
+    const summit = availableThemes(ctx).find(({ id }) => id === "summit")!;
+    expect(themeStylesheet(summit).css).toContain("tr.pm-unread");
+    expect(themeStylesheet(summit)).toBe(themeStylesheet(summit));
+  }));
+
+it("loads bundles from disk only on a scan, checks them, and asks for a fresh enable after removal", () =>
+  withBoard(async (ctx, dir) => {
+    const folder = join(dir, "extensions");
+    const file = join(folder, "local-theme.pmext");
+    const { id: _id, name: _name, ...tokens } = modern;
+    const manifest = {
+      format: 1,
+      id: "local-theme",
+      kind: "theme",
+      tier: 1,
+      name: "Local theme",
+      engine: "^1.0.0",
+      version: "1.0.0",
     };
-    if (directory) {
-      const unpacked = join(extensionDir, "local-theme");
-      await mkdir(unpacked, { recursive: true });
-      for (const [name, contents] of Object.entries(files)) await writeFile(join(unpacked, name), contents);
-    } else await writeFile(file, zipSync(files));
-  };
-  const entry = () => listExtensions(ctx).find(({ key }) => key === "local-theme");
-  try {
-    await mkdir(extensionDir);
-    await mkdir(join(dir, "theme-keys"));
-    await writeFile(join(dir, "theme-keys", "test.pem"), publicKey.export({ type: "spki", format: "pem" }));
-    await install({ tamper: true });
-    expect(entry()?.problem).toContain("signature verification failed");
+    const bundle = ({ meta = {}, data = tokens as unknown, css = "" } = {}) => ({
+      "postmodem.extension.json": Buffer.from(JSON.stringify({ ...manifest, ...meta })),
+      "tokens.json": Buffer.from(JSON.stringify(data)),
+      ...(css ? { "theme.css": Buffer.from(css) } : {}),
+    });
+    const install = async (files: Record<string, Uint8Array>) => {
+      await writeFile(file, zipSync(files));
+      ctx.extensions.scan();
+    };
+    const entry = () => listExtensions(ctx).find(({ key }) => key === "local-theme");
+    await mkdir(folder);
+
+    // Requests never read the disk: a bundle appears with the next scan.
+    await writeFile(file, zipSync(bundle()));
+    expect(entry()).toBeUndefined();
+    ctx.extensions.scan();
+    expect(entry()).toMatchObject({ source: "disk", on: false, problem: null });
+
+    await install(bundle({ meta: { engine: ">=2.0.0" } }));
+    expect(entry()?.problem).toEqual({ code: "engine", detail: ">=2.0.0" });
     expect(await switchExtension(ctx, "local-theme", true, null)).toBe("unavailable");
-    await install({ engine: ">=2.0.0" });
-    expect(entry()?.problem).toContain("requires Postmodem");
-    await install({ badContrast: true });
-    expect(entry()?.problem).toContain("light text/bg");
-    await install();
+    await install(bundle({ meta: { kind: "package" } }));
+    expect(entry()?.problem).toEqual({ code: "kind", detail: "package" });
+    await install(bundle({ meta: { signature: "x" } }));
+    expect(entry()?.problem?.code).toBe("manifest");
+    await install({ ...bundle(), "tokens.json": Buffer.from("{") });
+    expect(entry()?.problem).toEqual({ code: "malformed", detail: "tokens.json" });
+    await install({ ...bundle(), "extra.js": Buffer.from("") });
+    expect(entry()?.problem).toEqual({ code: "unreadable", detail: "extra.js" });
+    await install(bundle({ data: { ...tokens, light: { ...tokens.light, text: tokens.light.bg } } }));
+    expect(entry()?.problem?.code).toBe("contrast");
+    await install(bundle({ css: "body { background: url(https://example.com/x) }" }));
+    expect(entry()?.problem).toEqual({ code: "css", detail: "url(" });
+
+    await install(bundle({ css: ".site-header { letter-spacing: 0.1em; }" }));
     expect(entry()).toMatchObject({ on: false, problem: null });
     expect(await switchExtension(ctx, "local-theme", true, null)).toBe("ok");
-    await install({ name: "Replacement" });
+    const theme = availableThemes(ctx).find(({ id }) => id === "local-theme")!;
+    expect(themeStylesheet(theme).css).toContain("letter-spacing: 0.1em");
+
+    // Replacing the files keeps the theme on.
+    await install(bundle({ meta: { name: "Replacement" } }));
     expect(entry()).toMatchObject({ on: true, name: "Replacement" });
+
+    // Removing them makes it missing; putting them back needs an admin again.
     await rm(file);
+    ctx.extensions.scan();
     await reconcileMissingThemes(ctx);
     expect(entry()).toMatchObject({ missing: true, on: false });
-    await install({ directory: true });
-    expect(entry()).toMatchObject({ missing: false, on: false });
+    expect(ctx.settings.get(missingExtensionsSetting)).toEqual(["theme:local-theme"]);
+    expect(await switchExtension(ctx, "local-theme", true, null)).toBe("unavailable");
+    const unpacked = join(folder, "local-theme");
+    await mkdir(unpacked);
+    for (const [name, contents] of Object.entries(bundle())) await writeFile(join(unpacked, name), contents);
+    ctx.extensions.scan();
+    expect(entry()).toMatchObject({ missing: false, on: false, problem: null });
     expect(await switchExtension(ctx, "local-theme", true, null)).toBe("ok");
-    await install();
-    expect(entry()?.problem).toContain("duplicate");
-  } finally {
-    await ctx.db.close();
-    await rm(dir, { recursive: true, force: true });
-  }
+    expect(ctx.settings.get(missingExtensionsSetting)).toEqual([]);
+
+    // A directory and an archive with one ID.
+    await install(bundle());
+    expect(entry()?.problem).toEqual({ code: "duplicate", detail: "" });
+  }, "1.1.0"));
+
+it("keeps bundle CSS from loading anything from elsewhere", () => {
+  expect(checkThemeCss("a { color: red; } /* url( in a comment */")).toBeTruthy();
+  for (const css of [
+    "@import 'x.css';",
+    "a { background: URL(x) }",
+    "a { background: image-set('x' 1x) }",
+    "a { width: expression(1) }",
+    "a { background: u\\72l(x) }",
+    "a { content: '</style>' }",
+    `a { color: red; }${" ".repeat(64 * 1024)}`,
+  ])
+    expect(() => checkThemeCss(css)).toThrow();
 });
