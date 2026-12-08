@@ -990,6 +990,8 @@ admin-extension-disable = Wyłącz
 admin-extension-switch-error = Nie udało się zmienić stanu rozszerzenia.
 admin-extension-disk = Wolumin danych
 admin-extension-invalid = Nie można włączyć: { $reason }
+admin-extension-problem = Nie da się go użyć: { $reason }
+admin-extension-problem-reserved = inne rozszerzenie ma już identyfikator { $detail }
 admin-extension-problem-duplicate = istnieje zarówno katalog, jak i plik .pmext o tym identyfikatorze
 admin-extension-problem-unreadable = brakuje pliku, jest za duży lub nie da się go odczytać ({ $detail })
 admin-extension-problem-malformed = { $detail } nie jest poprawnym plikiem JSON
@@ -1000,7 +1002,10 @@ admin-extension-problem-tokens = tokeny motywu są nieprawidłowe ({ $detail })
 admin-extension-problem-contrast = kolory mają za mały kontrast ({ $detail })
 admin-extension-problem-css = CSS używa czegoś, czego motywy nie mogą używać ({ $detail })
 admin-extension-bundled = Dołączony
-admin-extension-missing = Brak plików
+admin-extension-missing = Włączone, ale na tym serwerze brakuje jego plików
+admin-extension-changed = Włączone dla innych plików niż te na tym serwerze
+admin-extension-unusable = Włączone, ale nie da się go użyć
+admin-extension-enable-changed = Włącz te pliki
 theme-unavailable = Niedostępny (używany jest Classic)
 
 ## FAQ i przewodnik po BBCode (#148, ADR 0029)

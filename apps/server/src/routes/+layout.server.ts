@@ -4,13 +4,17 @@ import { availableThemes } from "#lib/server/extensions.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import { readerTheme } from "#lib/server/platform.ts";
 import { missingRequired } from "#lib/server/profile-fields.ts";
+import { themeName } from "#lib/server/theme-bundles.ts";
 import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
   // Live updates (lib/live.ts) reload only this: the header's counts.
   depends("pm:header");
   const { config, settings } = locals.ctx;
-  const themes = availableThemes(locals.ctx).map(({ id, name }) => ({ id, name }));
+  const themes = availableThemes(locals.ctx).map((theme) => ({
+    id: theme.id,
+    name: themeName(theme, locals.locale),
+  }));
   const theme = locals.prefs.get(readerTheme);
   return {
     locale: locals.locale,

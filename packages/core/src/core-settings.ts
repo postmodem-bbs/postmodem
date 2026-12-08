@@ -98,12 +98,12 @@ export const avatarMaxHeight = defineSetting({
 /** The themes built into the image; theme bundles add more (ADR 0026). */
 export const THEME_IDS = ["classic", "modern", "terminal"] as const;
 
-export const themeIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
-export type ThemeId = string;
+/** An extension's key, whatever its kind: a theme's ID, a package's key (ADR 0026). */
+export const extensionKeySchema = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
 
-export const defaultTheme = defineSetting<ThemeId>({
+export const defaultTheme = defineSetting<string>({
   key: "core.board.defaultTheme",
-  schema: themeIdSchema,
+  schema: extensionKeySchema,
   default: "classic",
 });
 
@@ -231,26 +231,18 @@ export const signatureMaxLength = defineSetting({
 
 /**
  * The enabled extensions, every kind in one list (ADR 0026): ids such as `package:reports` or
- * `theme:modern`. Null means the defaults: the profile's packages (POSTMODEM_PROFILE) and every
- * built-in theme. Classic is on whatever the list says. Read through `enabledExtensions`.
+ * `theme:modern`. An extension from the data volume is enabled with the digest of the files
+ * the admin enabled, `theme:my-theme@<digest>` (ADR 0028), so changed files wait for an admin.
+ * Null means the defaults: the profile's packages (POSTMODEM_PROFILE) and every built-in
+ * theme. Classic is on whatever the list says. Read through `enabledExtensions`.
  */
 export const enabledExtensionsSetting = defineSetting<string[] | null>({
   key: "core.extensions.enabled",
   schema: z
-    .array(z.string().regex(/^(package|theme):[a-z][a-z0-9-]{0,63}$/))
+    .array(z.string().regex(/^(package|theme):[a-z][a-z0-9-]{0,63}(@[0-9a-f]{32})?$/))
     .max(500)
     .nullable(),
   default: null,
-});
-
-/**
- * Theme bundles that were enabled and then left the extensions folder, as ids like the list
- * above. Putting one back does not turn it on again: an admin enables it afresh (ADR 0026).
- */
-export const missingExtensionsSetting = defineSetting({
-  key: "core.extensions.missing",
-  schema: z.array(z.string().regex(/^(package|theme):[a-z][a-z0-9-]{0,63}$/)).max(500),
-  default: [],
 });
 
 /**
@@ -342,7 +334,6 @@ export function coreSettings(): SettingsRegistry {
     signatureMaxLength,
     enabledPackagesSetting,
     enabledExtensionsSetting,
-    missingExtensionsSetting,
     memberlistForGuests,
     digestHour,
     searchesPerMinute,

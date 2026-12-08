@@ -1,12 +1,15 @@
 {
   "manifest": {
-    "format": 1,
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
     "id": "summit",
     "kind": "theme",
     "tier": 1,
-    "name": "Summit",
+    "mode": "declarative",
     "version": "1.0.0",
-    "engine": "*"
+    "engine": "*",
+    "name": {
+      "en": "Summit"
+    }
   },
   "tokens": {
     "light": {

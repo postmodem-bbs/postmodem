@@ -1,12 +1,15 @@
 {
   "manifest": {
-    "format": 1,
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
     "id": "overworld",
     "kind": "theme",
     "tier": 1,
-    "name": "Overworld",
+    "mode": "declarative",
     "version": "1.0.0",
-    "engine": "*"
+    "engine": "*",
+    "name": {
+      "en": "Overworld"
+    }
   },
   "tokens": {
     "light": {

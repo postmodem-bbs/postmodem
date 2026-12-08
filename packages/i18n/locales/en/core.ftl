@@ -967,6 +967,8 @@ admin-extension-disable = Disable
 admin-extension-switch-error = This extension could not be changed.
 admin-extension-disk = Data volume
 admin-extension-invalid = Can't be enabled: { $reason }
+admin-extension-problem = Can't be used: { $reason }
+admin-extension-problem-reserved = another extension already has the ID { $detail }
 admin-extension-problem-duplicate = there is both a directory and a .pmext file with this ID
 admin-extension-problem-unreadable = a file is missing, too large or unreadable ({ $detail })
 admin-extension-problem-malformed = { $detail } isn't valid JSON
@@ -977,7 +979,10 @@ admin-extension-problem-tokens = the theme's tokens are invalid ({ $detail })
 admin-extension-problem-contrast = the colours don't have enough contrast ({ $detail })
 admin-extension-problem-css = the CSS uses something themes may not use ({ $detail })
 admin-extension-bundled = Bundled
-admin-extension-missing = Missing files
+admin-extension-missing = Enabled, but its files are missing on this server
+admin-extension-changed = Enabled for other files than the ones on this server
+admin-extension-unusable = Enabled, but it can't be used
+admin-extension-enable-changed = Enable these files
 theme-unavailable = Unavailable (using Classic)
 
 ## FAQ and BBCode guide (#148, ADR 0029)

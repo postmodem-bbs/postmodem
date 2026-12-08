@@ -1,22 +1,34 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Extensions on disk (ADR 0026): a directory or a `<id>.pmext` ZIP in <dataDir>/extensions,
 // with `postmodem.extension.json` at its root. This part knows nothing about any one kind:
-// it reads the folder and the files, checks the manifest every kind shares (format, id, kind,
-// name, version, engine range), and hands the rest to that kind's loader (themes:
-// theme-bundles.ts). A failed check becomes a problem code the admin panel translates.
-// Scans reuse what they read before for every bundle whose files haven't changed.
+// it reads the folder and the files, checks the manifest every kind shares
+// (PLATFORM-SERVICES §1), and hands the rest to that kind's loader (themes: theme-bundles.ts).
+// A failed check becomes a problem code the admin panel translates. Each bundle also gets a
+// digest of its files, which is what an admin enables (ADR 0028). Scans reuse what they read
+// before for every bundle whose files haven't changed.
+import { createHash } from "node:crypto";
 import { type Dirent, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { unzipSync } from "fflate";
+import { extensionKeySchema } from "@postmodem/core";
+import { Unzip, UnzipInflate } from "fflate";
 import semver from "semver";
 import { z } from "zod";
 
+/** Where installed bundles live (CONTAINERS.md §2.4); backups include it. */
+export const extensionsDir = (dataDir: string) => join(dataDir, "extensions");
+
 export const MANIFEST = "postmodem.extension.json";
+export const MANIFEST_SCHEMA = "https://schemas.postmodem.app/extension/1.json";
+/** Limits on the decoded bytes, whatever the archive says about itself. */
 const MAX_FILE = 64 * 1024;
+const MAX_TOTAL = 192 * 1024;
 const MAX_ARCHIVE = 256 * 1024;
+/** Compressed bytes fed to the inflater at a time, so a ZIP bomb stops near the limit. */
+const UNZIP_CHUNK = 512;
 
 export type ProblemCode =
   | "duplicate"
+  | "reserved"
   | "unreadable"
   | "malformed"
   | "manifest"
@@ -39,31 +51,39 @@ export class ExtensionProblem extends Error {
   }
 }
 
-export const extensionIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
+/** Shown in the admin panel and in a CSS comment: one line, no comment or markup characters. */
+const label = z
+  .string()
+  .min(1)
+  .max(80)
+  .regex(/^[^\n\r*/<>]+$/);
 
-const manifestSchema = z.object({
-  format: z.literal(1),
-  id: extensionIdSchema,
-  kind: z.string().max(20),
-  tier: z.number().int(),
-  name: z
-    .string()
-    .min(1)
-    .max(80)
-    .regex(/^[^\n\r*/<>]+$/),
+/** The manifest's shared fields (PLATFORM-SERVICES §1). Unknown keys are an error. */
+const manifestSchema = z.strictObject({
+  $schema: z.literal(MANIFEST_SCHEMA),
+  id: extensionKeySchema,
+  kind: z.enum(["package", "add-on", "module", "theme"]),
+  tier: z.union([z.literal(1), z.literal(2)]),
+  mode: z.enum(["declarative", "island", "inline"]),
   version: z.string().refine((value) => !!semver.valid(value)),
   engine: z
     .string()
     .max(120)
     .refine((value) => !!semver.validRange(value)),
+  name: z
+    .record(z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/), label)
+    .refine((names) => Object.hasOwn(names, "en"), { path: ["en"] }),
 });
 export type Manifest = z.infer<typeof manifestSchema>;
 
 /** Parses a schema, turning its first issue into a problem with the field's path. */
 export function parseWith<T>(schema: z.ZodType<T>, value: unknown, code: ProblemCode): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new ExtensionProblem(code, result.error.issues[0]?.path.join(".") ?? "");
-  return result.data;
+  if (result.success) return result.data;
+  const issue = result.error.issues[0];
+  const path = issue?.path.join(".") ?? "";
+  const keys = issue?.code === "unrecognized_keys" ? issue.keys.join(",") : "";
+  throw new ExtensionProblem(code, [path, keys].filter(Boolean).join("."));
 }
 
 /** The manifest fields every kind shares; `id` is the directory or file name. */
@@ -94,7 +114,19 @@ export type DiskExtension<T> = {
   manifest: Manifest | null;
   value: T | null;
   problem: Problem | null;
+  /** The digest of the bundle's files, as an admin enables it; null if they couldn't be read. */
+  digest: string | null;
 };
+
+/** A digest of a bundle's files: the same for a directory and a ZIP with the same contents. */
+export function bundleDigest(files: Record<string, Uint8Array>): string {
+  const hash = createHash("sha256");
+  for (const name of Object.keys(files).sort()) {
+    const bytes = files[name]!;
+    hash.update(`${name}\0${bytes.length}\0`).update(bytes);
+  }
+  return hash.digest("hex").slice(0, 32);
+}
 
 function readFile(path: string, limit: number) {
   const stat = lstatSync(path);
@@ -102,77 +134,131 @@ function readFile(path: string, limit: number) {
   return readFileSync(path);
 }
 
-/** Size and modification time of every file a bundle may hold: changes when any of them does. */
-function stamp(path: string, names: readonly string[]) {
-  return names
-    .map((name) => {
-      try {
-        const s = lstatSync(join(path, name));
-        return `${s.size}:${s.mtimeMs}`;
-      } catch {
-        return "-";
+/** A directory bundle's files: only the names a kind allows, each within the limit. */
+function readDirectory(path: string, allowed: readonly string[]): Record<string, Uint8Array> {
+  const files: Record<string, Uint8Array> = {};
+  let total = 0;
+  for (const entry of readdirSync(path, { withFileTypes: true })) {
+    if (!allowed.includes(entry.name) || !entry.isFile())
+      throw new ExtensionProblem("unreadable", entry.name);
+    const bytes = readFile(join(path, entry.name), MAX_FILE);
+    total += bytes.length;
+    if (total > MAX_TOTAL) throw new ExtensionProblem("unreadable", entry.name);
+    files[entry.name] = bytes;
+  }
+  return files;
+}
+
+/**
+ * A `.pmext` bundle's files. Sizes are counted as the bytes come out of the inflater, not taken
+ * from the archive's own headers, and the input is fed in small pieces so an archive that
+ * inflates to far more than the limits stops close to them.
+ */
+export function readArchive(bytes: Uint8Array, allowed: readonly string[]): Record<string, Uint8Array> {
+  const chunks: Record<string, Uint8Array[]> = {};
+  const done = new Set<string>();
+  let total = 0;
+  let failure: ExtensionProblem | null = null;
+  const unzip = new Unzip();
+  unzip.register(UnzipInflate);
+  unzip.onfile = (file) => {
+    if (failure) return;
+    if (!allowed.includes(file.name) || Object.hasOwn(chunks, file.name)) {
+      failure = new ExtensionProblem("unreadable", file.name);
+      return;
+    }
+    const parts: Uint8Array[] = [];
+    chunks[file.name] = parts;
+    let size = 0;
+    file.ondata = (error, chunk, final) => {
+      if (failure) return;
+      size += chunk?.length ?? 0;
+      total += chunk?.length ?? 0;
+      if (error || size > MAX_FILE || total > MAX_TOTAL) {
+        failure = new ExtensionProblem("unreadable", file.name);
+        return;
       }
-    })
-    .join("|");
+      parts.push(chunk);
+      if (final) done.add(file.name);
+    };
+    file.start();
+  };
+  try {
+    for (let at = 0; at < bytes.length && !failure; at += UNZIP_CHUNK)
+      unzip.push(bytes.subarray(at, at + UNZIP_CHUNK), at + UNZIP_CHUNK >= bytes.length);
+  } catch {
+    failure ??= new ExtensionProblem("unreadable", "");
+  }
+  if (failure) throw failure;
+  // Anything that isn't a ZIP gives no files rather than an error.
+  if (!Object.keys(chunks).length) throw new ExtensionProblem("unreadable", "");
+  const files: Record<string, Uint8Array> = {};
+  for (const [name, parts] of Object.entries(chunks)) {
+    if (!done.has(name)) throw new ExtensionProblem("unreadable", name);
+    files[name] = Buffer.concat(parts);
+  }
+  return files;
+}
+
+/** Changes when any file in a directory bundle, or the archive, changes. */
+function stamp(path: string, directory: boolean) {
+  const entry = (p: string) => {
+    const s = lstatSync(p);
+    return `${s.size}:${s.mtimeMs}`;
+  };
+  try {
+    if (!directory) return `f${entry(path)}`;
+    const names = readdirSync(path).sort();
+    return `d${names.map((name) => `${name}=${entry(join(path, name))}`).join("|")}`;
+  } catch {
+    return "-";
+  }
 }
 
 export function extensionFolder<T>(
   root: string,
   engineVersion: string,
-  loaders: Record<string, KindLoader<T>>,
+  loaders: Partial<Record<Manifest["kind"], KindLoader<T>>>,
 ) {
-  const allowed = [MANIFEST, ...new Set(Object.values(loaders).flatMap((l) => l.files))];
+  const allowed = [MANIFEST, ...new Set(Object.values(loaders).flatMap((l) => l?.files ?? []))];
   const cache = new Map<string, { stamp: string; result: DiskExtension<T> }>();
 
   function load(id: string, entry: Dirent): DiskExtension<T> {
     const path = join(root, entry.name);
     let manifest: Manifest | null = null;
+    let digest: string | null = null;
     try {
-      let read: (name: string) => Uint8Array | undefined;
-      if (entry.isDirectory()) {
-        read = (name) => {
-          try {
-            return readFile(join(path, name), MAX_FILE);
-          } catch (error) {
-            if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-            throw error instanceof ExtensionProblem ? error : new ExtensionProblem("unreadable", name);
-          }
-        };
-      } else {
-        const seen = new Set<string>();
-        let files: Record<string, Uint8Array>;
-        try {
-          files = unzipSync(readFile(path, MAX_ARCHIVE), {
-            filter(file) {
-              if (!allowed.includes(file.name) || seen.has(file.name) || file.originalSize > MAX_FILE)
-                throw new ExtensionProblem("unreadable", file.name);
-              seen.add(file.name);
-              return true;
-            },
-          });
-        } catch (error) {
-          throw error instanceof ExtensionProblem ? error : new ExtensionProblem("unreadable", entry.name);
-        }
-        read = (name) => files[name];
+      let files: Record<string, Uint8Array>;
+      try {
+        files = entry.isDirectory()
+          ? readDirectory(path, allowed)
+          : readArchive(readFile(path, MAX_ARCHIVE), allowed);
+      } catch (error) {
+        throw error instanceof ExtensionProblem ? error : new ExtensionProblem("unreadable", entry.name);
       }
-      const bytes = read(MANIFEST);
+      digest = bundleDigest(files);
+      const bytes = files[MANIFEST];
       if (!bytes) throw new ExtensionProblem("unreadable", MANIFEST);
       const raw = parseJson(bytes, MANIFEST);
       manifest = checkManifest(id, raw, engineVersion);
       const loader = loaders[manifest.kind];
       if (!loader) throw new ExtensionProblem("kind", manifest.kind);
-      return { id, manifest, value: loader.load(manifest, raw, read), problem: null };
+      const read = (name: string) => (Object.hasOwn(files, name) ? files[name] : undefined);
+      return { id, manifest, value: loader.load(manifest, raw, read), problem: null, digest };
     } catch (error) {
       const problem =
         error instanceof ExtensionProblem
           ? { code: error.code, detail: error.detail }
           : { code: "unreadable" as const, detail: (error as NodeJS.ErrnoException).code ?? "" };
-      return { id, manifest, value: null, problem };
+      return { id, manifest, value: null, problem, digest };
     }
   }
 
   return {
-    /** Reads the folder. Null when it exists but can't be read, so nothing counts as missing. */
+    /**
+     * Reads the folder. An empty list when there is no folder; null when it exists but can't be
+     * read. Either way only this process's view changes: nothing here writes board state.
+     */
     scan(): DiskExtension<T>[] | null {
       let entries: Dirent[];
       try {
@@ -189,20 +275,24 @@ export function extensionFolder<T>(
         const archive = entry.isFile() && entry.name.endsWith(".pmext");
         if (!archive && !entry.isDirectory()) continue;
         const id = archive ? entry.name.slice(0, -".pmext".length) : entry.name;
-        if (extensionIdSchema.safeParse(id).success) sources.set(id, [...(sources.get(id) ?? []), entry]);
+        if (extensionKeySchema.safeParse(id).success) sources.set(id, [...(sources.get(id) ?? []), entry]);
       }
       for (const id of cache.keys()) if (!sources.has(id)) cache.delete(id);
       return [...sources].map(([id, found]) => {
         if (found.length !== 1) {
           cache.delete(id);
-          return { id, manifest: null, value: null, problem: { code: "duplicate", detail: "" } };
+          return {
+            id,
+            manifest: null,
+            value: null,
+            problem: { code: "duplicate", detail: "" },
+            digest: null,
+          };
         }
         const entry = found[0]!;
-        const key = entry.isDirectory()
-          ? `d${stamp(join(root, entry.name), allowed)}`
-          : `f${stamp(root, [entry.name])}`;
+        const key = stamp(join(root, entry.name), entry.isDirectory());
         const cached = cache.get(id);
-        if (cached?.stamp === key) return cached.result;
+        if (cached?.stamp === key && key !== "-") return cached.result;
         const result = load(id, entry);
         cache.set(id, { stamp: key, result });
         return result;

@@ -7,6 +7,7 @@ import { fail } from "@sveltejs/kit";
 import { formatDateTime } from "#lib/format.ts";
 import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
 import { availableThemes } from "#lib/server/extensions.ts";
+import { themeName } from "#lib/server/theme-bundles.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 type Field =
@@ -87,7 +88,9 @@ export const load: PageServerLoad = ({ locals, url }) => {
   );
   return {
     dateLabels,
-    themeLabels: Object.fromEntries(availableThemes(locals.ctx).map(({ id, name }) => [id, name])),
+    themeLabels: Object.fromEntries(
+      availableThemes(locals.ctx).map((theme) => [theme.id, themeName(theme, locals.locale)]),
+    ),
     groups: GROUPS.map((g) => ({
       label: g.label,
       fields: g.fields
