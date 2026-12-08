@@ -124,7 +124,7 @@
       defaultValue={values.source}
       aria-describedby={form?.problem ? "posting-error source-hint" : "source-hint"}
     ></textarea>
-    <p class="muted" id="source-hint">{t("posting-bbcode-hint")}</p>
+    <p class="muted" id="source-hint">{t("posting-bbcode-hint")} <a href="/faq/bbcode" target="_blank">{t("posting-bbcode-guide")}</a></p>
 
     <div class="actions">
       <button type="submit" name="intent" value="submit">{data.mode === "editpost" ? t("posting-save") : t("posting-submit")}</button>

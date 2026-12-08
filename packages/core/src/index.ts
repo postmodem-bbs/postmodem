@@ -23,6 +23,7 @@ export * from "./domain/ranks.ts";
 export * from "./domain/search.ts";
 export * from "./domain/tree.ts";
 export * from "./domain/types.ts";
+export * from "./faq.ts";
 export * from "./log.ts";
 export * from "./member-preferences.ts";
 export * from "./packages.ts";

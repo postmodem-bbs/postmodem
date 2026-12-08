@@ -88,7 +88,7 @@
     <input id="subject" name="subject" maxlength="100" required autocomplete="off" defaultValue={form?.values?.subject ?? data.values.subject} />
     <label for="source">{t("posting-body")}</label>
     <textarea id="source" name="source" rows="12" required maxlength={data.maxLength} defaultValue={form?.values?.source ?? data.values.source}></textarea>
-    <p class="muted">{t("posting-bbcode-hint")}</p>
+    <p class="muted">{t("posting-bbcode-hint")} <a href="/faq/bbcode" target="_blank">{t("posting-bbcode-guide")}</a></p>
     <div class="actions">
       <button type="submit" name="intent" value="submit">{t("pm-send")}</button>
       <button type="submit" name="intent" value="preview" class="secondary">{t("posting-preview")}</button>

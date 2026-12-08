@@ -608,6 +608,12 @@ main:focus {
   min-height: 24px;
   line-height: 24px;
 }
+/* The FAQ's index of questions (#148): each link at least 24 px tall, as above. */
+.faq-index a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
 /* A profile: the card (avatar, name, rank, online) beside the facts; stacked on narrow screens. */
 .profile {
   display: flex;

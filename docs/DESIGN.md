@@ -411,7 +411,7 @@ disabled, which is how we keep feature parity with Przemo.
 | `staff` **(add-on)** | staff.php | |
 | `share` **(add-on)** | tellafriend.php | Web Share API, copy-link |
 | `announcements` **(add-on)** | board message | Scheduled, dismissible, per-page targeting |
-| `pages` **(add-on)** | FAQ editor | FAQ, rules, privacy and other static pages in Markdown |
+| `pages` **(add-on)** | — | The board's own static pages in Markdown. The FAQ editor is core ([ADR 0029](adr/0029-faq-editor-in-core.md)) |
 | `post-icons` **(add-on)** | post/topic icons | Per-theme icon sets |
 | `fun-bbcode` **(add-on)** | [fade], [scroll], FrEaK & l33t | Reduced-motion aware |
 | `presence` | who's online, records, last visitors | |

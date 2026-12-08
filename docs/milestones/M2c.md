@@ -80,7 +80,7 @@ covers package data only).
 | [#145](https://github.com/postmodem-bbs/postmodem/issues/145) | Forum pruning, by hand and on a schedule |
 | [#146](https://github.com/postmodem-bbs/postmodem/issues/146) | Mass e-mail to all members or a group |
 | [#147](https://github.com/postmodem-bbs/postmodem/issues/147) | Jump-to-forum box |
-| [#148](https://github.com/postmodem-bbs/postmodem/issues/148) | FAQ and BBCode guide |
+| [#148](https://github.com/postmodem-bbs/postmodem/issues/148) | FAQ the admins edit, and a BBCode guide built from the renderer's tags ([ADR 0029](../adr/0029-faq-editor-in-core.md)) |
 | [#149](https://github.com/postmodem-bbs/postmodem/issues/149) | PM outbox and save box (**decision**) |
 
 ## Open decisions
@@ -97,6 +97,10 @@ covers package data only).
    defined by the board's admins, in core (#150): "From" and "Website" come ready-made, and
    the importer turns the old fields (occupation, interests, the messenger IDs, Przemo's
    Gadu-Gadu, gender and custom fields) into fields of their own (#133).
+2. **FAQ** (#148, 2026-12-08, [ADR 0029](../adr/0029-faq-editor-in-core.md)): the FAQ is a
+   list of questions and answers the board's admins edit in core, starting from a built-in
+   list in English and Polish, instead of static text with the editor in the `pages` add-on.
+   The BBCode guide is generated from the renderer's tags.
 
 ## Done when
 

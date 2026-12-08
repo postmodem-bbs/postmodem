@@ -299,6 +299,18 @@ export const TOUR_TOPICS: DemoTopic[] = [
       ["kasia", "Zgłosiłam ten post moderatorom. / I've reported this post."],
     ],
   },
+  // The FAQ and the BBCode guide (#148): both linked from the header and the editor.
+  {
+    forum: "english",
+    title: "Where do I find the FAQ?",
+    posts: [
+      ["mika", "How do I make a list in a post? Is there a help page somewhere?"],
+      [
+        "admin",
+        "Two of them:\n[list]\n[*][b]FAQ[/b] at the top of every page: the common questions. We edit it in Admin → FAQ.\n[*]The [b]BBCode guide[/b], linked under the editor: every tag with an example, lists included.\n[/list]",
+      ],
+    ],
+  },
 ];
 
 /** Private messages. Unread ones show as a count in the recipient's header. */

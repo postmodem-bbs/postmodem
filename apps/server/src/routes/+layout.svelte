@@ -32,6 +32,7 @@
         <li><a href="/" aria-current={page.url.pathname === "/" ? "page" : undefined}>{t("nav-index")}</a></li>
         <li><a href="/search.php" aria-current={page.url.pathname === "/search.php" ? "page" : undefined}>{t("nav-search")}</a></li>
         <li><a href="/memberlist.php" aria-current={page.url.pathname === "/memberlist.php" ? "page" : undefined}>{t("nav-members")}</a></li>
+        <li><a href="/faq" aria-current={page.url.pathname === "/faq" ? "page" : undefined}>{t("nav-faq")}</a></li>
       </ul>
     </nav>
     <div class="account">
