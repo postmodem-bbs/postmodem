@@ -10,7 +10,7 @@
   <a href="https://github.com/postmodem-bbs/postmodem/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/postmodem-bbs/postmodem/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI"></a>
   <a href="https://github.com/postmodem-bbs/postmodem/actions/workflows/dco.yml"><img alt="DCO" src="https://img.shields.io/badge/DCO-sign--off_required-4a5560?style=for-the-badge"></a>
   <a href="#licence"><img alt="Licence: AGPL-3.0-or-later" src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-2b333a?style=for-the-badge"></a>
-  <a href="https://postmodem-bbs.github.io/postmodem/"><img alt="Website" src="https://img.shields.io/badge/website-postmodem--bbs.github.io-6cb8e6?style=for-the-badge&logo=githubpages&logoColor=white"></a>
+  <a href="https://postmodem-bbs.github.io/"><img alt="Website" src="https://img.shields.io/badge/website-postmodem--bbs.github.io-6cb8e6?style=for-the-badge&logo=githubpages&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@
   <a href="docs/guide/develop.md">Develop</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="docs/milestones/">Milestones</a> ·
-  <a href="https://postmodem-bbs.github.io/postmodem/">Website</a>
+  <a href="https://postmodem-bbs.github.io/">Website</a>
 </p>
 
 > **Status: an early preview (0.x). Not ready for production.** It is already a usable
