@@ -22,9 +22,12 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   : "$local_ref"
   # Only commits the remote doesn't have yet: since the remote's tip if we know it, otherwise
   # everything not on any remote-tracking branch (new branches, force-pushes after a rebase).
+  # Either way, commits already on a remote-tracking branch were checked when they got there:
+  # after `git merge origin/main`, main's squash commits (authored with a GitHub noreply
+  # address, accepted by the main guard) are in the range but aren't being pushed (#200).
   if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null &&
     git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
-    node "$root/scripts/dco.mjs" "$remote_sha..$local_sha" || status=1
+    node "$root/scripts/dco.mjs" "$remote_sha..$local_sha" --not --remotes || status=1
   else
     node "$root/scripts/dco.mjs" "$local_sha" --not --remotes || status=1
   fi
