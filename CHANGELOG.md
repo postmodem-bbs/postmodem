@@ -67,6 +67,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 - Client IP addresses are resolved through trusted proxy chains (#95), and logged with
   each request (#90).
 
+### Deprecated
+
+- `postmodem packages` is now an alias of `postmodem ext` for packages only, and will be
+  removed in a later release; use `postmodem ext list|enable|disable` (#194).
+
 ### Fixed
 
 - `pnpm cli` from a source checkout loads its translations (#166).

@@ -6,6 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   banProblem,
   banUser,
+  type ExtensionKind,
   followsProfile,
   type GroupKind,
   type Id,
@@ -324,17 +325,23 @@ export function banCommand(sub: string | undefined, args: string[]): Promise<num
   });
 }
 
-export const PACKAGES_HELP = `  packages list | enable <key> | disable <key>
-                installed packages and which are on (profile POSTMODEM_PROFILE until the
-                first change); running servers apply a change within a few seconds`;
-
 export const EXT_HELP = `  ext list | enable <id> | disable <id>
-                manage installed extensions`;
+                installed extensions (packages and themes) and which are on; packages
+                follow POSTMODEM_PROFILE until the first change; running servers apply a
+                change within a few seconds`;
 
-export async function packagesCommand(sub: string | undefined, args: string[], all = false): Promise<number> {
+export const PACKAGES_HELP = `  packages list | enable <key> | disable <key>
+                deprecated: the same as \`ext\`, limited to packages; will be removed`;
+
+/** `postmodem ext`: lists and switches extensions of the given kinds (every kind by default). */
+export async function extCommand(
+  sub: string | undefined,
+  args: string[],
+  kinds: ExtensionKind[] = ["package", "theme"],
+): Promise<number> {
   const ctx = await createContext({ migrate: true });
   try {
-    const entries = listExtensions(ctx).filter((entry) => all || entry.kind === "package");
+    const entries = listExtensions(ctx).filter((entry) => kinds.includes(entry.kind));
     if (sub === "list") {
       for (const entry of entries)
         console.log(
@@ -354,18 +361,24 @@ export async function packagesCommand(sub: string | undefined, args: string[], a
         console.error(
           result === "locked"
             ? `'${key}' is locked and stays on (see: postmodem ext list)`
-            : `no ${all ? "extension" : "package"} '${key}' (see: postmodem ext list)`,
+            : `no ${kinds.length === 1 ? kinds[0] : "extension"} '${key}' (see: postmodem ext list)`,
         );
         return 2;
       }
       console.log(`${key} ${sub}d`);
       return 0;
     }
-    console.error(`usage:\n${all ? EXT_HELP : PACKAGES_HELP}`);
+    console.error(`usage:\n${EXT_HELP}`);
     return 2;
   } finally {
     await ctx.db.close();
   }
+}
+
+/** `postmodem packages`: deprecated alias of `postmodem ext`, for packages only. */
+export function packagesCommand(sub: string | undefined, args: string[]): Promise<number> {
+  console.error("`postmodem packages` is deprecated and will be removed; use `postmodem ext`");
+  return extCommand(sub, args, ["package"]);
 }
 
 export const INVITE_HELP = `  invite create [--uses <n>] [--days <n>] [--note <text>] | list | revoke <id>
