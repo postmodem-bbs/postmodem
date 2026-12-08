@@ -87,6 +87,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Fixed
 
+- Registering works without JavaScript again, and no longer fails with "The form was
+  incomplete" when sent before the page has finished loading. On a board with more than one
+  web process, a settings change in **Admin** → **Settings** is no longer dropped as
+  "Nothing changed." (#207).
 - `pnpm cli` from a source checkout loads its translations (#166).
 - A Postgres board only reads its own schema, not others in the same database (#116).
 
