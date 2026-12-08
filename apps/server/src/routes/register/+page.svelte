@@ -52,7 +52,10 @@
   <p class="panel notice" role="status">{t("register-invite-only")}</p>
 {/if}
 <form method="POST" class="panel narrow form" novalidate {onsubmit}>
-  <input type="hidden" name="captcha" value={answer} />
+  <!-- `answer` is set by an effect, and effects don't run on the server: without the fallback the
+       page is sent with an empty field, which fails a form sent without JavaScript or before the
+       script starts (captcha.ts, NO_JS_WAIT_MS). -->
+  <input type="hidden" name="captcha" value={answer || data.answer} />
   {#if form?.throttled}
     <p class="form-error" role="alert">{t("register-error-throttled", { minutes: form.throttled })}</p>
   {:else if errors.captcha}
