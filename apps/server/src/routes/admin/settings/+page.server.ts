@@ -119,6 +119,10 @@ export const actions: Actions = {
   default: async ({ locals, url, request }) => {
     requireAdmin(locals, url, "admin.config");
     const { settings } = locals.ctx;
+    // Compare against what is stored, not this process's copy: another replica may have saved
+    // a change it hasn't read yet, and an unchanged-looking value would then not be written
+    // (AGENTS.md, "Code that runs on every request": several replicas share one database).
+    await settings.reload();
     const form = await request.formData();
     const errors: Record<string, string> = {};
     const changed: string[] = [];
