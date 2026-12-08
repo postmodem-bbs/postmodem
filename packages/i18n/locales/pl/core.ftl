@@ -576,7 +576,7 @@ admin-fields = Pola profilu
 admin-permissions = Uprawnienia
 admin-users = Użytkownicy
 admin-access = Bany i zaproszenia
-admin-packages = Pakiety
+admin-packages = Rozszerzenia
 admin-audit = Dziennik zdarzeń
 admin-stat-users = Użytkownicy
 admin-stat-forums = Fora
@@ -960,3 +960,16 @@ admin-field-error-limits = Sprawdź limity: liczby całkowite, minimum nie więk
 admin-field-error-invalid = Sprawdź formularz.
 admin-field-error-missing = To pole już nie istnieje.
 admin-field-error-confirm = Zaznacz pole, by potwierdzić.
+
+## Extensions (#186)
+admin-extension-kind = Rodzaj
+admin-extension-source = Źródło
+admin-extension-status = Stan
+admin-extension-kind-package = Pakiet
+admin-extension-kind-theme = Motyw
+admin-extension-built-in = Wbudowane
+admin-extension-on = Włączone
+admin-extension-off = Wyłączone
+admin-extension-enable = Włącz
+admin-extension-disable = Wyłącz
+admin-extension-switch-error = Nie udało się zmienić stanu rozszerzenia.

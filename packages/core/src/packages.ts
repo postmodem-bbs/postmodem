@@ -6,6 +6,7 @@
 // disabling one applies to a running board within seconds. This is the first-party API: the
 // SDK that third parties build on is frozen in M4, shaped by these packages.
 
+import { enabledExtensionsSetting, enabledPackagesSetting, THEME_IDS } from "./core-settings.ts";
 import type { Permissions } from "./domain/core-permissions.ts";
 import type { ContentHooks } from "./domain/hooks.ts";
 import type { CapabilityDef, Viewer } from "./domain/permissions.ts";
@@ -227,14 +228,33 @@ export const PROFILES = {
 } as const;
 export type ProfileName = keyof typeof PROFILES;
 
-/** The enabled set: the board setting when set, else the profile's list; unknown keys dropped. */
-export function enabledPackages(
-  installed: PackageDefinition[],
-  setting: PackageKey[] | null,
-  profile: ProfileName,
-): Set<PackageKey> {
-  const known = new Set(installed.map((p) => p.key));
-  return new Set((setting ?? PROFILES[profile]).filter((k) => known.has(k)));
+export type ExtensionKind = "package" | "theme";
+
+/** An extension's id in the enabled list: its kind and key, e.g. `theme:modern` (ADR 0026). */
+export const extensionId = (kind: ExtensionKind, key: string) => `${kind}:${key}`;
+
+/** True while no admin has switched an extension: packages follow the profile (ADR 0019). */
+export function followsProfile(settings: Settings): boolean {
+  return settings.get(enabledExtensionsSetting) === null && settings.get(enabledPackagesSetting) === null;
+}
+
+/**
+ * The enabled extensions, as ids (ADR 0026): the board's list once an admin has switched one,
+ * else the profile's packages and every built-in theme. A board that only has the package list
+ * from before #186 keeps it, with every built-in theme on.
+ */
+export function enabledExtensions(settings: Settings, profile: ProfileName): Set<string> {
+  const list = settings.get(enabledExtensionsSetting);
+  if (list) return new Set(list);
+  return new Set([
+    ...(settings.get(enabledPackagesSetting) ?? PROFILES[profile]).map((key) => extensionId("package", key)),
+    ...THEME_IDS.map((id) => extensionId("theme", id)),
+  ]);
+}
+
+/** The installed packages that are enabled. */
+export function enabledPackages(installed: PackageDefinition[], enabled: Set<string>): Set<PackageKey> {
+  return new Set(installed.map((p) => p.key).filter((key) => enabled.has(extensionId("package", key))));
 }
 
 /** Capability grants packages add to the built-in roles, by role key. */

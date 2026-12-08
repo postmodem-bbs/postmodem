@@ -78,5 +78,5 @@ Values are JSON, or plain text for strings. The ones people change most:
 | `core.newMembers.posts` | `3` | until then: no links in posts, no private messages |
 | `core.posting.floodSeconds`, `core.posting.perHour` | `15`, `30` | seconds between a member's posts, and posts per hour |
 | `core.urls.style` | `classic` | `classic` (phpBB2's `viewtopic.php?t=3`), `numbered` or `slug` ([ADR 0012](../adr/0012-configurable-permalinks.md)) |
-| `core.packages.enabled` | the profile's list | rather: `postmodem packages enable <key>` |
+| `core.extensions.enabled` | the profile's packages and every built-in theme | rather: `postmodem ext enable <id>`; replaces `core.packages.enabled` on the first switch |
 | `core.demo.enabled` | `false` | set by `postmodem demo`: the sign-in page offers the demo accounts |

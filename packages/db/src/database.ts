@@ -41,6 +41,7 @@ export interface Database {
    */
   syncIdSequences(): Promise<void>;
   settingsStore(): SettingsStore;
+  updateSettings<T>(fn: (store: SettingsStore, repos: Repositories) => Promise<T>): Promise<T>;
   /** Stores behind the platform services (M2b slice 10). */
   platform: { preferences: PreferenceStore; fields: FieldStore; docs: DocStore; counters: CounterStore };
   /**
@@ -80,7 +81,7 @@ export function createDatabase(engine: Engine): Database {
       });
     })());
 
-  const settings: SettingsStore = {
+  const settingsStore = (db: Kysely<Schema>): SettingsStore => ({
     async loadAll() {
       // Read as JSON text on both dialects: drivers disagree on whether jsonb arrives parsed.
       const rows = await db
@@ -111,7 +112,7 @@ export function createDatabase(engine: Engine): Database {
           .execute();
       }
     },
-  };
+  });
 
   return {
     dialect,
@@ -160,7 +161,14 @@ export function createDatabase(engine: Engine): Database {
         );
       }
     },
-    settingsStore: () => settings,
+    settingsStore: () => settingsStore(db),
+    updateSettings: (fn) =>
+      db.transaction().execute(async (trx) => {
+        // Acquire the write lock before reading, even when the setting has no row yet.
+        if (dialect === "pg") await sql`lock table settings in share row exclusive mode`.execute(trx);
+        else await sql`update settings set value = value where 0`.execute(trx);
+        return fn(settingsStore(trx), createRepositories(trx, dialect));
+      }),
     platform: {
       preferences: preferenceStore(db),
       fields: fieldStore(db),

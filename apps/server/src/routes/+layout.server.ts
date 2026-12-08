@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { boardName, registrationOpen, urlStyle } from "@postmodem/core";
+import { availableThemes } from "#lib/server/extensions.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import { readerTheme } from "#lib/server/platform.ts";
 import type { LayoutServerLoad } from "./$types";
@@ -11,6 +12,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
   return {
     locale: locals.locale,
     dates: locals.dates,
+    availableThemes: availableThemes(locals.ctx),
     theme: locals.prefs.get(readerTheme),
     colorScheme: locals.colorScheme,
     boardName: settings.get(boardName),

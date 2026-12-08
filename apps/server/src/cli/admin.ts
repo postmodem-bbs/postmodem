@@ -6,7 +6,8 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   banProblem,
   banUser,
-  enabledPackagesSetting,
+  type ExtensionKind,
+  followsProfile,
   type GroupKind,
   type Id,
   type Node,
@@ -14,6 +15,7 @@ import {
   type Repositories,
 } from "@postmodem/core";
 import { type AppContext, createContext } from "../lib/server/bootstrap.ts";
+import { listExtensions, switchExtension } from "../lib/server/extensions.ts";
 
 const DAY = 86_400_000;
 
@@ -323,47 +325,60 @@ export function banCommand(sub: string | undefined, args: string[]): Promise<num
   });
 }
 
-export const PACKAGES_HELP = `  packages list | enable <key> | disable <key>
-                installed packages and which are on (profile POSTMODEM_PROFILE until the
-                first change); running servers apply a change within a few seconds`;
+export const EXT_HELP = `  ext list | enable <id> | disable <id>
+                installed extensions (packages and themes) and which are on; packages
+                follow POSTMODEM_PROFILE until the first change; running servers apply a
+                change within a few seconds`;
 
-export async function packagesCommand(sub: string | undefined, args: string[]): Promise<number> {
+export const PACKAGES_HELP = `  packages list | enable <key> | disable <key>
+                deprecated: the same as \`ext\`, limited to packages; will be removed`;
+
+/** `postmodem ext`: lists and switches extensions of the given kinds (every kind by default). */
+export async function extCommand(
+  sub: string | undefined,
+  args: string[],
+  kinds: ExtensionKind[] = ["package", "theme"],
+): Promise<number> {
   const ctx = await createContext({ migrate: true });
   try {
-    const { packages, settings } = ctx;
-    const on = new Set(packages.enabled());
+    const entries = listExtensions(ctx).filter((entry) => kinds.includes(entry.kind));
     if (sub === "list") {
-      for (const p of packages.installed)
-        console.log(`${on.has(p.key) ? "on " : "off"}  ${p.key.padEnd(18)} T${p.tier}  ${p.description}`);
+      for (const entry of entries)
+        console.log(
+          `${entry.on ? "on " : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.description}`,
+        );
       console.log(
-        `\nprofile: ${ctx.config.profile}${settings.get(enabledPackagesSetting) === null ? " (the enabled set follows it)" : ""}`,
+        `\nprofile: ${ctx.config.profile}${followsProfile(ctx.settings) ? " (the enabled set follows it)" : ""}`,
       );
       return 0;
     }
     const key = args[0];
     if ((sub === "enable" || sub === "disable") && key) {
-      if (!packages.installed.some((p) => p.key === key)) {
-        console.error(`no package '${key}' (see: postmodem packages list)`);
+      const result = entries.some((entry) => entry.key === key)
+        ? await switchExtension(ctx, key, sub === "enable", null)
+        : "unknown";
+      if (result !== "ok") {
+        console.error(
+          result === "locked"
+            ? `'${key}' is locked and stays on (see: postmodem ext list)`
+            : `no ${kinds.length === 1 ? kinds[0] : "extension"} '${key}' (see: postmodem ext list)`,
+        );
         return 2;
       }
-      if (sub === "enable") on.add(key);
-      else on.delete(key);
-      await settings.set(enabledPackagesSetting, [...on].sort());
-      await ctx.db.repos.audit.append({
-        actorId: null,
-        action: `package.${sub}d`,
-        targetType: "package",
-        targetId: key,
-        details: {},
-      });
       console.log(`${key} ${sub}d`);
       return 0;
     }
-    console.error(`usage:\n${PACKAGES_HELP}`);
+    console.error(`usage:\n${EXT_HELP}`);
     return 2;
   } finally {
     await ctx.db.close();
   }
+}
+
+/** `postmodem packages`: deprecated alias of `postmodem ext`, for packages only. */
+export function packagesCommand(sub: string | undefined, args: string[]): Promise<number> {
+  console.error("`postmodem packages` is deprecated and will be removed; use `postmodem ext`");
+  return extCommand(sub, args, ["package"]);
 }
 
 export const INVITE_HELP = `  invite create [--uses <n>] [--days <n>] [--note <text>] | list | revoke <id>

@@ -54,6 +54,7 @@ test("introductions show avatars, signatures and a special rank", async ({ page 
 test("the English corner has a poll", async ({ page }) => {
   await openTopic(page, "English corner", "Which theme do you browse in?");
   await expect(page.getByText("Your favourite theme?")).toBeVisible();
+  await expect(page.getByText(/Classic stays available as the fallback/)).toBeVisible();
 });
 
 test("a locked topic says so", async ({ page }) => {

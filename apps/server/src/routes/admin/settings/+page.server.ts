@@ -13,6 +13,7 @@ import {
 import { fail } from "@sveltejs/kit";
 import { formatDateTime } from "#lib/format.ts";
 import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
+import { availableThemes } from "#lib/server/extensions.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 type Field =
@@ -99,6 +100,15 @@ export const load: PageServerLoad = ({ locals, url }) => {
         .filter((f) => settings.definition(f.key))
         .map((f) => {
           const value = settings.get(settings.definition(f.key)!);
+          if (f.key === defaultTheme.key) {
+            const options = availableThemes(locals.ctx);
+            return {
+              key: f.key,
+              type: "select" as const,
+              options,
+              value: options.some((id) => id === value) ? value : "classic",
+            };
+          }
           return { ...f, value: f.type === "list" ? (value as string[]).join("\n") : value };
         }),
     })),
@@ -126,6 +136,10 @@ export const actions: Actions = {
           .map((s) => s.trim())
           .filter(Boolean);
       else value = String(raw).replace(/\r\n/g, "\n");
+      if (f.key === defaultTheme.key && !availableThemes(locals.ctx).some((id) => id === value)) {
+        errors[f.key] = "invalid";
+        continue;
+      }
       if (JSON.stringify(value) === JSON.stringify(settings.get(def))) continue;
       try {
         await settings.set(def, value);

@@ -20,6 +20,8 @@ import {
   demoBoard,
   describeConfig,
   emailProblem,
+  enabledExtensionsSetting,
+  enabledPackagesSetting,
   hashPassword,
   installCorePermissions,
   PASSWORD_MIN,
@@ -35,6 +37,7 @@ import { backup, restore } from "../lib/server/backup.ts";
 import { type AppContext, createContext, readConfig } from "../lib/server/bootstrap.ts";
 import { DEMO_PASSWORD, seedDemo, seedLongTopic } from "../lib/server/demo.ts";
 import { demoAccountsTable, demoFiles, isDemoBoard, setupDemo } from "../lib/server/demo-setup.ts";
+import { availableThemes } from "../lib/server/extensions.ts";
 import { sendDigests } from "../lib/server/notifications.ts";
 import { INSTALLED_PACKAGES, packageMigrations, packagePermissions } from "../lib/server/packages.ts";
 import { seedDefaultRanks } from "../lib/server/ranks.ts";
@@ -43,7 +46,9 @@ import { copyLegacyFiles, uploadsDir } from "../lib/server/uploads.ts";
 import {
   BAN_HELP,
   banCommand,
+  EXT_HELP,
   expireLegacyPasswords,
+  extCommand,
   FORUM_HELP,
   forumCommand,
   GROUP_HELP,
@@ -94,6 +99,7 @@ ${GROUP_HELP}
 ${FORUM_HELP}
 ${BAN_HELP}
 ${INVITE_HELP}
+${EXT_HELP}
 ${PACKAGES_HELP}
   settings list | get <key> | set <key> <value>
                 show or change board settings (values are JSON, or plain text for
@@ -151,6 +157,13 @@ async function settingsCommand(sub: "list" | "get" | "set", args: string[]): Pro
       value = args.slice(1).join(" ");
     }
     try {
+      if (key === "core.board.defaultTheme" && !availableThemes(ctx).some((id) => id === value))
+        throw new Error("choose an enabled theme");
+      // Read only until the first switch moves it into core.extensions.enabled (#186).
+      if (def.key === enabledPackagesSetting.key && settings.get(enabledExtensionsSetting) !== null)
+        throw new Error(
+          "core.packages.enabled is no longer read; switch packages with: postmodem ext enable|disable <key>",
+        );
       const saved = await settings.set(def, value);
       console.log(`${key} = ${JSON.stringify(saved)}`);
       return 0;
@@ -792,6 +805,8 @@ async function main(argv: string[]): Promise<number> {
       return banCommand(sub, argv.slice(2));
     case "invite":
       return inviteCommand(sub, argv.slice(2));
+    case "ext":
+      return extCommand(sub, argv.slice(2));
     case "packages":
       return packagesCommand(sub, argv.slice(2));
     case "backup": {
