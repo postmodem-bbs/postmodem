@@ -16,7 +16,9 @@
   <table>
     <thead><tr><th scope="col">{t("admin-packages")}</th><th scope="col">{t("admin-extension-kind")}</th><th scope="col">{t("admin-extension-source")}</th><th scope="col">{t("admin-extension-status")}</th></tr></thead>
     <tbody>
-      {#each data.extensions as p (p.key)}
+      {#each data.extensions as p (`${p.kind}:${p.source}:${p.key}`)}
+        {@const canDisable = !p.locked && p.enabled}
+        {@const canEnable = !p.locked && (!p.enabled || p.changed) && !p.problem && !p.missing}
         <tr>
           <th scope="row">
             <strong>{p.name}</strong> <span class="muted">({p.key}, T{p.tier}, {p.version})</span>
@@ -29,12 +31,19 @@
           <td>{t(`admin-extension-kind-${p.kind}`)}</td>
           <td>{t(`admin-extension-${p.source}`)}</td>
           <td>
-            {t(p.missing ? "admin-extension-missing" : p.on ? "admin-extension-on" : "admin-extension-off")}
-            {#if p.problem}<br />{t("admin-extension-invalid", { reason: t(`admin-extension-problem-${p.problem.code}`, { detail: p.problem.detail }) })}{/if}
-            {#if !p.locked && !p.problem && !p.missing}
+            {#if p.on}
+              {t("admin-extension-on")}
+            {:else if p.enabled}
+              {t(p.missing ? "admin-extension-missing" : p.changed ? "admin-extension-changed" : "admin-extension-unusable")}
+            {:else}
+              {t("admin-extension-off")}
+            {/if}
+            {#if p.problem}<br />{t(p.enabled ? "admin-extension-problem" : "admin-extension-invalid", { reason: t(`admin-extension-problem-${p.problem.code}`, { detail: p.problem.detail }) })}{/if}
+            {#if canDisable || canEnable}
               <form method="POST">
                 <input type="hidden" name="id" value={p.key} />
-                <button name="switch" value={p.on ? "disable" : "enable"}>{t(p.on ? "admin-extension-disable" : "admin-extension-enable")}</button>
+                {#if canDisable}<button name="switch" value="disable">{t("admin-extension-disable")}</button>{/if}
+                {#if canEnable}<button name="switch" value="enable">{t(p.changed ? "admin-extension-enable-changed" : "admin-extension-enable")}</button>{/if}
               </form>
             {/if}
           </td>

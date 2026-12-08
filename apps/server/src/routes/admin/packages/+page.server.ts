@@ -13,7 +13,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
   return {
     profile: locals.ctx.config.profile,
     followsProfile: followsProfile(locals.ctx.settings),
-    extensions: listExtensions(locals.ctx),
+    extensions: listExtensions(locals.ctx, locals.locale),
   };
 };
 

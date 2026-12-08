@@ -274,7 +274,7 @@ export async function createContext(opts: {
         try {
           for (const p of await settings.reload()) log.warn(p);
           await profileFields.reload();
-          if (extensions.scan()) await extensions.reconcile(db, settings, config.profile);
+          extensions.scan();
           const { version } = searchPlan(packages.searchContributions());
           if (await db.repos.search.scheduleRebuild(version)) worker.nudge();
         } catch (e) {

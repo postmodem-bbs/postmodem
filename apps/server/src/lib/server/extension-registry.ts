@@ -2,34 +2,61 @@
 // The extensions this process knows about (ADR 0026): built-in themes, the theme bundles that
 // ship with the image, and the last scan of <dataDir>/extensions. bootstrap.ts scans at startup
 // and on every settings refresh; requests only read what is here (extensions.ts).
-import { join } from "node:path";
-import {
-  coreSettings,
-  enabledExtensions,
-  enabledExtensionsSetting,
-  extensionId,
-  type Logger,
-  missingExtensionsSetting,
-  type ProfileName,
-  Settings,
-} from "@postmodem/core";
-import type { Database } from "@postmodem/db";
+// Nothing here writes board state. Replicas on different hosts may each have their own /data,
+// so what one replica finds on its disk is shown as that replica's view and never changes what
+// is enabled for the whole board (ADR 0028).
+import type { Logger } from "@postmodem/core";
 import { THEMES } from "@postmodem/ui";
-import { bundledThemes } from "./bundled-themes/index.ts";
-import { checkManifest, type DiskExtension, extensionFolder } from "./extension-files.ts";
+import { bundledThemes, type ShippedTheme } from "./bundled-themes/index.ts";
+import {
+  checkManifest,
+  type DiskExtension,
+  ExtensionProblem,
+  extensionFolder,
+  extensionsDir,
+} from "./extension-files.ts";
 import { type BundleTheme, parseTheme, themeLoader } from "./theme-bundles.ts";
 
 export const builtInThemes: BundleTheme[] = Object.values(THEMES).map((theme) => ({
   ...theme,
+  names: { en: theme.name },
   version: "",
   css: "",
 }));
 
-export function createExtensions(opts: { dataDir: string; version: string; log: Logger }) {
-  const shipped = bundledThemes.map(({ manifest, tokens, css }) =>
-    parseTheme(checkManifest(manifest.id, manifest, opts.version), manifest, tokens, css ?? ""),
+/** A shipped bundle that fails its checks is listed with the problem; the board still starts. */
+function loadShipped(bundle: ShippedTheme, version: string, log: Logger): DiskExtension<BundleTheme> {
+  const id = bundle.manifest.id;
+  try {
+    const manifest = checkManifest(id, bundle.manifest, version);
+    return {
+      id,
+      manifest,
+      value: parseTheme(manifest, bundle.tokens, bundle.css ?? ""),
+      problem: null,
+      digest: null,
+    };
+  } catch (error) {
+    const problem =
+      error instanceof ExtensionProblem
+        ? { code: error.code, detail: error.detail }
+        : { code: "malformed" as const, detail: String(error) };
+    log.warn("shipped theme bundle fails its checks", { id, ...problem });
+    return { id, manifest: null, value: null, problem, digest: null };
+  }
+}
+
+export function createExtensions(opts: {
+  dataDir: string;
+  version: string;
+  log: Logger;
+  /** The shipped bundles; tests pass their own. */
+  shipped?: ShippedTheme[];
+}) {
+  const shipped = (opts.shipped ?? bundledThemes).map((bundle) =>
+    loadShipped(bundle, opts.version, opts.log),
   );
-  const folder = extensionFolder(join(opts.dataDir, "extensions"), opts.version, { theme: themeLoader });
+  const folder = extensionFolder(extensionsDir(opts.dataDir), opts.version, { theme: themeLoader });
   let disk: DiskExtension<BundleTheme>[] | null = null;
 
   /** Re-reads the folder. False when it can't be read; the last scan stays. */
@@ -43,38 +70,9 @@ export function createExtensions(opts: { dataDir: string; version: string; log: 
 
   return {
     shipped,
-    /** The last scan of the folder; null until one has succeeded. */
+    /** The last scan of the folder; null until one has succeeded. A new array after each scan. */
     disk: () => disk,
     scan,
-    /**
-     * Moves enabled themes whose files left the folder to the missing list, so putting them
-     * back needs an admin again (ADR 0026). Runs after a scan, never on a request.
-     */
-    async reconcile(db: Database, settings: Settings, profile: ProfileName) {
-      const found = disk;
-      if (!found) return;
-      const present = new Set(
-        [...builtInThemes, ...shipped, ...found].map(({ id }) => extensionId("theme", id)),
-      );
-      const absent = (ids: Set<string>) =>
-        [...ids].filter((id) => id.startsWith("theme:") && !present.has(id));
-      if (!absent(enabledExtensions(settings, profile)).length) return;
-      await db.updateSettings(async (store) => {
-        const current = new Settings(coreSettings(), store);
-        await current.init();
-        const enabled = enabledExtensions(current, profile);
-        const missing = new Set(absent(enabled));
-        if (!missing.size) return;
-        await current.set(
-          enabledExtensionsSetting,
-          [...enabled].filter((id) => !missing.has(id)),
-        );
-        await current.set(missingExtensionsSetting, [
-          ...new Set([...current.get(missingExtensionsSetting), ...missing]),
-        ]);
-      });
-      await settings.reload();
-    },
   };
 }
 export type Extensions = ReturnType<typeof createExtensions>;

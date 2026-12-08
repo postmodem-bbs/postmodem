@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import Slot from "#lib/components/Slot.svelte";
-  import "../app.css";
+  import "../layers.css";
   import { LANGUAGE_NAMES, SUPPORTED, translator } from "@postmodem/i18n";
   import { invalidate } from "$app/navigation";
   import { page } from "$app/state";

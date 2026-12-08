@@ -15,7 +15,7 @@ import {
   type Repositories,
 } from "@postmodem/core";
 import { type AppContext, createContext } from "../lib/server/bootstrap.ts";
-import { listExtensions, reconcileMissingThemes, switchExtension } from "../lib/server/extensions.ts";
+import { listExtensions, switchExtension } from "../lib/server/extensions.ts";
 
 const DAY = 86_400_000;
 
@@ -333,6 +333,16 @@ export const EXT_HELP = `  ext list | enable <id> | disable <id>
 export const PACKAGES_HELP = `  packages list | enable <key> | disable <key>
                 deprecated: the same as \`ext\`, limited to packages; will be removed`;
 
+/**
+ * One word for an extension's state: on, off, or enabled but unusable on this server because
+ * its files are missing, changed since it was enabled, or fail a check.
+ */
+function extensionState(entry: { on: boolean; enabled: boolean; missing: boolean; changed: boolean }) {
+  if (entry.on) return "on";
+  if (!entry.enabled) return "off";
+  return entry.missing ? "missing" : entry.changed ? "changed" : "invalid";
+}
+
 /** `postmodem ext`: lists and switches extensions of the given kinds (every kind by default). */
 export async function extCommand(
   sub: string | undefined,
@@ -341,12 +351,11 @@ export async function extCommand(
 ): Promise<number> {
   const ctx = await createContext({ migrate: true });
   try {
-    await reconcileMissingThemes(ctx);
     const entries = listExtensions(ctx).filter((entry) => kinds.includes(entry.kind));
     if (sub === "list") {
       for (const entry of entries)
         console.log(
-          `${entry.missing ? "missing" : entry.on ? "on" : "off"}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.source}  ${entry.problem ? `invalid: ${entry.problem.code}${entry.problem.detail && ` (${entry.problem.detail})`}` : entry.description}`,
+          `${extensionState(entry).padEnd(7)}  ${entry.key.padEnd(18)} T${entry.tier}  ${entry.kind}  ${entry.source}  ${entry.problem ? `invalid: ${entry.problem.code}${entry.problem.detail && ` (${entry.problem.detail})`}` : entry.description}`,
         );
       console.log(
         `\nprofile: ${ctx.config.profile}${followsProfile(ctx.settings) ? " (the enabled set follows it)" : ""}`,
@@ -363,7 +372,7 @@ export async function extCommand(
           result === "locked"
             ? `'${key}' is locked and stays on (see: postmodem ext list)`
             : result === "unavailable"
-              ? `'${key}' is missing or invalid and can't be enabled (see: postmodem ext list)`
+              ? `'${key}' is missing here or invalid and can't be enabled (see: postmodem ext list)`
               : `no ${kinds.length === 1 ? kinds[0] : "extension"} '${key}' (see: postmodem ext list)`,
         );
         return 2;

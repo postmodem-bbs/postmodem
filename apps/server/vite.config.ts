@@ -47,7 +47,7 @@ export default defineConfig(({ command }) => {
     ssr: {
       noExternal: dev
         ? [/^@postmodem\//, "nodemailer"]
-        : [/^@postmodem\//, "nodemailer", "zod", "iovalkey", "fflate", "semver"],
+        : [/^@postmodem\//, "nodemailer", "zod", "iovalkey", "fflate", "semver", "css-tree"],
     },
     test: { include: ["src/**/*.test.ts"] },
   };

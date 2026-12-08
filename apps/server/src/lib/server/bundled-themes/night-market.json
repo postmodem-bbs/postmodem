@@ -1,12 +1,15 @@
 {
   "manifest": {
-    "format": 1,
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
     "id": "night-market",
     "kind": "theme",
     "tier": 1,
-    "name": "Night Market",
+    "mode": "declarative",
     "version": "1.0.0",
-    "engine": "*"
+    "engine": "*",
+    "name": {
+      "en": "Night Market"
+    }
   },
   "tokens": {
     "light": {

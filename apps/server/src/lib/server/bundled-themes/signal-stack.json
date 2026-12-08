@@ -1,12 +1,15 @@
 {
   "manifest": {
-    "format": 1,
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
     "id": "signal-stack",
     "kind": "theme",
     "tier": 1,
-    "name": "Signal Stack",
+    "mode": "declarative",
     "version": "1.0.0",
-    "engine": "*"
+    "engine": "*",
+    "name": {
+      "en": "Signal Stack"
+    }
   },
   "tokens": {
     "light": {

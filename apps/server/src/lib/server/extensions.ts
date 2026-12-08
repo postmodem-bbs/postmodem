@@ -2,99 +2,166 @@
 // The board's extension list (ADR 0026): built-in packages and themes, shipped theme bundles and
 // bundles on disk, as the admin panel and the CLI show them, and the switch that enables one.
 // Everything here reads the registry in memory (extension-registry.ts), never the disk. Whether
-// each extension is on is the board's one enabled list (`core.extensions.enabled`).
+// each extension is on is the board's one enabled list (`core.extensions.enabled`); a bundle
+// from the data volume is enabled with the digest of its files (ADR 0028), so files that change
+// or disappear on one replica switch nothing off for the board: they make the bundle unusable
+// on that replica until the files match again or an admin decides.
 import { createHash } from "node:crypto";
 import {
   coreSettings,
   defaultTheme,
+  type ExtensionKind,
   enabledExtensions,
   enabledExtensionsSetting,
   enabledPackagesSetting,
   extensionId,
   type Id,
-  missingExtensionsSetting,
   Settings,
 } from "@postmodem/core";
 import { themeCss } from "@postmodem/ui";
 import type { AppContext } from "./bootstrap.ts";
 import type { Problem } from "./extension-files.ts";
 import { builtInThemes } from "./extension-registry.ts";
-import type { BundleTheme } from "./theme-bundles.ts";
+import { type BundleTheme, themeName } from "./theme-bundles.ts";
+import { LAYER_ORDER } from "./theme-css.ts";
+
+type Source = "built-in" | "bundled" | "disk";
 
 type ThemeEntry = {
   id: string;
   theme: BundleTheme | null;
   version: string;
   problem: Problem | null;
-  source: "built-in" | "bundled" | "disk";
+  source: Source;
+  /** The digest an admin enables, for a bundle from the data volume. */
+  digest: string | null;
+  /** In the board's enabled list, whether or not it can be used here. */
+  enabled: boolean;
+  /** Enabled and usable: readers get it. */
   on: boolean;
+  /** Enabled, but this replica has no files for it. */
   missing: boolean;
+  /** Enabled for other files than the ones this replica has. */
+  changed: boolean;
 };
+
+/** The enabled list's entries for one extension: `kind:key`, or `kind:key@digest`. */
+const entriesFor = (enabled: Set<string>, kind: ExtensionKind, key: string) =>
+  [...enabled].filter((id) => id === extensionId(kind, key) || id.startsWith(`${extensionId(kind, key)}@`));
 
 function installedThemes(ctx: AppContext): ThemeEntry[] {
   const enabled = enabledExtensions(ctx.settings, ctx.config.profile);
-  const isOn = (id: string) => enabled.has(extensionId("theme", id));
-  const builtIn = builtInThemes.map((theme) => ({
-    id: theme.id,
-    theme,
-    version: ctx.config.version,
-    problem: null,
-    source: "built-in" as const,
-    on: theme.id === "classic" || isOn(theme.id),
-    missing: false,
-  }));
-  const shipped = ctx.extensions.shipped.map((theme) => ({
-    id: theme.id,
-    theme,
-    version: theme.version,
-    problem: null,
-    source: "bundled" as const,
-    on: isOn(theme.id),
-    missing: false,
-  }));
+  const inList = (id: string) => enabled.has(extensionId("theme", id));
+  const builtIn = builtInThemes.map((theme): ThemeEntry => {
+    const on = theme.id === "classic" || inList(theme.id);
+    return {
+      id: theme.id,
+      theme,
+      version: ctx.config.version,
+      problem: null,
+      source: "built-in",
+      digest: null,
+      enabled: on,
+      on,
+      missing: false,
+      changed: false,
+    };
+  });
+  const shipped = ctx.extensions.shipped.map(
+    ({ id, value, manifest, problem }): ThemeEntry => ({
+      id,
+      theme: value,
+      version: manifest?.version ?? "",
+      problem,
+      source: "bundled",
+      digest: null,
+      enabled: inList(id),
+      on: !!value && inList(id),
+      missing: false,
+      changed: false,
+    }),
+  );
   const reserved = new Set([
     "board",
     ...builtIn.map(({ id }) => id),
     ...shipped.map(({ id }) => id),
     ...ctx.packages.installed.map(({ key }) => key),
   ]);
-  const disk = ctx.extensions.disk();
-  const external = (disk ?? [])
-    .filter(({ id }) => !reserved.has(id))
-    .map(({ id, value, manifest, problem }) => ({
-      id,
-      theme: value,
-      version: manifest?.version ?? "",
-      problem,
-      source: "disk" as const,
-      on: !!value && isOn(id),
-      missing: false,
-    }));
-  const present = new Set([...reserved, ...external.map(({ id }) => id)]);
-  const listed = [...enabled, ...ctx.settings.get(missingExtensionsSetting)].flatMap((id) =>
-    id.startsWith("theme:") ? [id.slice("theme:".length)] : [],
+  const external = (ctx.extensions.disk() ?? []).map(
+    ({ id, value, manifest, problem, digest }): ThemeEntry => {
+      // A bundle whose ID something else has is listed, so the admin sees why it isn't offered.
+      if (reserved.has(id))
+        return {
+          id,
+          theme: null,
+          version: manifest?.version ?? "",
+          problem: { code: "reserved", detail: id },
+          source: "disk",
+          digest,
+          enabled: false,
+          on: false,
+          missing: false,
+          changed: false,
+        };
+      const entries = entriesFor(enabled, "theme", id);
+      const approved = !!digest && entries.includes(extensionId("theme", id, digest));
+      return {
+        id,
+        theme: value,
+        version: manifest?.version ?? "",
+        problem,
+        source: "disk",
+        digest,
+        enabled: entries.length > 0,
+        on: !!value && approved,
+        missing: false,
+        changed: entries.length > 0 && !approved,
+      };
+    },
   );
-  const missing = (disk ? [...new Set(listed)] : [])
-    .filter((id) => !present.has(id))
-    .map((id) => ({
+  // Enabled ids with no extension behind them on this replica: shown, so they can be disabled.
+  const present = new Set([...reserved, ...external.map(({ id }) => id)]);
+  const missing = [
+    ...new Set(
+      [...enabled].flatMap((entry) => {
+        const match = /^theme:([a-z][a-z0-9-]*)(@|$)/.exec(entry);
+        return match && !present.has(match[1]!) ? [match[1]!] : [];
+      }),
+    ),
+  ].map(
+    (id): ThemeEntry => ({
       id,
       theme: null,
       version: "",
       problem: null,
-      source: "disk" as const,
+      source: "disk",
+      digest: null,
+      enabled: true,
       on: false,
       missing: true,
-    }));
+      changed: false,
+    }),
+  );
   return [...builtIn, ...shipped, ...external, ...missing];
 }
 
-/** Moves enabled themes whose files left the extensions folder to the missing list. */
-export function reconcileMissingThemes(ctx: AppContext) {
-  return ctx.extensions.reconcile(ctx.db, ctx.settings, ctx.config.profile);
-}
+const available = new WeakMap<AppContext, { key: unknown[]; themes: BundleTheme[] }>();
 
-export function availableThemes(ctx: AppContext) {
-  return installedThemes(ctx).flatMap(({ theme, on }) => (theme && on ? [theme] : []));
+/**
+ * The themes readers can use here. Cached until the next scan or settings reload, which give
+ * new values for everything it depends on.
+ */
+export function availableThemes(ctx: AppContext): BundleTheme[] {
+  const key = [
+    ctx.extensions.disk(),
+    ctx.settings.get(enabledExtensionsSetting),
+    ctx.settings.get(enabledPackagesSetting),
+  ];
+  const cached = available.get(ctx);
+  if (cached?.key.every((value, i) => value === key[i])) return cached.themes;
+  const themes = installedThemes(ctx).flatMap(({ theme, on }) => (theme && on ? [theme] : []));
+  available.set(ctx, { key, themes });
+  return themes;
 }
 
 export function resolveTheme(ctx: AppContext, preference: string) {
@@ -104,45 +171,50 @@ export function resolveTheme(ctx: AppContext, preference: string) {
 
 const stylesheets = new WeakMap<BundleTheme, { css: string; etag: string }>();
 
-/** A theme's stylesheet and its ETag, built once per loaded theme. */
+/**
+ * A theme's stylesheet and its ETag, built once per loaded theme: the layer order, the custom
+ * properties from the tokens, and the bundle's processed CSS in its own layer.
+ */
 export function themeStylesheet(theme: BundleTheme) {
   let sheet = stylesheets.get(theme);
   if (!sheet) {
-    const css = theme.css ? `${themeCss(theme)}\n${theme.css}` : themeCss(theme);
+    const css = `${LAYER_ORDER}\n${themeCss(theme)}${theme.css ? `${theme.css}\n` : ""}`;
     sheet = { css, etag: `"${createHash("sha256").update(css).digest("base64url").slice(0, 22)}"` };
     stylesheets.set(theme, sheet);
   }
   return sheet;
 }
 
-export function listExtensions(ctx: AppContext) {
+export function listExtensions(ctx: AppContext, locale = "en") {
   return [
-    ...ctx.packages.installed.map((p) => ({
-      key: p.key,
-      name: p.name,
-      description: p.description,
-      tier: p.tier,
-      version: p.version,
-      kind: "package" as const,
-      source: "built-in" as const,
-      problem: null as Problem | null,
-      missing: false,
-      on: ctx.packages.isEnabled(p.key),
-      locked: false,
-      privacyUnavailable: !!p.personalData && ctx.packages.privacyUnavailable(p.key),
-      personalData: p.personalData,
-    })),
-    ...installedThemes(ctx).map(({ id: key, theme, version, on, source, problem, missing }) => ({
+    ...ctx.packages.installed.map((p) => {
+      const on = ctx.packages.isEnabled(p.key);
+      return {
+        key: p.key,
+        name: p.name,
+        description: p.description,
+        tier: p.tier,
+        version: p.version,
+        kind: "package" as const,
+        source: "built-in" as Source,
+        problem: null as Problem | null,
+        digest: null as string | null,
+        enabled: on,
+        on,
+        missing: false,
+        changed: false,
+        locked: false,
+        privacyUnavailable: !!p.personalData && ctx.packages.privacyUnavailable(p.key),
+        personalData: p.personalData,
+      };
+    }),
+    ...installedThemes(ctx).map(({ id: key, theme, ...entry }) => ({
       key,
-      name: theme?.name ?? key,
+      ...entry,
+      name: theme ? themeName(theme, locale) : key,
       description: "",
       tier: 1,
-      version,
       kind: "theme" as const,
-      source,
-      problem,
-      missing,
-      on,
       locked: key === "classic",
       privacyUnavailable: false,
       personalData: undefined,
@@ -152,7 +224,11 @@ export function listExtensions(ctx: AppContext) {
 
 export type SwitchResult = "ok" | "unknown" | "locked" | "unavailable";
 
-/** Switches one extension and writes its audit entry in the same transaction. */
+/**
+ * Switches one extension and writes its audit entry in the same transaction. Enabling a bundle
+ * from the data volume enables the files this replica has; disabling removes every entry for it,
+ * whatever files it was enabled for.
+ */
 export async function switchExtension(
   ctx: AppContext,
   key: string,
@@ -162,28 +238,22 @@ export async function switchExtension(
   const entry = listExtensions(ctx).find((candidate) => candidate.key === key);
   if (!entry) return "unknown";
   if (entry.locked) return "locked";
-  if (entry.missing || (on && entry.problem)) return "unavailable";
+  if (on && (entry.missing || entry.problem)) return "unavailable";
   await ctx.db.updateSettings(async (store, repos) => {
     const settings = new Settings(coreSettings(), store);
     await settings.init();
     const enabled = enabledExtensions(settings, ctx.config.profile);
-    const id = extensionId(entry.kind, key);
-    if (on) enabled.add(id);
-    else enabled.delete(id);
+    for (const id of entriesFor(enabled, entry.kind, key)) enabled.delete(id);
+    if (on) enabled.add(extensionId(entry.kind, key, entry.digest ?? undefined));
     await settings.set(enabledExtensionsSetting, [...enabled].sort());
     // The package list from before #186 now lives in the list above.
     if (settings.get(enabledPackagesSetting) !== null) await settings.set(enabledPackagesSetting, null);
-    if (on)
-      await settings.set(
-        missingExtensionsSetting,
-        settings.get(missingExtensionsSetting).filter((missing) => missing !== id),
-      );
     await repos.audit.append({
       actorId,
       action: on ? "extension.enabled" : "extension.disabled",
       targetType: "extension",
       targetId: key,
-      details: { kind: entry.kind },
+      details: { kind: entry.kind, ...(on && entry.digest ? { digest: entry.digest } : {}) },
     });
   });
   await ctx.settings.reload();
