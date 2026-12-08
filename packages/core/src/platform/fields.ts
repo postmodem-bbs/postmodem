@@ -38,6 +38,8 @@ export interface FieldDef<T> {
   write: FieldRule;
   /** Personal data: part of the member's export and removed with their account. */
   personal?: boolean;
+  /** Listings may order by it, and its values get a DB index (PLATFORM-SERVICES §5). */
+  sortable?: boolean;
 }
 
 const KEY = /^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/;

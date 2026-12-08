@@ -728,5 +728,26 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
         );
       },
     },
+    "0022_profile_field_sort_indexes": {
+      // The member list sorts by profile fields shown in it (#144). A sortable field gets a
+      // partial index on its typed column (PLATFORM-SERVICES §5); the repository keeps them from
+      // now on, this builds them for fields that already are. The rule is copied, not imported:
+      // a migration stays what it was when it shipped.
+      async up(db: Db) {
+        const rows = await sql<{ id: number; key: string; type: string; placements: string }>`
+          select id, key, type, placements from profile_fields`.execute(db);
+        for (const f of rows.rows) {
+          const column = ["text", "link", "select"].includes(f.type)
+            ? "v_text"
+            : f.type === "number"
+              ? "v_int"
+              : null;
+          const shown = (JSON.parse(f.placements) as string[]).includes("memberlist");
+          if (!column || !shown || !/^custom\.[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(f.key)) continue;
+          await sql`create index if not exists ${sql.id(`field_values_user_sort_${Number(f.id)}`)}
+            on field_values_user (field, ${sql.id(column)}) where field = ${sql.lit(f.key)}`.execute(db);
+        }
+      },
+    },
   };
 }

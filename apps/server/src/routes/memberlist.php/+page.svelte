@@ -9,9 +9,16 @@
   const t = $derived(translator(data.locale));
   const urls = $derived(links());
   const href = (mode: string, order: string, start = 0) =>
-    `/memberlist.php?mode=${mode}&order=${order.toUpperCase()}${start ? `&start=${start}` : ""}`;
+    `/memberlist.php?mode=${encodeURIComponent(mode)}&order=${order.toUpperCase()}${start ? `&start=${start}` : ""}`;
   const sortLink = (mode: string) => href(mode, data.mode === mode && data.order === "asc" ? "desc" : mode === "posts" ? "desc" : "asc");
-  const sorted = (mode: string) => (data.mode === mode ? (data.order === "asc" ? "ascending" : "descending") : undefined);
+  // Top posters is the list by posts, most first: its header says so.
+  const sorted = (mode: string) =>
+    data.mode === mode || (mode === "posts" && data.mode === "topten")
+      ? data.order === "asc"
+        ? "ascending"
+        : "descending"
+      : undefined;
+  const top = $derived(data.mode === "topten");
 </script>
 
 <svelte:head>
@@ -19,15 +26,21 @@
 </svelte:head>
 
 <h1 class="page-title">{t("members-title")}</h1>
-<p>{t("users-count", { count: data.total })}</p>
+<p>
+  {t("users-count", { count: data.total })}
+  ·
+  {#if top}<a href="/memberlist.php">{t("members-all")}</a>{:else}<a href="/memberlist.php?mode=topten">{t("members-top")}</a>{/if}
+</p>
 <table class="forum-table">
-  <caption class="visually-hidden">{t("members-title")}</caption>
+  <caption class={top ? undefined : "visually-hidden"}>{top ? t("members-top-caption", { count: data.members.length }) : t("members-title")}</caption>
   <thead>
     <tr>
       <th scope="col" aria-sort={sorted("username")}><a href={sortLink("username")}>{t("members-name")}</a></th>
       <th scope="col" aria-sort={sorted("joined")}><a href={sortLink("joined")}>{t("post-author-joined")}</a></th>
       <th scope="col" class="num" aria-sort={sorted("posts")}><a href={sortLink("posts")}>{t("index-posts")}</a></th>
-      {#each data.columns as c (c.key)}<th scope="col">{c.title}</th>{/each}
+      {#each data.columns as c (c.key)}
+        <th scope="col" aria-sort={sorted(c.key)}>{#if c.sortable}<a href={sortLink(c.key)}>{c.title}</a>{:else}{c.title}{/if}</th>
+      {/each}
     </tr>
   </thead>
   <tbody>
@@ -44,4 +57,4 @@
     {/each}
   </tbody>
 </table>
-<Pagination total={data.total} perPage={data.perPage} start={data.start} href={(s) => href(data.mode, data.order, s)} {t} />
+<Pagination total={data.shown} perPage={data.perPage} start={data.start} href={(s) => href(data.mode, data.order, s)} {t} />

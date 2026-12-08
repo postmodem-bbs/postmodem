@@ -152,7 +152,7 @@ export const TOUR_MEMBERS: DemoMember[] = [
 /**
  * The board's own profile fields (#150), after the ready-made "From" and "Website": a birthday
  * (a date field: the member chooses whether the day and the year show) and a choice shown on
- * the post author card.
+ * the post author card and as a member-list column, which sorts the list (#144).
  */
 export const TOUR_FIELDS = [
   {
@@ -171,7 +171,7 @@ export const TOUR_FIELDS = [
     type: "select",
     options: ["Atari 65XE", "Commodore 64", "ZX Spectrum", "Amiga 500", "PC"],
     visibility: "everyone",
-    placements: ["profile", "author"],
+    placements: ["profile", "author", "memberlist"],
   },
 ] as const;
 

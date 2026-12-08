@@ -5,10 +5,13 @@ import { allows } from "./platform/fields.ts";
 import {
   ageOn,
   calendarToday,
+  canSortBy,
   fallsOn,
   type ProfileField,
   readFieldInput,
+  SORTABLE_KEY,
   shownDate,
+  sortColumn,
   toFieldDef,
   valueSchema,
 } from "./profile-fields.ts";
@@ -134,5 +137,52 @@ describe("who may read and change a field", () => {
       true,
     );
     expect(allows(toFieldDef(field({})).write, access(perms(9)))).toBe(false);
+  });
+});
+
+describe("sorting the member list by a field (#144)", () => {
+  const listed = (over: Partial<ProfileField>) => field({ placements: ["profile", "memberlist"], ...over });
+
+  it("sorts fields shown in the member list that have one comparable value", () => {
+    expect(sortColumn(listed({ type: "text" }))).toBe("vText");
+    expect(sortColumn(listed({ type: "link" }))).toBe("vText");
+    expect(sortColumn(listed({ type: "select" }))).toBe("vText");
+    expect(sortColumn(listed({ type: "number" }))).toBe("vInt");
+    expect(sortColumn(listed({ type: "textarea" }))).toBeNull();
+    // A date's order would tell the day or year a member hides.
+    expect(sortColumn(listed({ type: "date" }))).toBeNull();
+    expect(sortColumn(field({ type: "text" }))).toBeNull();
+    // Declared on the entity-field definition, as PLATFORM-SERVICES §5 has it.
+    expect(toFieldDef(listed({ type: "select" })).sortable).toBe(true);
+    expect(toFieldDef(listed({ type: "date" })).sortable).toBe(false);
+  });
+
+  it("only by fields the viewer may read for every member", () => {
+    expect(canSortBy(listed({ visibility: "everyone" }), perms(null))).toBe(true);
+    expect(canSortBy(listed({ visibility: "members" }), perms(null))).toBe(false);
+    expect(canSortBy(listed({ visibility: "members" }), perms(9))).toBe(true);
+    expect(canSortBy(listed({ visibility: "staff" }), perms(9))).toBe(false);
+    expect(canSortBy(listed({ visibility: "staff" }), perms(9, ["admin.access"]))).toBe(true);
+    // Seeing one's own value isn't seeing everyone's.
+    expect(canSortBy(listed({ visibility: "self" }), perms(9))).toBe(false);
+    expect(canSortBy(listed({ visibility: "self" }), perms(9, ["admin.users"]))).toBe(true);
+    expect(canSortBy(listed({ type: "date" }), perms(9, ["admin.users"]))).toBe(false);
+  });
+
+  it("indexes only keys of a strict grammar", () => {
+    for (const key of ["custom.from", "custom.f12", "custom.ggNumber"])
+      expect(SORTABLE_KEY.test(key)).toBe(true);
+    for (const key of [
+      "from",
+      "custom.",
+      "custom.1st",
+      "custom.gg-number",
+      "custom.a'b",
+      "custom.a b",
+      "custom.a\n",
+      `custom.${"a".repeat(65)}`,
+      `custom.new-${"0".repeat(8)}`,
+    ])
+      expect(SORTABLE_KEY.test(key)).toBe(false);
   });
 });

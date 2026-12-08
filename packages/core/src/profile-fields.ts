@@ -4,7 +4,7 @@
 // user (PLATFORM-SERVICES §5), under the key `custom.<name>`. This file is what a definition
 // means: the value it accepts, who may read and change it, how a form gives it and how it shows.
 import { z } from "zod";
-import { defineField, type FieldAccess, type FieldDef } from "./platform/fields.ts";
+import { allows, defineField, type FieldAccess, type FieldDef } from "./platform/fields.ts";
 
 export * from "./domain/profile-field.ts";
 
@@ -78,7 +78,15 @@ export function toFieldDef(f: ProfileField): FieldDef<unknown> {
     }
   };
   const write = (a: FieldAccess) => isAdmin(a) || (f.editable === "member" && isSelf(a));
-  return defineField({ key: f.key, target: "user", schema: valueSchema(f), read, write, personal: true });
+  return defineField({
+    key: f.key,
+    target: "user",
+    schema: valueSchema(f),
+    read,
+    write,
+    personal: true,
+    sortable: sortColumn(f) !== null,
+  });
 }
 
 export type FieldInputProblem = "required" | "invalid" | "short" | "long" | "small" | "large" | "date";
@@ -183,3 +191,42 @@ export function shownDate(d: DateValue): { month: number; day: number; year: num
   if (!d.showDay) return null;
   return { month: d.month, day: d.day, year: d.showYear ? d.year : null };
 }
+
+/**
+ * The typed column (PLATFORM-SERVICES §5) a field's member-list order reads, or null when the
+ * member list can't be sorted by it (#144). Only fields shown there are sortable, and only those
+ * with one comparable value: text, link and list fields by `v_text`, numbers by `v_int`. Long
+ * text isn't worth sorting, and a date would give away the day or year a member hides.
+ */
+export function sortColumn(f: Pick<ProfileField, "type" | "placements">): "vText" | "vInt" | null {
+  if (!f.placements.includes("memberlist")) return null;
+  switch (f.type) {
+    case "text":
+    case "link":
+    case "select":
+      return "vText";
+    case "number":
+      return "vInt";
+    case "textarea":
+    case "date":
+      return null;
+  }
+}
+
+/**
+ * Whether a viewer may sort the member list by a field: it is sortable and they may read every
+ * member's value. Otherwise the order would tell them values they can't see.
+ */
+export function canSortBy(f: ProfileField, perms: FieldAccess["perms"]): boolean {
+  return (
+    sortColumn(f) !== null && allows(toFieldDef(f).read, { perms, entityId: 0, node: null, ownerId: null })
+  );
+}
+
+/**
+ * The keys a sort index may be built for: a profile field's, in the entity-field key grammar
+ * (`defineField`). The key goes into the index's WHERE clause as a literal (a planner only uses
+ * a partial index whose condition it can match), so only this grammar is accepted, never a key
+ * quoted as it comes.
+ */
+export const SORTABLE_KEY = /^custom\.[a-zA-Z][a-zA-Z0-9]{0,63}$/;

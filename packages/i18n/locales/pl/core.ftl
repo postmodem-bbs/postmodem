@@ -553,6 +553,14 @@ search-error-author = Nie ma użytkownika o takiej nazwie.
 search-error-throttled = Za dużo wyszukiwań. Spróbuj za { $seconds } s.
 members-title = Użytkownicy
 members-name = Nazwa użytkownika
+members-top = Najaktywniejsi
+members-all = Wszyscy użytkownicy
+members-top-caption = { $count ->
+    [one] Użytkownik z największą liczbą postów
+    [few] { $count } użytkowników z największą liczbą postów
+    [many] { $count } użytkowników z największą liczbą postów
+   *[other] { $count } użytkownika z największą liczbą postów
+}
 posting-error-new-member-links = Nowi użytkownicy nie mogą jeszcze wstawiać linków. Napisz najpierw kilka postów.
 pm-error-new-member = Nowi użytkownicy nie mogą jeszcze wysyłać prywatnych wiadomości. Napisz najpierw kilka postów.
 register-invite-only = Rejestracja jest teraz możliwa tylko z zaproszeniem. Poproś administratora o link z zaproszeniem.
