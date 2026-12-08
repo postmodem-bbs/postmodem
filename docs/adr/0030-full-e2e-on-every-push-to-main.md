@@ -1,6 +1,6 @@
 # ADR 0030 — The full e2e suite runs on every push to `main`
 
-- Status: proposed · 2026-12-09 · amends [ADR 0025](0025-ci-by-release-tier.md) (what runs on
+- Status: accepted · 2026-12-09 · amends [ADR 0025](0025-ci-by-release-tier.md) (what runs on
   a push to `main`) and [CONTAINERS.md §6](../CONTAINERS.md#6-cicd-pipeline)
 
 ## Context
