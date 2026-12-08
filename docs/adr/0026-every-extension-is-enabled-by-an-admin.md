@@ -3,6 +3,9 @@
 - Status: accepted · 2026-11-30 · extends [ADR 0003](0003-two-tier-extensions.md) and
   [ADR 0020](0020-first-party-package-runtime.md); applies the lifecycle in
   [PLATFORM-SERVICES.md §14](../PLATFORM-SERVICES.md#14-lifecycle) to every kind of extension
+- Amended by [ADR 0028](0028-theme-bundles-unsigned-with-css.md) (proposed): bundles aren't
+  signed until the marketplace, and a bundle from the data volume is enabled for the files an
+  admin enabled, so changed files wait for an admin and the same files coming back are on again.
 
 ## Context
 
