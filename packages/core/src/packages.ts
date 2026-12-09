@@ -230,8 +230,12 @@ export type ProfileName = keyof typeof PROFILES;
 
 export type ExtensionKind = "package" | "theme";
 
-/** An extension's id in the enabled list: its kind and key, e.g. `theme:modern` (ADR 0026). */
-export const extensionId = (kind: ExtensionKind, key: string) => `${kind}:${key}`;
+/**
+ * An extension's id in the enabled list: its kind and key, e.g. `theme:modern` (ADR 0026), and
+ * for one from the data volume the digest of the files an admin enabled (ADR 0028).
+ */
+export const extensionId = (kind: ExtensionKind, key: string, digest?: string) =>
+  `${kind}:${key}${digest ? `@${digest}` : ""}`;
 
 /** True while no admin has switched an extension: packages follow the profile (ADR 0019). */
 export function followsProfile(settings: Settings): boolean {

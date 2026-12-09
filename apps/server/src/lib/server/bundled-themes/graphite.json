@@ -1,0 +1,89 @@
+{
+  "manifest": {
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
+    "id": "graphite",
+    "kind": "theme",
+    "tier": 1,
+    "mode": "declarative",
+    "version": "1.0.0",
+    "engine": "*",
+    "name": {
+      "en": "Graphite"
+    }
+  },
+  "tokens": {
+    "light": {
+      "bg": "#f6f6f6",
+      "surface": "#ffffff",
+      "surfaceAlt": "#ececec",
+      "text": "#202020",
+      "textMuted": "#555555",
+      "link": "#383838",
+      "linkHover": "#171717",
+      "border": "#b7b7b7",
+      "headerBg": "#292929",
+      "headerText": "#ffffff",
+      "focus": "#303030",
+      "danger": "#a52432",
+      "accent": "#383838",
+      "controlBg": "#ffffff",
+      "controlBorder": "#707070"
+    },
+    "dark": {
+      "bg": "#191919",
+      "surface": "#222222",
+      "surfaceAlt": "#2b2b2b",
+      "text": "#eaeaea",
+      "textMuted": "#bdbdbd",
+      "link": "#d0d0d0",
+      "linkHover": "#ffffff",
+      "border": "#535353",
+      "headerBg": "#383838",
+      "headerText": "#ffffff",
+      "focus": "#eaeaea",
+      "danger": "#ff969f",
+      "accent": "#d0d0d0",
+      "controlBg": "#191919",
+      "controlBorder": "#909090"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#a64d00",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff6b6b",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "system-ui, \"Segoe UI\", sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 16,
+    "radius": "6px",
+    "density": "comfortable"
+  }
+}

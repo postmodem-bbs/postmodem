@@ -36,6 +36,7 @@ import {
 } from "@postmodem/core";
 import { type Database, openDatabase } from "@postmodem/db";
 import { createRenderer, type Renderer } from "./content.ts";
+import { createExtensions, type Extensions } from "./extension-registry.ts";
 import { Worker } from "./jobs.ts";
 import { createMailer, defaultSender, type Mailer, type MailMessage } from "./mail.ts";
 import { Meilisearch } from "./meilisearch.ts";
@@ -80,6 +81,8 @@ export interface AppContext {
   invalidateBans(): void;
   /** Installed packages and which are enabled (M2 slice 3). */
   packages: PackageHost;
+  /** Theme bundles shipped and on disk, scanned at startup and with every settings refresh. */
+  extensions: Extensions;
   /**
    * Platform services (M2b slice 10): preferences, fields, collections, live channels and
    * counters (topic views among them; started by roles that serve pages, flushed at shutdown).
@@ -90,8 +93,8 @@ export interface AppContext {
   /** Permission view for one request (null = guest). Loads a fresh snapshot each call. */
   permissions(userId: Id | null): Promise<Permissions>;
   /**
-   * Re-reads settings every few seconds, so a change made by the CLI or another replica takes
-   * effect without a restart. Returns a function that stops it.
+   * Re-reads settings and the extensions folder every few seconds, so a change made by the CLI,
+   * another replica or on disk takes effect without a restart. Returns a function that stops it.
    */
   watchSettings(intervalMs?: number): () => void;
   log: Logger;
@@ -198,6 +201,7 @@ export async function createContext(opts: {
     profile: config.profile,
     log,
   });
+  const extensions = createExtensions({ dataDir: config.dataDir, version: config.version, log });
   const mailer = createMailer(config, log, () => defaultSender(config, settings.get(boardName)));
   if (mailer.kind === "log")
     log.warn("e-mail goes to the log (POSTMODEM_MAIL_URL=log://); set an smtp:// URL to deliver it");
@@ -216,7 +220,7 @@ export async function createContext(opts: {
     log,
   );
 
-  return {
+  const ctx: AppContext = {
     config,
     loaded,
     db,
@@ -253,6 +257,7 @@ export async function createContext(opts: {
     worker,
     ...banCache(db),
     packages,
+    extensions,
     platform,
     profileFields,
     async sendMail(message) {
@@ -269,6 +274,7 @@ export async function createContext(opts: {
         try {
           for (const p of await settings.reload()) log.warn(p);
           await profileFields.reload();
+          extensions.scan();
           const { version } = searchPlan(packages.searchContributions());
           if (await db.repos.search.scheduleRebuild(version)) worker.nudge();
         } catch (e) {
@@ -296,6 +302,7 @@ export async function createContext(opts: {
       }
     },
   };
+  return ctx;
 }
 
 export const BAN_REFRESH_MS = 15_000;

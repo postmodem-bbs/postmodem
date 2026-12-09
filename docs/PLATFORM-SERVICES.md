@@ -63,6 +63,7 @@ One file, `postmodem.extension.json`, validated against a published JSON Schema
 {
   "$schema": "https://schemas.postmodem.app/extension/1.json",
   "id": "shoutbox",
+  "kind": "add-on",                    // package | add-on | module | theme (ADR 0026, 0028)
   "tier": 1,
   "mode": "inline",                    // declarative | island | inline
   "version": "1.0.0",
@@ -84,7 +85,10 @@ One file, `postmodem.extension.json`, validated against a published JSON Schema
 }
 ```
 
-Every section is optional. Unknown keys are an error (no silent typos).
+Every section is optional. Unknown keys are an error (no silent typos). `kind` is one of the
+kinds ADR 0026 lists; a theme is `kind: "theme"`, `tier: 1`, `mode: "declarative"` and carries
+`tokens.json` and an optional `theme.css` beside the manifest
+([ADR 0028](adr/0028-theme-bundles-unsigned-with-css.md)).
 
 ### 1.1 Shared value types
 
@@ -456,6 +460,10 @@ semantics.
   CSP `img-src`/`font-src`/`connect-src` back this up.
 - Theme tokens (`var(--pm-…)`) are the expected way to style; per-theme
   overrides go in `themes/<theme>/` inside the add-on.
+- A theme bundle's own CSS is processed the same way, parsed and rebuilt from an allow list,
+  and wrapped in `@layer theme.<id>` but not scoped: a theme styles the whole page. It may not
+  use `url()` at all, since themes carry no assets yet. Core's styles are in `@layer core`,
+  declared before `theme` ([ADR 0028](adr/0028-theme-bundles-unsigned-with-css.md)).
 
 ### 9.4 Pages
 
@@ -542,7 +550,7 @@ add-ons can't access IP or user agent at all.
 
 | Action | Effect |
 |---|---|
-| **Install** | Manifest + CSS processing + signature/integrity check; declarations registered; nothing visible until enabled |
+| **Install** | Manifest + CSS processing + integrity check; declarations registered; nothing visible until enabled. Bundles aren't signed until the marketplace (#70) brings signing for every kind ([ADR 0028](adr/0028-theme-bundles-unsigned-with-css.md)) |
 | **Enable** | Slots, pages, endpoints and channels go live; capabilities get their default grants |
 | **Disable** | Everything stops rendering; data kept; endpoints return 404 |
 | **Upgrade** | New manifest diffed against the old: additive changes apply directly; renames/removals need declared `migrations`; a dry-run report is shown before applying |

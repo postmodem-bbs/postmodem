@@ -426,6 +426,22 @@ jobs:
         run: |
           docker compose -f compose.solo.yaml -f ci/mailpit.yaml exec -T postmodem /nodejs/bin/node /app/postmodem.js demo
           pnpm --dir .. exec playwright test e2e/demo.spec.ts e2e/demo-tour.spec.ts
+      - name: Check shipped theme bundles
+        if: matrix.name == 'solo' && matrix.browser == 'chromium'
+        working-directory: deploy
+        env:
+          PM_BASE_URL: http://localhost:8080
+        run: |
+          pm() { docker compose -f compose.solo.yaml -f ci/mailpit.yaml exec -T postmodem /nodejs/bin/node /app/postmodem.js "$@"; }
+          PM_ADMIN_PASSWORD=postmodem-demo PM_TEST_THEME_SWITCH=1 pnpm --dir .. exec playwright test e2e/themes.spec.ts -g 'without JavaScript'
+          # The shipped bundles: one JSON file per theme, named for its ID.
+          for file in ../apps/server/src/lib/server/bundled-themes/*.json; do pm ext enable "$(basename "$file" .json)"; done
+          for attempt in $(seq 1 30); do
+            if curl -fs "$PM_BASE_URL/theme/signal-stack.css" >/dev/null; then break; fi
+            if [ "$attempt" = 30 ]; then exit 1; fi
+            sleep 1
+          done
+          PM_TEST_THEME_BUNDLES=1 pnpm --dir .. exec playwright test e2e/themes.spec.ts -g 'passes axe in light and dark'
       - name: Container logs
         if: failure()
         working-directory: deploy

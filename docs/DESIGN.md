@@ -325,8 +325,9 @@ postmodem-ext-shoutbox/
   themes/<theme>/       # optional per-theme template/CSS overrides
 ```
 
-Distributed as a signed `.pmext` bundle (a zip). A tier-1 add-on is literally
-the directory zipped.
+Distributed as a `.pmext` bundle (a zip). A tier-1 add-on is literally
+the directory zipped. Bundles aren't signed until the marketplace brings signing
+([ADR 0028](adr/0028-theme-bundles-unsigned-with-css.md)).
 
 ### 6.5 Dogfooding: the shoutbox as a tier-1 add-on
 

@@ -1,0 +1,90 @@
+{
+  "manifest": {
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
+    "id": "signal-stack",
+    "kind": "theme",
+    "tier": 1,
+    "mode": "declarative",
+    "version": "1.0.0",
+    "engine": "*",
+    "name": {
+      "en": "Signal Stack"
+    }
+  },
+  "tokens": {
+    "light": {
+      "bg": "#f6f1e7",
+      "surface": "#fff9f0",
+      "surfaceAlt": "#f0e9dd",
+      "text": "#2d241d",
+      "textMuted": "#5e5043",
+      "link": "#994016",
+      "linkHover": "#703b15",
+      "border": "#cbbba8",
+      "headerBg": "#f47d3b",
+      "headerText": "#291c14",
+      "focus": "#994016",
+      "danger": "#a62824",
+      "accent": "#994016",
+      "controlBg": "#fff9f0",
+      "controlBorder": "#7c6855"
+    },
+    "dark": {
+      "bg": "#211c18",
+      "surface": "#2b241e",
+      "surfaceAlt": "#352b23",
+      "text": "#f0e4d3",
+      "textMuted": "#c7b7a4",
+      "link": "#ffaa70",
+      "linkHover": "#ffce91",
+      "border": "#604e3f",
+      "headerBg": "#e37e48",
+      "headerText": "#241810",
+      "focus": "#ffaa70",
+      "danger": "#ff9e90",
+      "accent": "#ffaa70",
+      "controlBg": "#211c18",
+      "controlBorder": "#a28a74"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#a64d00",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff6b6b",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "Verdana, \"DejaVu Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 15,
+    "radius": "0",
+    "density": "compact"
+  },
+  "css": ".site-header { padding-block: var(--pm-space-2); }\n"
+}

@@ -1,0 +1,89 @@
+{
+  "manifest": {
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
+    "id": "wasteland-post",
+    "kind": "theme",
+    "tier": 1,
+    "mode": "declarative",
+    "version": "1.0.0",
+    "engine": "*",
+    "name": {
+      "en": "Wasteland Post"
+    }
+  },
+  "tokens": {
+    "light": {
+      "bg": "#f2e6d0",
+      "surface": "#fff7e7",
+      "surfaceAlt": "#ede0c8",
+      "text": "#30231c",
+      "textMuted": "#655245",
+      "link": "#8b3527",
+      "linkHover": "#61440d",
+      "border": "#bea88a",
+      "headerBg": "#623327",
+      "headerText": "#fff2da",
+      "focus": "#8b3527",
+      "danger": "#a5231b",
+      "accent": "#8b3527",
+      "controlBg": "#fff7e7",
+      "controlBorder": "#816b50"
+    },
+    "dark": {
+      "bg": "#211a15",
+      "surface": "#2a2118",
+      "surfaceAlt": "#35281d",
+      "text": "#f3e4cb",
+      "textMuted": "#cdb596",
+      "link": "#ffc477",
+      "linkHover": "#ffe19c",
+      "border": "#624e39",
+      "headerBg": "#573624",
+      "headerText": "#fff1d5",
+      "focus": "#ffc477",
+      "danger": "#ff9383",
+      "accent": "#ffc477",
+      "controlBg": "#211a15",
+      "controlBorder": "#a28a6d"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#974500",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff6b6b",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "Verdana, \"DejaVu Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 15,
+    "radius": "2px",
+    "density": "compact"
+  }
+}

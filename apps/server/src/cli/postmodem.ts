@@ -157,7 +157,7 @@ async function settingsCommand(sub: "list" | "get" | "set", args: string[]): Pro
       value = args.slice(1).join(" ");
     }
     try {
-      if (key === "core.board.defaultTheme" && !availableThemes(ctx).some((id) => id === value))
+      if (key === "core.board.defaultTheme" && !availableThemes(ctx).some(({ id }) => id === value))
         throw new Error("choose an enabled theme");
       // Read only until the first switch moves it into core.extensions.enabled (#186).
       if (def.key === enabledPackagesSetting.key && settings.get(enabledExtensionsSetting) !== null)

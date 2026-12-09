@@ -1,0 +1,90 @@
+{
+  "manifest": {
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
+    "id": "summit",
+    "kind": "theme",
+    "tier": 1,
+    "mode": "declarative",
+    "version": "1.0.0",
+    "engine": "*",
+    "name": {
+      "en": "Summit"
+    }
+  },
+  "tokens": {
+    "light": {
+      "bg": "#f5f1fb",
+      "surface": "#fdf9ff",
+      "surfaceAlt": "#efe8f8",
+      "text": "#302442",
+      "textMuted": "#594d6c",
+      "link": "#4d3c7f",
+      "linkHover": "#9f2b5a",
+      "border": "#c6b4dc",
+      "headerBg": "#51417c",
+      "headerText": "#fcf5ff",
+      "focus": "#9f2b5a",
+      "danger": "#a4244c",
+      "accent": "#9f2b5a",
+      "controlBg": "#fdf9ff",
+      "controlBorder": "#796693"
+    },
+    "dark": {
+      "bg": "#251c35",
+      "surface": "#2c223e",
+      "surfaceAlt": "#352847",
+      "text": "#f5eafe",
+      "textMuted": "#c7b7da",
+      "link": "#ceb8ff",
+      "linkHover": "#ff91bf",
+      "border": "#5f4b72",
+      "headerBg": "#4b3767",
+      "headerText": "#fcf1ff",
+      "focus": "#ff91bf",
+      "danger": "#ffa2ae",
+      "accent": "#ff91bf",
+      "controlBg": "#251c35",
+      "controlBorder": "#9e87b4"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#a64d00",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff6b6b",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "system-ui, \"Segoe UI\", sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 16,
+    "radius": "8px",
+    "density": "comfortable"
+  },
+  "css": "tr.pm-unread :is(a.topic-title, a.forum-title) { color: var(--pm-color-accent); }\n"
+}

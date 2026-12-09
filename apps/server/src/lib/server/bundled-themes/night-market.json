@@ -1,0 +1,89 @@
+{
+  "manifest": {
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
+    "id": "night-market",
+    "kind": "theme",
+    "tier": 1,
+    "mode": "declarative",
+    "version": "1.0.0",
+    "engine": "*",
+    "name": {
+      "en": "Night Market"
+    }
+  },
+  "tokens": {
+    "light": {
+      "bg": "#f2eee3",
+      "surface": "#fffcf2",
+      "surfaceAlt": "#e8e7dc",
+      "text": "#20252b",
+      "textMuted": "#50565a",
+      "link": "#00566a",
+      "linkHover": "#843653",
+      "border": "#b2b4a7",
+      "headerBg": "#e6f000",
+      "headerText": "#16191f",
+      "focus": "#00566a",
+      "danger": "#a72445",
+      "accent": "#00566a",
+      "controlBg": "#fffcf2",
+      "controlBorder": "#67746f"
+    },
+    "dark": {
+      "bg": "#12141a",
+      "surface": "#191d25",
+      "surfaceAlt": "#222831",
+      "text": "#ecf5f4",
+      "textMuted": "#adbcc1",
+      "link": "#65dff0",
+      "linkHover": "#ffa5d4",
+      "border": "#41565d",
+      "headerBg": "#e6f000",
+      "headerText": "#16191f",
+      "focus": "#e6f000",
+      "danger": "#ff90a7",
+      "accent": "#65dff0",
+      "controlBg": "#12141a",
+      "controlBorder": "#81979d"
+    },
+    "bbColors": {
+      "light": {
+        "darkred": "#8b0000",
+        "red": "#c00000",
+        "orange": "#a64d00",
+        "brown": "#8b4513",
+        "yellow": "#7a6000",
+        "green": "#1b6e1b",
+        "olive": "#5f5f00",
+        "cyan": "#006a71",
+        "blue": "#1f3fcf",
+        "darkblue": "#00008b",
+        "indigo": "#4b0082",
+        "violet": "#7a1fc2",
+        "gray": "#595959"
+      },
+      "dark": {
+        "darkred": "#ff8a8a",
+        "red": "#ff6b6b",
+        "orange": "#ffa94d",
+        "brown": "#d9a273",
+        "yellow": "#ffe066",
+        "green": "#69db7c",
+        "olive": "#c9c96b",
+        "cyan": "#66d9e8",
+        "blue": "#74a9ff",
+        "darkblue": "#91a7ff",
+        "indigo": "#b197fc",
+        "violet": "#e599f7",
+        "gray": "#adb5bd"
+      }
+    },
+    "fonts": {
+      "body": "Verdana, \"DejaVu Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "mono": "\"DejaVu Sans Mono\", ui-monospace, Menlo, Consolas, monospace"
+    },
+    "baseSize": 15,
+    "radius": "0",
+    "density": "compact"
+  }
+}

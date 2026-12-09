@@ -3,7 +3,6 @@ import {
   boardDateFormat,
   boardTimeZone,
   defaultLocale,
-  defaultTheme,
   endSession,
   findBan,
   isTimeZone,
@@ -14,7 +13,7 @@ import { negotiate, translator } from "@postmodem/i18n";
 import type { Handle } from "@sveltejs/kit/hooks";
 import { clearSessionCookie, sessionCookieName } from "#lib/server/auth.ts";
 import { getContext } from "#lib/server/bootstrap.ts";
-import { availableThemes } from "#lib/server/extensions.ts";
+import { resolveTheme } from "#lib/server/extensions.ts";
 import { urlsFor } from "#lib/server/links.ts";
 import { colorScheme, dateFormat, language, readerTheme } from "#lib/server/platform.ts";
 import { choose, guestPreferenceCookie } from "#lib/server/preferences.ts";
@@ -98,8 +97,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       : guestPrefs;
   event.locals.locale = pickLocale(requested ?? event.locals.prefs.get(language));
   const theme = event.locals.prefs.get(readerTheme);
-  const selectedTheme = theme === "board" ? ctx.settings.get(defaultTheme) : theme;
-  event.locals.themeId = availableThemes(ctx).includes(selectedTheme) ? selectedTheme : "classic";
+  event.locals.themeId = resolveTheme(ctx, theme);
   event.locals.colorScheme = event.locals.prefs.get(colorScheme);
   const style = event.locals.prefs.get(dateFormat);
   const zone = event.locals.user?.timezone;

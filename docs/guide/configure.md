@@ -80,3 +80,60 @@ Values are JSON, or plain text for strings. The ones people change most:
 | `core.urls.style` | `classic` | `classic` (phpBB2's `viewtopic.php?t=3`), `numbered` or `slug` ([ADR 0012](../adr/0012-configurable-permalinks.md)) |
 | `core.extensions.enabled` | the profile's packages and every built-in theme | rather: `postmodem ext enable <id>`; replaces `core.packages.enabled` on the first switch |
 | `core.demo.enabled` | `false` | set by `postmodem demo`: the sign-in page offers the demo accounts |
+
+## Theme bundles
+
+Classic, Modern and Terminal ship enabled by default. Classic is always available as
+the fallback. The 16 themes that ship with the image and the bundles found in
+`<dataDir>/extensions` appear under **Admin** → **Extensions**, off until you enable them
+there or with `postmodem ext enable <id>`. Postmodem looks at the folder when it starts and
+again every few seconds.
+
+A bundle from the data volume is enabled for the files you enabled
+([ADR 0028](../adr/0028-theme-bundles-unsigned-with-css.md)):
+
+- If its files change (an upgrade, say), readers get Classic until you enable the new files:
+  the panel offers **Enable these files**.
+- If its files are missing, the panel says so and readers get Classic. When the same files
+  come back, the theme is on again.
+- Each replica reads its own `extensions/` folder, so with several replicas on several hosts,
+  give every one of them the same folder. `postmodem backup` and `restore` include it.
+
+A bundle is a directory named for the theme's ID, or a ZIP named `<id>.pmext`, with these
+files at its root:
+
+- `postmodem.extension.json`, the manifest
+  ([PLATFORM-SERVICES §1](../PLATFORM-SERVICES.md#1-the-manifest)). Other keys are refused:
+
+  ```json
+  {
+    "$schema": "https://schemas.postmodem.app/extension/1.json",
+    "id": "my-theme",
+    "kind": "theme",
+    "tier": 1,
+    "mode": "declarative",
+    "version": "1.0.0",
+    "engine": "^0.2.0",
+    "name": { "en": "My theme", "pl": "Mój motyw" }
+  }
+  ```
+
+  `engine` is a semver range the board's version must satisfy, and `name` needs at least `en`.
+- `tokens.json`: both colour palettes and the other theme tokens. Postmodem checks their
+  contrast in light and dark mode and generates the stylesheet from them. Each token takes
+  plain values only: colours as `#rrggbb`, lengths in `px` or `rem`, no functions.
+- `theme.css` (optional, at most 64 KiB): rules added after the core styles. Postmodem parses
+  it and rebuilds it from what themes may use:
+  - style rules with any selector, nesting included;
+  - the at-rules `@media`, `@supports`, `@container` and `@layer`;
+  - the functions `var()`, `calc()` and the other math functions, colour functions,
+    gradients, transforms and filters.
+
+  Anything else is refused, including `url()`, `image-set()`, `@import`, `@font-face`,
+  `attr()` and escapes in names, so a theme can't load anything from another site. Your rules
+  win over the core styles whatever their specificity.
+
+The shipped [Summit theme](../../apps/server/src/lib/server/bundled-themes/summit.json) holds
+the same three parts in one file. A bundle that fails a check is listed with the reason and
+can't be enabled. Bundles aren't signed: anyone who can write to the data folder can add one,
+so look at a bundle before you enable it.
