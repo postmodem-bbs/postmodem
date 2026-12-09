@@ -146,13 +146,17 @@ that passed CI, and its history is never rewritten.
   Meilisearch and the Przemo fixture, SPDX headers, licences, the changelog's
   format, `pnpm build` and the CLI from source. They run again on the push to
   `main`.
-- **Where CI runs what** ([ADR 0025](docs/adr/0025-ci-by-release-tier.md)):
-  pull requests and `main` are checked from source only. The image and the e2e
-  suite run for release tags: every e2e job (both modes, both profiles, three
-  browsers, every theme) for a `vX.Y.0` or `vX.0.0` tag, one job (solo,
-  Chromium) for a patch tag. A change likely to break a browser, a theme or the
-  image runs a tier by hand first: **Actions → CI → Run workflow** on its
-  branch, or `gh workflow run ci.yml --ref <branch> -f suite=full`.
+- **Where CI runs what** ([ADR 0025](docs/adr/0025-ci-by-release-tier.md),
+  [ADR 0030](docs/adr/0030-full-e2e-on-every-push-to-main.md)): pull requests
+  are checked from source only. Every push to `main` then runs every e2e job
+  (both modes, both profiles, three browsers, every theme) on the merged commit,
+  without holding up the merge; a failure opens or updates the "CI on main is
+  failing" issue. Release tags run the same full suite for a `vX.Y.0` or
+  `vX.0.0` tag and one job (solo, Chromium) for a patch tag. A change likely to
+  break a browser, a theme or the image runs a tier by hand first:
+  **Actions → CI → Run workflow** on its branch, or
+  `gh workflow run ci.yml --ref <branch> -f suite=full`. Bring the branch up to
+  date with `main` before you do, so the run tests what will land.
 - **Code scanning:** CodeQL (GitHub's default setup) must have analysed the
   pull request, and the pull request must not introduce a high or critical
   security alert, or an error-level alert. Fix the alert, or have a maintainer

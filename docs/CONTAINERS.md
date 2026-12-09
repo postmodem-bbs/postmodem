@@ -384,13 +384,19 @@ runtime image never compiles anything:
 
 ## 6. CI/CD pipeline
 
-Tiered by release ([ADR 0025](adr/0025-ci-by-release-tier.md)): pull requests and `main`
-are checked from source, and the image is built and tested only for release tags.
+Tiered by release ([ADR 0025](adr/0025-ci-by-release-tier.md)): pull requests are checked
+from source, and the image is published only for release tags. Every push to `main` also
+runs the full tier after it lands, without gating the merge
+([ADR 0030](adr/0030-full-e2e-on-every-push-to-main.md)).
 
 ```
  pull request · push to main                                        (source: ~3 min)
    └─ dco · lint · typecheck · unit (Postgres, Valkey, Meilisearch, Przemo fixture)
       SPDX · licences · changelog · pnpm build · CLI smoke from source
+
+ push to main, after the source checks                              (full: ~10 min)
+   ├─ amd64 image as an artifact (not pushed) · every e2e job · installer
+   └─ on failure: open "CI on main is failing", or comment on the open one
 
  tag vX.Y.Z  (pre-releases too)
    ├─ the source checks above
