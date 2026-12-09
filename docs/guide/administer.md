@@ -113,3 +113,50 @@ the data. The release notes in [docs/releases/](../releases/) say what changed.
 Spam protection is on by default: a proof-of-work check on registration, e-mail confirmation,
 no links or private messages for new members' first posts, and limits on posts, searches,
 sign-ins and registrations per member and per address.
+
+## Checking that mail arrives
+
+`postmodem doctor` checks that the board can reach its mail server. It doesn't check that
+mail reaches anyone's inbox, or that the links in it work. Do this check by hand after you
+set up real mail, change the mail server or the sender, or move the board to a new address.
+It takes about ten minutes.
+
+You need two addresses whose inbox you can read and that you can throw away. A
+receive-only disposable inbox service (Trialbox, for example) works, and so do aliases of
+your own. Use addresses on a provider that filters spam the way your members' providers
+do: mail that only reaches a catch-all on your own server proves less. Below they are
+**A** and **B**. The board is invite-only while you start, so make two invite links
+(`postmodem invite create`).
+
+1. **Confirmation.** Register account A with address A from the first invite link. The
+   e-mail "Confirm your e-mail address for _board name_" arrives within a minute. Check that:
+   - it isn't in the spam folder, and the sender is `POSTMODEM_MAIL_FROM`;
+   - the link starts with `POSTMODEM_PUBLIC_URL`, over HTTPS, on the public host (not
+     `localhost`, a container name or an internal address);
+   - the link opens a page that says the address is confirmed.
+2. **Password reset.** Sign out, choose **Forgot your password?** and give address A.
+   "Reset your password on _board name_" arrives. Its `/reset` link sets a new password,
+   and you can sign in with it.
+3. **Reply notification.** Register and confirm account B with address B from the second
+   invite link. As A, post a topic. As B, open it and choose **Watch this topic**. As A,
+   reply. B gets "New reply in "_topic_"", or the daily digest if B's notification
+   preference is a digest.
+4. **Private message.** As B, send A a private message. A gets "New private message on
+   _board name_". New members can't send private messages straight away: if B can't yet,
+   send it from an administrator's account instead.
+5. **Clean up.** Delete both accounts (**Admin** → the member → **Delete this account**),
+   then delete both disposable inboxes.
+
+If something fails:
+
+| What you see | Where to look |
+|---|---|
+| No mail at all | `postmodem doctor`; the worker sends mail from the job queue, so check that the worker runs and read its log (`docker compose logs worker` in a stack) |
+| Mail arrives in the spam folder, or the provider rejects it | the SPF, DKIM and DMARC records of the sender's domain, and whether the mail server may send for that domain |
+| The link points to the wrong address | `POSTMODEM_PUBLIC_URL`, then restart the board |
+| The link says it expired or was used | a mail scanner opened it first, or you used an older e-mail: ask for a new link once and use only the latest |
+
+The automated tests don't replace this check. `pnpm e2e` reads the board's e-mails from
+Mailpit ([develop.md](develop.md)), which catches them before they leave the machine. That
+keeps the tests fast and the same on every run, but it can't show that a real mail server
+delivers them.
