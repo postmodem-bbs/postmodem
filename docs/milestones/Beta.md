@@ -13,7 +13,7 @@ it can be released as **1.0.0**. Releases in this phase are `1.0.0-beta.N`.
 ## Starts when
 
 - M2b (platform v0), [M2c](M2c.md) (vanilla parity), M3 (tier A, then tier B packages) and M4
-  (Extension SDK v1) are done.
+  (Extension SDK v1) are done, and the tier B packages have left the image (ADR 0031).
 - Every package planned for 1.0 has e2e and axe coverage and can be enabled and disabled
   without breaking the core.
 
@@ -25,7 +25,9 @@ it can be released as **1.0.0**. Releases in this phase are `1.0.0-beta.N`.
   ([PACKAGES.md §2.11](../PACKAGES.md)), including the ones M2b packages would have
   brought, such as `reports` (`report_*`) and `unread-tracking` (`read_history`).
 - **Import summary** names tier C data "not planned", and lists every legacy table, column
-  or config key that no enabled slice read.
+  or config key that no enabled slice read. Tier B packages are downloads by then
+  ([ADR 0031](../adr/0031-lean-image-and-marketplace-add-ons.md)), so it also names the ones the
+  board has data for but hasn't installed, and where to get them.
 - **Checking the tiers:** the Przemo feature switches in real boards' report bundles are
   compared with the package tiers, and the tiers are adjusted where boards disagree.
 - **Importer fixture** covers every table and column on the uninstaller's list, and runs in

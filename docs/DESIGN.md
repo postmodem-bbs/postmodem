@@ -242,6 +242,11 @@ enabled and disabled by an admin** in the admin panel, or with
 `postmodem ext enable|disable`. Installing its files never turns it on
 ([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)).
 
+The image carries the core, the tier A packages and three themes; every other extension is
+downloaded into a running board. The panel shows separately whether an extension is installed,
+enabled and working, and why when it isn't working. Nothing updates itself
+([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)).
+
 ### 6.1 The tiers
 
 | | **Add-on** (tier 1) | **Module** (tier 2) |
@@ -360,7 +365,8 @@ Three layers, each optional:
    is the only theme layer tied to Svelte; layers 1–2 are framework-free.
 
 Shipped themes: **"Classic"** (an homage to subSilver/Przemo density, modern
-markup), **"Modern"** (airy, card-based), **"Terminal"** (because why not).
+markup), **"Modern"** (airy, card-based), **"Terminal"** (because why not). Every other theme
+is a download ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)).
 ACP gets a live theme editor working on tokens only — no code editing in the
 browser (replaces XS editor without the PHP-execution risk). Per-theme assets
 (rank images, topic icons) stay supported, as in Przemo.
@@ -453,15 +459,17 @@ disabled, which is how we keep feature parity with Przemo.
 5. **M3 — The Przemo packages** by priority ([ADR 0019](adr/0019-package-tiers-and-essentials-profile.md),
    PACKAGES.md §2.11). It opens with the first two steps of
    [ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md): the extension management
-   MVP (#186), then themes as the first extension bundles (#187), which the 16 community
-   themes of #169 wait for. The packages follow, the rest of tier A first (attachments,
+   MVP (#186), then themes as the first extension bundles (#187). The 16 community
+   themes of #169 become the first downloads, published as `.pmext` files from 0.2.0
+   ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)). The packages follow, the rest of tier A first (attachments,
    warnings, bans-plus, helpful, polls-plus, …), then tier B. Tier C is left to third
    parties. Importer slices wait for the Beta phase
    ([ADR 0024](adr/0024-importer-work-in-the-beta-phase.md)). Any gap a package hits is fixed
    in the platform, never with a special case.
 6. **M4 — Extension SDK v1** frozen and documented: tier-1 add-on guide plus
    ACP add-on editor, tier-2 module SDK, `postmodem ext graduate`, one third-party
-   sample of each tier.
+   sample of each tier. Add-ons and modules load from disk, and the tier B packages leave the
+   image for downloads (ADR 0031).
 7. **Beta — Import and 1.0** ([milestones/Beta.md](milestones/Beta.md),
    [ADR 0024](adr/0024-importer-work-in-the-beta-phase.md)): starts when every feature planned
    for 1.0 is built and tested. Extension point #12 and every package's importer slice, the
@@ -494,7 +502,8 @@ job queue v0 in the database, and mail only through it ([ADR 0017](adr/0017-job-
 the Przemo importer: keep ids, decode per value, self-contained forum grants ([ADR 0018](adr/0018-przemo-importer.md)),
 package tiers with `essentials` as the default profile ([ADR 0019](adr/0019-package-tiers-and-essentials-profile.md)),
 importer work in the Beta phase, before 1.0 ([ADR 0024](adr/0024-importer-work-in-the-beta-phase.md)),
-every extension enabled and disabled by an admin, never by its files ([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)).
+every extension enabled and disabled by an admin, never by its files ([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)),
+a lean image with every other extension downloaded ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)).
 
 No architecture decisions are open. Owner actions still open:
 register `postmodem.app` (#46), create the `@postmodem` npm organisation (#47), and get the

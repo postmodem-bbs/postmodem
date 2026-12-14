@@ -10,7 +10,8 @@ Przemo's own site publishes a list of the add-ons in *phpBB modified by Przemo*
 of them. PACKAGES.md was cut from Przemo's uninstaller, which is the source of truth for which
 tables and settings Przemo added; this list is the source for **what people know the
 add-ons as**. The owner wants every add-on on it available on a Postmodem board (2026-11-30):
-bundled with the image, and listed on the marketplace too. The exceptions are the rows marked
+in the image if it is core or tier A, as a download if not
+([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)), and listed on the marketplace either way. The exceptions are the rows marked
 *Dropped*. Each row says where the add-on lives in Postmodem.
 
 **Status:**
@@ -241,7 +242,8 @@ Left out, for the reason given.
    into the `activity-stats` package.
 3. **New packages** (open, [#179](https://github.com/postmodem-bbs/postmodem/issues/179)). Each needs its functionality confirmed, a tier and a
    priority, then a row in PACKAGES.md.
-4. **Bundled or marketplace** (decided 2026-11-30). Both. First-party packages are built with
-   the board, so they ship bundled with the image. Every package and every theme, bundled or
-   not, is also a marketplace item. Browsing the marketplace shows an **Installed** tag on the
-   ones the board already has.
+4. **Bundled or marketplace** (decided 2026-11-30, changed 2026-12-14 by
+   [ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)). The image carries the core, the tier A
+   packages and Classic, Modern and Terminal. Every other package and theme is downloaded.
+   The marketplace lists all of them, and marks what ships with the image as **Included** and
+   what the board has added as **Installed**.

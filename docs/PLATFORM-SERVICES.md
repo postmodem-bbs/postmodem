@@ -105,6 +105,14 @@ stored encrypted, never sent to clients or templates).
 (long unbroken strings break layouts). Real legacy settings decide what goes
 in the vocabulary.
 
+### 1.2 Compatibility
+
+`engine` is a semver range of the **extension API version**, not of the board's release
+([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)). The extension API is the SDK and, for
+themes, the tokens and the markup their CSS relies on. Only a breaking change gives it a new
+major version. An extension outside the range can be installed but not enabled, with no
+override. `dependencies` are always optional: no extension requires another one.
+
 ---
 
 ## 2. Capabilities
@@ -552,6 +560,13 @@ add-ons can't access IP or user agent at all.
 The same lifecycle applies to every kind of extension: packages, add-ons, modules and
 themes. Only an admin enables or disables one, in the admin panel or with the CLI
 ([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)).
+
+Installed, enabled and working are separate facts, and the panel shows each of them
+([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)). An enabled extension that stops working
+(incompatible, changed, broken or missing files) stays in the list with the reason and keeps its
+data; it is on again once the same files work again. No extension updates itself: the enabled
+version runs until an admin takes the new one, which downloads, checks and enables it in one
+action. If a check fails, the old version stays.
 
 Tier-1 changes take effect **without a restart** (registries for tier-1
 declarations are hot-swappable; tier-2 remains restart-to-apply, see

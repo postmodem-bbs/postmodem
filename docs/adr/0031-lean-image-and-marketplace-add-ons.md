@@ -1,10 +1,10 @@
 # ADR 0031 — A lean image, and everything else as a downloadable extension
 
-- Status: proposed · 2026-12-14 · would amend
+- Status: accepted · 2026-12-14 · amends
   [ADR 0026](0026-every-extension-is-enabled-by-an-admin.md) ("Bundled and on the
   marketplace"), [ADR 0019](0019-package-tiers-and-essentials-profile.md) (what the `przemo`
   profile is) and [CATALOGUE.md](../CATALOGUE.md#questions-for-the-owner), decision 4
-- Builds on ADR 0028 (theme bundles, enabling by digest), itself still proposed in
+- Builds on ADR 0028 (theme bundles, enabling by digest), which lands with
   [#196](https://github.com/postmodem-bbs/postmodem/pull/196)
 
 ## Context
@@ -87,26 +87,26 @@ version stays. "Update all" does the same for each one.
 
 ### Until the marketplace exists
 
-The marketplace comes with M5, after 1.0. A `.pmext` file is enough before then:
+The marketplace stays in M5, after 1.0. A `.pmext` file is enough before then, and Beta shows
+how well that works on real boards:
 
 - **Themes:** the 16 themes leave the image before 0.2.0, the first release that would have
   carried them. They are published as `.pmext` files with each release, and an admin copies the
   ones they want into `<dataDir>/extensions`.
-- **Tier B packages:** only themes load from disk at first (#196); add-ons and modules follow with the SDK
-  in M4. The tier B packages built in M3 stay in the image, off, until then, and leave it before
-  Beta. Their IDs and tables don't change, so a board that used one installs the file, enables it and has
-  its data back.
+- **Tier B packages:** only themes load from disk at first (#196); add-ons and modules follow
+  with the SDK in M4. The tier B packages built in M3 stay in the image, off, until then, and
+  leave it before Beta. Their IDs and tables don't change, so a board that used one installs the
+  file, enables it and has its data back. Until they leave, `POSTMODEM_PROFILE=przemo` works as
+  it does today.
 - **Boards without internet access** keep working this way after the marketplace arrives.
 
 ## Open questions
 
-1. **Does the marketplace move before 1.0?** If it doesn't, 1.0 ships with files copied by hand.
-   Recommended: keep it in M5, and judge the manual route with real boards in Beta.
-2. **Can a tier-2 module be installed from the panel?** It runs on the server with full trust.
+1. **Can a tier-2 module be installed from the panel?** It runs on the server with full trust.
    [CONTAINERS.md §9](../CONTAINERS.md#9-open-decisions) recommends leaving that off unless the
    operator opts in. With tier B downloaded, this affects far more boards than before. It has to
    be settled with M4's module loading.
-3. **Which collection does an import get?** An imported Przemo board may hold data for tier B
+2. **Which collection does an import get?** An imported Przemo board may hold data for tier B
    packages it hasn't installed. Recommended: the import names them and points to the downloads.
    Settle it in Beta with the importer slices (ADR 0024).
 
@@ -125,9 +125,9 @@ How the marketplace is hosted, signed and reached stays with
   install the downloadable ones on a test board.
 - `engine` has to mean the extension API version before #196 merges, because its guide makes
   the manifest public. That change belongs in ADR 0028.
-- If accepted, these documents change in the same pull request:
-  - [ADR 0026](0026-every-extension-is-enabled-by-an-admin.md) and
-    [ADR 0019](0019-package-tiers-and-essentials-profile.md): a note under their status;
+- This ADR changes these documents, in the same pull request:
+  - [ADR 0026](0026-every-extension-is-enabled-by-an-admin.md): a note beside the point it
+    amends; [ADR 0019](0019-package-tiers-and-essentials-profile.md): a note under its status;
   - [CATALOGUE.md](../CATALOGUE.md): the introduction and decision 4;
   - [PACKAGES.md](../PACKAGES.md#5-distribution-profiles) §2.11 and §5: tier B is downloaded,
     and `przemo` is a collection;

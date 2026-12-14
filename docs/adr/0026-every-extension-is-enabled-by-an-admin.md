@@ -86,6 +86,8 @@ move out into extension packages of their own. Until then they stay where they a
 - **Bundled and on the marketplace.** First-party packages and themes keep shipping with the
   image. Each is also a marketplace item, and browsing the marketplace shows an
   **Installed** tag on what the board already has.
+  *(Amended by [ADR 0031](0031-lean-image-and-marketplace-add-ons.md): only the core, the tier A packages and
+  Classic, Modern and Terminal ship with the image. The rest is downloaded.)*
 - **The order:**
   1. The management MVP: registry, loading from disk, and enable/disable for every kind of
      extension (this ADR).

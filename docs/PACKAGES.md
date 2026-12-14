@@ -247,8 +247,9 @@ the [Beta phase](milestones/Beta.md) ([ADR 0024](adr/0024-importer-work-in-the-b
 | `hide-until-reply` | Imported posts use `[hide]`; the reader-hole rendering already exists (ADR 0014) |
 | `global-announcements`, `edit-policy`, `mod-notices`, `admin-tools` | Small, and expected by admins |
 
-**B: worth having, off by default.** Built by the project after tier A; part of the `przemo`
-profile. `shoutbox`, `groups-plus`, `name-colours`, `topic-prefixes`, `post-merge`,
+**B: worth having, downloaded.** Built by the project after tier A, and added to a board by its
+admin instead of shipping in the image ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md));
+part of the `przemo` collection (§5). `shoutbox`, `groups-plus`, `name-colours`, `topic-prefixes`, `post-merge`,
 `link-forums`, `forum-password`, `no-count-forums`, `ignore-users`, `ignore-topics`,
 `premoderation`, `expiry`, `author-delete`, `syndication`, `stats` with a few
 `stats-widgets` (latest, most active and most viewed topics, top posters), `theme-manager`, `visitors`, `staff`, `pages`, `announcements`, `nav-links`, `seo`, `print`,
@@ -381,9 +382,15 @@ includes **profiles** (a manifest listing packages + default settings):
 |---|---|
 | `vanilla` | Core only: a modern phpBB2 |
 | `essentials` | Core + the tier A packages (§2.11). **The default for `postmodem init`** and for imports |
-| `przemo` | Core + tiers A and B with Przemo's defaults, for boards that want the full set back |
+| `przemo` | Core + tiers A and B with Przemo's defaults, for boards that want the full set back. Becomes a collection, see below |
 
 `POSTMODEM_PROFILE=essentials` (or the setup wizard) chooses one; `modern`, an earlier idea
 for a curated set without Przemo-era extras, is what `essentials` became. After that, every
 package can be switched on or off individually, which is Przemo's "everything can
 be turned off" promise kept literally.
+
+Tier B packages don't ship in the image
+([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)), so `przemo` becomes a **collection**:
+a named list of extensions to download together. Until packages can be loaded from disk (M4),
+the tier B packages that are already built stay in the image, off, and the profile works as
+before.
