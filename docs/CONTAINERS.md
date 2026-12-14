@@ -381,6 +381,10 @@ runtime image never compiles anything:
   or `POSTMODEM_EXTENSIONS=shoutbox@^1,ranks@^2` resolved at boot from the directory
   (opt-in, cached in `/data`). Declarative wins over ACP state when both exist,
   so infra-as-code users get reproducibility.
+- The image itself carries only the tier A packages and Classic, Modern and Terminal; every
+  other extension is installed this way. Until the marketplace exists (M5), that means copying
+  a `.pmext` file into `/data/extensions`. An extension never updates itself
+  ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)).
 
 ## 6. CI/CD pipeline
 
@@ -462,5 +466,6 @@ postmodem/
 3. **Runtime extension install from ACP** in container deployments. Recommended:
    tier-1 add-ons allowed by default (they can't run server code); tier-2
    modules declarative-only (`POSTMODEM_EXTENSIONS` / derived image), with ACP
-   install as an opt-in.
+   install as an opt-in. To be settled with M4's module loading: tier B packages are
+   downloads ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)), and many are modules.
 4. **Registry/CI host**: GitHub (GHCR + Actions) vs self-hosted Forgejo.

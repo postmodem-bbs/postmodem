@@ -47,7 +47,7 @@ decorators (§6) → render (§7)**.
 ```ts
 export default defineModule({
   id: 'revisions',                       // globally unique, kebab-case
-  engine: '^1.0.0',                      // @postmodem/sdk range
+  engine: '^1.0.0',                      // extension API (@postmodem/sdk) range, ADR 0031
   register(pm) {
     pm.filters.on('post.beforeUpdate', captureOldBody, { priority: 100 });
     pm.tx.on('post.updated', writeRevision);
