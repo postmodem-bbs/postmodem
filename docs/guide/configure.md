@@ -113,12 +113,15 @@ files at its root:
     "tier": 1,
     "mode": "declarative",
     "version": "1.0.0",
-    "engine": "^0.2.0",
+    "engine": "^1.0.0",
     "name": { "en": "My theme", "pl": "Mój motyw" }
   }
   ```
 
-  `engine` is a semver range the board's version must satisfy, and `name` needs at least `en`.
+  `engine` is a semver range of the extension API version, which is `1.0.0` and separate from
+  the board's version: it gets a new major version only when a change can break extensions
+  ([PLATFORM-SERVICES §1.2](../PLATFORM-SERVICES.md#12-compatibility)). `name` needs at least
+  `en`.
 - `tokens.json`: both colour palettes and the other theme tokens. Postmodem checks their
   contrast in light and dark mode and generates the stylesheet from them. Each token takes
   plain values only: colours as `#rrggbb`, lengths in `px` or `rem`, no functions.

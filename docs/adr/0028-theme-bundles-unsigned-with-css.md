@@ -1,9 +1,9 @@
 # ADR 0028 — Theme bundles are unsigned and may carry processed CSS
 
-- Status: proposed · 2026-12-08 · amends [ADR 0026](0026-every-extension-is-enabled-by-an-admin.md)
+- Status: accepted · 2026-12-14 · amends [ADR 0026](0026-every-extension-is-enabled-by-an-admin.md)
   for the first kind loaded from disk, themes ([#187](https://github.com/postmodem-bbs/postmodem/issues/187)).
-  Signing and CSS were decided on [#196](https://github.com/postmodem-bbs/postmodem/pull/196);
-  enabling by digest is proposed there.
+  Signing, CSS, the manifest and enabling by digest were decided on
+  [#196](https://github.com/postmodem-bbs/postmodem/pull/196).
 
 ## Context
 
@@ -49,6 +49,12 @@ in its own ADR for every kind of extension.
 `mode: "declarative"`, since it carries no code. A kind the board can't load from disk yet is
 listed with that reason.
 
+`engine` is a range of the extension API version, not of the board's version
+([ADR 0031](0031-lean-image-and-marketplace-add-ons.md#compatibility)). For a theme, that API is
+the tokens and the markup its CSS relies on. It starts at `1.0.0` and gets a new major version
+only when something in it breaks, so a board release that breaks nothing disables no theme. A
+bundle outside the range is listed with its name and version, and can't be enabled.
+
 ### CSS is processed at install, as §9.3 says
 
 `theme.css` (at most 64 KiB) is parsed with a CSS parser (css-tree) and rebuilt from the parse
@@ -86,6 +92,9 @@ stay `theme:<id>`.
   that replica serves Classic instead and the panel says the bundle is enabled for other files,
   with **Enable these files** and **Disable**. An upgrade is a change of files, so it is enabled
   again; in return, nothing an admin hasn't seen is served.
+- **Enable approves what the page showed.** The panel posts the digest it listed. If the
+  replica that answers has other files, because they changed since or its folder differs,
+  nothing is enabled and the admin is told to look again. The CLI enables the files it finds.
 - **Missing files are shown per replica.** If a replica has no files for an enabled bundle, it
   serves Classic and its panel lists the bundle as enabled but missing on that server, with
   **Disable**. When the same files come back, the bundle is on again: they are the files the
@@ -98,8 +107,8 @@ This amends two points of ADR 0026 for bundles from the data volume. "Replacing 
 that state" becomes "replacing the files needs an admin to enable them again", and "removing and
 re-adding them does not turn an extension back on" becomes "the same files coming back are on
 again, other files wait for an admin". The point of both rules stays: nothing turns on that an
-admin hasn't enabled. An enabled bundle that fails a check (an engine range the board no longer
-satisfies, say) stays in the list, is shown as enabled but unusable, and can be disabled.
+admin hasn't enabled. An enabled bundle that fails a check (an `engine` range the extension API
+no longer satisfies, say) stays in the list, is shown as enabled but unusable, and can be disabled.
 
 ### The fixed style snippets go
 
@@ -122,6 +131,9 @@ The shipped bundles that used one carry the same rule as CSS instead.
     yet;
   - [CONTAINERS §2.4](../CONTAINERS.md#24-data-layout): themes are installed in `extensions/`,
     like every other kind;
+  - [DESIGN §8](../DESIGN.md#8-accessibility--i18n), [M2](../milestones/M2.md) and
+    [M2c](../milestones/M2c.md): which themes "each shipped theme" means for the tests, now
+    that 19 ship, and theme bundles in M3 instead of M5;
   - [the guide](../guide/configure.md#theme-bundles).
 - The loader that reads directories, `.pmext` files and the manifest is not specific to
   themes, so other kinds reuse it, and the same rules (no trust from files alone, problems
