@@ -265,7 +265,7 @@ export const TOUR_TOPICS: DemoTopic[] = [
       ],
       [
         "admin",
-        "Want to try Library? An administrator can enable the Library bundle under Admin → Extensions. It then appears in the theme picker.",
+        "Want more themes? Every release offers 16 more as files to download. An administrator copies one into the board's extensions folder and enables it under Admin → Extensions. It then appears in the theme picker.",
       ],
     ],
     poll: {

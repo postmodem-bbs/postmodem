@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* summit: rules added after the core styles. Postmodem rebuilds them from its allow list (ADR 0028). */
+tr.pm-unread :is(a.topic-title, a.forum-title) {
+  color: var(--pm-color-accent);
+}

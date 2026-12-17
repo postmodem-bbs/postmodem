@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* signal-stack: rules added after the core styles. Postmodem rebuilds them from its allow list (ADR 0028). */
+.site-header {
+  padding-block: var(--pm-space-2);
+}

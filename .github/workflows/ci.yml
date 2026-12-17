@@ -98,6 +98,16 @@ jobs:
         run: |
           pnpm cli seed-demo
           pnpm cli doctor
+      # The 16 downloadable themes (ADR 0031, #212): packed once here, with the checks a board
+      # runs. e2e installs these files on its test board and a release tag publishes the same ones.
+      - name: Pack the downloadable themes
+        run: pnpm cli ext pack extensions/*/ --out var/pmext
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pmext
+          path: var/pmext/*.pmext
+          if-no-files-found: error
+          retention-days: 30
 
   # Which tier this run is (ADR 0025, ADR 0030) and, for e2e, which jobs: every entry on `full`,
   # the entries marked `quick` on `quick`. Pull requests are `source`: nothing below runs.
@@ -426,16 +436,28 @@ jobs:
         run: |
           docker compose -f compose.solo.yaml -f ci/mailpit.yaml exec -T postmodem /nodejs/bin/node /app/postmodem.js demo
           pnpm --dir .. exec playwright test e2e/demo.spec.ts e2e/demo-tour.spec.ts
-      - name: Check shipped theme bundles
+      - uses: actions/download-artifact@v8
+        if: matrix.name == 'solo' && matrix.browser == 'chromium'
+        with: { name: pmext, path: var/pmext }
+      # The packed files from `checks`, installed as an admin would: copied into the data
+      # folder, then enabled. This also runs the disk loader on real content (#212).
+      - name: Check the downloadable themes
         if: matrix.name == 'solo' && matrix.browser == 'chromium'
         working-directory: deploy
         env:
           PM_BASE_URL: http://localhost:8080
         run: |
-          pm() { docker compose -f compose.solo.yaml -f ci/mailpit.yaml exec -T postmodem /nodejs/bin/node /app/postmodem.js "$@"; }
+          compose() { docker compose -f compose.solo.yaml -f ci/mailpit.yaml "$@"; }
+          pm() { compose exec -T postmodem /nodejs/bin/node /app/postmodem.js "$@"; }
+          compose cp ../var/pmext/. postmodem:/data/extensions/
+          # Every file loads without a problem (the CLI scans the folder itself), and the
+          # server has rescanned it (SETTINGS_REFRESH_MS, 5 s) before the panel is used.
+          pm ext list | tee ext-list.txt
+          test "$(grep -c '  theme  disk  ' ext-list.txt)" = 16
+          if grep '  theme  disk  invalid' ext-list.txt; then exit 1; fi
+          sleep 6
           PM_ADMIN_PASSWORD=postmodem-demo PM_TEST_THEME_SWITCH=1 pnpm --dir .. exec playwright test e2e/themes.spec.ts -g 'without JavaScript'
-          # The shipped bundles: one JSON file per theme, named for its ID.
-          for file in ../apps/server/src/lib/server/bundled-themes/*.json; do pm ext enable "$(basename "$file" .json)"; done
+          for file in ../var/pmext/*.pmext; do pm ext enable "$(basename "$file" .pmext)"; done
           for attempt in $(seq 1 30); do
             if curl -fs "$PM_BASE_URL/theme/signal-stack.css" >/dev/null; then break; fi
             if [ "$attempt" = 30 ]; then exit 1; fi
@@ -593,3 +615,11 @@ jobs:
           else
             gh release create "$tag" --verify-tag --title "Postmodem $v" --generate-notes "${pre[@]}"
           fi
+      # The themes e2e installed, as assets of the release (ADR 0031). Only a release tag gets
+      # here, so a manual or untagged run publishes nothing.
+      - uses: actions/download-artifact@v8
+        with: { name: pmext, path: var/pmext }
+      - name: Attach the downloadable themes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF#refs/tags/}" var/pmext/*.pmext --clobber

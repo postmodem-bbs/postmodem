@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* noticeboard: rules added after the core styles. Postmodem rebuilds them from its allow list (ADR 0028). */
+:is(main, footer) a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

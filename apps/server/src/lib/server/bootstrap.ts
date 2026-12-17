@@ -36,6 +36,7 @@ import {
 } from "@postmodem/core";
 import { type Database, openDatabase } from "@postmodem/db";
 import { createRenderer, type Renderer } from "./content.ts";
+import { extensionsDir } from "./extension-files.ts";
 import { createExtensions, type Extensions } from "./extension-registry.ts";
 import { Worker } from "./jobs.ts";
 import { createMailer, defaultSender, type Mailer, type MailMessage } from "./mail.ts";
@@ -159,6 +160,9 @@ export async function createContext(opts: {
   for (const w of loaded.warnings) log.warn(w);
 
   mkdirSync(config.dataDir, { recursive: true });
+  // Where an admin copies downloaded themes (ADR 0031). Made here, owned by the board's user,
+  // so `docker cp` into it works on a new board and the file can be deleted again later.
+  mkdirSync(extensionsDir(config.dataDir), { recursive: true });
   config.secretKey = ensureSecretKey(config, log);
 
   const db = openDatabase(config.databaseUrl, { password: config.databasePassword });
