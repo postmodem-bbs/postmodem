@@ -20,7 +20,7 @@ it("backs up a running board and restores it, keeping what it replaced", async (
   await ctx.db.repos.nodes.create({ parentId: null, kind: "forum", title: "Before" });
   mkdirSync(join(dataDir, "uploads", "smilies"), { recursive: true });
   writeFileSync(join(dataDir, "uploads", "smilies", "a.gif"), "GIF");
-  mkdirSync(join(dataDir, "extensions"));
+  mkdirSync(join(dataDir, "extensions"), { recursive: true });
   writeFileSync(join(dataDir, "extensions", "my-theme.pmext"), "PK");
   const dir = await backup(ctx);
   expect(JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"))).toMatchObject({

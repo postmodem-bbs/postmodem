@@ -62,7 +62,7 @@ test("the English corner has a poll", async ({ page }) => {
   await openTopic(page, "English corner", "Which theme do you browse in?");
   await expect(page.getByText("Your favourite theme?")).toBeVisible();
   await expect(page.getByText(/Classic stays available as the fallback/)).toBeVisible();
-  await expect(page.getByText(/enable the Library bundle/)).toBeVisible();
+  await expect(page.getByText(/16 more as files to download/)).toBeVisible();
 });
 
 test("the English corner has a poll to vote in, marked in the topic list (#137)", async ({ page }) => {

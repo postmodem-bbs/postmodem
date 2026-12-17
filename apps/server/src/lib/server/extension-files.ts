@@ -29,7 +29,7 @@ export const EXTENSION_API_VERSION = "1.0.0";
 /** Limits on the decoded bytes, whatever the archive says about itself. */
 const MAX_FILE = 64 * 1024;
 const MAX_TOTAL = 192 * 1024;
-const MAX_ARCHIVE = 256 * 1024;
+export const MAX_ARCHIVE = 256 * 1024;
 /** Compressed bytes fed to the inflater at a time, so a ZIP bomb stops near the limit. */
 const UNZIP_CHUNK = 512;
 
@@ -149,7 +149,7 @@ function readFile(path: string, limit: number) {
 }
 
 /** A directory bundle's files: only the names a kind allows, each within the limit. */
-function readDirectory(path: string, allowed: readonly string[]): Record<string, Uint8Array> {
+export function readDirectory(path: string, allowed: readonly string[]): Record<string, Uint8Array> {
   const files: Record<string, Uint8Array> = {};
   let total = 0;
   for (const entry of readdirSync(path, { withFileTypes: true })) {
@@ -229,44 +229,66 @@ function stamp(path: string, directory: boolean) {
   }
 }
 
+/** The files every loader may read, the manifest first. */
+export const allowedFiles = <T>(loaders: Partial<Record<Manifest["kind"], KindLoader<T>>>) => [
+  MANIFEST,
+  ...new Set(Object.values(loaders).flatMap((l) => l?.files ?? [])),
+];
+
+/**
+ * Checks a bundle's files: the manifest, `engine`, then the kind's own checks. The same checks
+ * whether the files came from a directory, a `.pmext` or `postmodem ext pack` (extension-pack.ts).
+ */
+export function checkBundle<T>(
+  id: string,
+  files: Record<string, Uint8Array>,
+  apiVersion: string,
+  loaders: Partial<Record<Manifest["kind"], KindLoader<T>>>,
+): DiskExtension<T> {
+  const digest = bundleDigest(files);
+  let manifest: Manifest | null = null;
+  try {
+    const bytes = files[MANIFEST];
+    if (!bytes) throw new ExtensionProblem("unreadable", MANIFEST);
+    const raw = parseJson(bytes, MANIFEST);
+    manifest = checkManifest(id, raw);
+    checkEngine(manifest, apiVersion);
+    const loader = loaders[manifest.kind];
+    if (!loader) throw new ExtensionProblem("kind", manifest.kind);
+    const read = (name: string) => (Object.hasOwn(files, name) ? files[name] : undefined);
+    return { id, manifest, value: loader.load(manifest, raw, read), problem: null, digest };
+  } catch (error) {
+    const problem =
+      error instanceof ExtensionProblem
+        ? { code: error.code, detail: error.detail }
+        : { code: "unreadable" as const, detail: (error as NodeJS.ErrnoException).code ?? "" };
+    return { id, manifest, value: null, problem, digest };
+  }
+}
+
 export function extensionFolder<T>(
   root: string,
   apiVersion: string,
   loaders: Partial<Record<Manifest["kind"], KindLoader<T>>>,
 ) {
-  const allowed = [MANIFEST, ...new Set(Object.values(loaders).flatMap((l) => l?.files ?? []))];
+  const allowed = allowedFiles(loaders);
   const cache = new Map<string, { stamp: string; result: DiskExtension<T> }>();
 
   function load(id: string, entry: Dirent): DiskExtension<T> {
     const path = join(root, entry.name);
-    let manifest: Manifest | null = null;
-    let digest: string | null = null;
+    let files: Record<string, Uint8Array>;
     try {
-      let files: Record<string, Uint8Array>;
-      try {
-        files = entry.isDirectory()
-          ? readDirectory(path, allowed)
-          : readArchive(readFile(path, MAX_ARCHIVE), allowed);
-      } catch (error) {
-        throw error instanceof ExtensionProblem ? error : new ExtensionProblem("unreadable", entry.name);
-      }
-      digest = bundleDigest(files);
-      const bytes = files[MANIFEST];
-      if (!bytes) throw new ExtensionProblem("unreadable", MANIFEST);
-      const raw = parseJson(bytes, MANIFEST);
-      manifest = checkManifest(id, raw);
-      checkEngine(manifest, apiVersion);
-      const loader = loaders[manifest.kind];
-      if (!loader) throw new ExtensionProblem("kind", manifest.kind);
-      const read = (name: string) => (Object.hasOwn(files, name) ? files[name] : undefined);
-      return { id, manifest, value: loader.load(manifest, raw, read), problem: null, digest };
+      files = entry.isDirectory()
+        ? readDirectory(path, allowed)
+        : readArchive(readFile(path, MAX_ARCHIVE), allowed);
     } catch (error) {
       const problem =
         error instanceof ExtensionProblem
           ? { code: error.code, detail: error.detail }
-          : { code: "unreadable" as const, detail: (error as NodeJS.ErrnoException).code ?? "" };
-      return { id, manifest, value: null, problem, digest };
+          : { code: "unreadable" as const, detail: (error as NodeJS.ErrnoException).code ?? entry.name };
+      return { id, manifest: null, value: null, problem, digest: null };
     }
+    return checkBundle(id, files, apiVersion, loaders);
   }
 
   return {

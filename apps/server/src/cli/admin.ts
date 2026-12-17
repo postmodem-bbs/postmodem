@@ -3,6 +3,8 @@
 // and the clean-up of imported password hashes. Every change goes into the audit log.
 
 import { createHash, randomBytes } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   banProblem,
   banUser,
@@ -15,6 +17,7 @@ import {
   type Repositories,
 } from "@postmodem/core";
 import { type AppContext, createContext } from "../lib/server/bootstrap.ts";
+import { packExtension } from "../lib/server/extension-pack.ts";
 import { listExtensions, switchExtension } from "../lib/server/extensions.ts";
 
 const DAY = 86_400_000;
@@ -328,7 +331,10 @@ export function banCommand(sub: string | undefined, args: string[]): Promise<num
 export const EXT_HELP = `  ext list | enable <id> | disable <id>
                 installed extensions (packages and themes) and which are on; packages
                 follow POSTMODEM_PROFILE until the first change; running servers apply a
-                change within a few seconds`;
+                change within a few seconds
+  ext pack <dir>... [--out <dir>]
+                checks each bundle directory as a board would and writes <id>.pmext
+                (default: the current directory); needs no board`;
 
 export const PACKAGES_HELP = `  packages list | enable <key> | disable <key>
                 deprecated: the same as \`ext\`, limited to packages; will be removed`;
@@ -349,6 +355,7 @@ export async function extCommand(
   args: string[],
   kinds: ExtensionKind[] = ["package", "theme"],
 ): Promise<number> {
+  if (sub === "pack" && kinds.includes("theme")) return packCommand(args);
   const ctx = await createContext({ migrate: true });
   try {
     const entries = listExtensions(ctx).filter((entry) => kinds.includes(entry.kind));
@@ -385,6 +392,31 @@ export async function extCommand(
   } finally {
     await ctx.db.close();
   }
+}
+
+/**
+ * `postmodem ext pack`: bundle directories to `.pmext` files (CONTAINERS.md §5.4). Reads no
+ * config and opens no database, so CI and authors run it from a checkout. Nothing is written
+ * unless every bundle passes.
+ */
+function packCommand(args: string[]): number {
+  const { flags, rest } = parseArgs(args);
+  if (!rest.length || flags.out === "") {
+    console.error(`usage:\n${EXT_HELP}`);
+    return 2;
+  }
+  const results = rest.map((dir) => ({ dir, ...packExtension(dir) }));
+  const failed = results.filter(({ problem }) => problem);
+  for (const { dir, problem } of failed)
+    console.error(`${dir}: ${problem!.code}${problem!.detail ? ` (${problem!.detail})` : ""}`);
+  if (failed.length) return 1;
+  const out = flags.out ?? ".";
+  mkdirSync(out, { recursive: true });
+  for (const { packed } of results) {
+    writeFileSync(join(out, `${packed!.id}.pmext`), packed!.bytes);
+    console.log(`${packed!.id}.pmext  ${packed!.version}  ${packed!.digest}`);
+  }
+  return 0;
 }
 
 /** `postmodem packages`: deprecated alias of `postmodem ext`, for packages only. */

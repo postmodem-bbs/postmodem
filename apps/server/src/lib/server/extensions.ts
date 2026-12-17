@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The board's extension list (ADR 0026): built-in packages and themes, shipped theme bundles and
-// bundles on disk, as the admin panel and the CLI show them, and the switch that enables one.
+// The board's extension list (ADR 0026): built-in packages and themes, and bundles on disk, as the admin panel and the CLI show them, and the switch that enables one.
 // Everything here reads the registry in memory (extension-registry.ts), never the disk. Whether
 // each extension is on is the board's one enabled list (`core.extensions.enabled`); a bundle
 // from the data volume is enabled with the digest of its files (ADR 0028), so files that change
@@ -25,7 +24,7 @@ import { builtInThemes } from "./extension-registry.ts";
 import { type BundleTheme, themeName } from "./theme-bundles.ts";
 import { LAYER_ORDER } from "./theme-css.ts";
 
-type Source = "built-in" | "bundled" | "disk";
+type Source = "built-in" | "disk";
 
 type ThemeEntry = {
   id: string;
@@ -70,25 +69,9 @@ function installedThemes(ctx: AppContext): ThemeEntry[] {
       changed: false,
     };
   });
-  const shipped = ctx.extensions.shipped.map(
-    ({ id, value, manifest, problem }): ThemeEntry => ({
-      id,
-      theme: value,
-      names: manifest?.name ?? null,
-      version: manifest?.version ?? "",
-      problem,
-      source: "bundled",
-      digest: null,
-      enabled: inList(id),
-      on: !!value && inList(id),
-      missing: false,
-      changed: false,
-    }),
-  );
   const reserved = new Set([
     "board",
     ...builtIn.map(({ id }) => id),
-    ...shipped.map(({ id }) => id),
     ...ctx.packages.installed.map(({ key }) => key),
   ]);
   const external = (ctx.extensions.disk() ?? []).map(
@@ -149,7 +132,7 @@ function installedThemes(ctx: AppContext): ThemeEntry[] {
       changed: false,
     }),
   );
-  return [...builtIn, ...shipped, ...external, ...missing];
+  return [...builtIn, ...external, ...missing];
 }
 
 const available = new WeakMap<AppContext, { key: unknown[]; themes: BundleTheme[] }>();

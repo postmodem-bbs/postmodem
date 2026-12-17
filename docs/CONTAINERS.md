@@ -397,6 +397,7 @@ runs the full tier after it lands, without gating the merge
  pull request · push to main                                        (source: ~3 min)
    └─ dco · lint · typecheck · unit (Postgres, Valkey, Meilisearch, Przemo fixture)
       SPDX · licences · changelog · pnpm build · CLI smoke from source
+      `postmodem ext pack` of the downloadable themes in extensions/ (an artifact)
 
  push to main, after the source checks                              (full: ~10 min)
    ├─ amd64 image as an artifact (not pushed) · every e2e job · installer
@@ -410,9 +411,10 @@ runs the full tier after it lands, without gating the merge
    │        │                 Chromium/Firefox/WebKit, every shipped theme and scheme;
    │        │                 URL styles, load test, demo tour
    │        ├─ Z > 0 (quick): e2e solo on Chromium, with the load test and demo tour
+   │        ├─ both: the packed themes installed on the solo Chromium board, axe in both modes
    │        └─ installer (solo demo, run twice)
    └─ re-tag the tested digest → :X.Y.Z :X.Y :X :latest :edge  (pre-release: :X.Y.Z-pre :edge)
-      cosign sign · GitHub release with the notes from CHANGELOG.md
+      cosign sign · GitHub release with the notes from CHANGELOG.md and the tested .pmext files
 
  manual run (workflow_dispatch): full or quick against a branch, nothing published
 ```
@@ -446,7 +448,7 @@ postmodem/
   packages/db/            # Kysely schema, migrations, repositories (sqlite + pg)
   packages/sdk/           # public extension SDK (versioned separately)
   packages/ui/            # base components, theme tokens
-  extensions/*            # first-party modules, built as .pmext too
+  extensions/*            # first-party extensions (the 16 downloadable themes), built as .pmext
   themes/{classic,modern}
   deploy/                 # compose files, Caddyfile, .env.example
   deploy/dev/

@@ -566,9 +566,10 @@ test.describe("as the administrator", () => {
     test.use({ javaScriptEnabled: false });
     test("lists built-in extensions and protects Classic", async ({ page }) => {
       await asAdmin(page, "/admin/packages");
-      const library = page.getByRole("row", { name: /^Library/ });
-      await expect(library).toContainText("Bundled");
-      await expect(library.getByRole("button", { name: "Enable", exact: true })).toBeVisible();
+      await expect(page.getByRole("row", { name: /^Classic/ })).toContainText("Built in");
+      // The other themes are downloads (ADR 0031, #212): a new board lists none of them. CI
+      // installs them later, after this spec, in "Check the downloadable themes".
+      await expect(page.getByRole("row", { name: /^Library/ })).toHaveCount(0);
       const classic = page.getByRole("row", { name: /^Classic/ });
       await expect(classic).toContainText("Enabled");
       await expect(classic.getByRole("button")).toHaveCount(0);

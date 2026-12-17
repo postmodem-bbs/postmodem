@@ -2,18 +2,13 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  enabledExtensionsSetting,
-  enabledPackagesSetting,
-  followsProfile,
-  type Logger,
-} from "@postmodem/core";
+import { enabledExtensionsSetting, enabledPackagesSetting, followsProfile } from "@postmodem/core";
 import { modern } from "@postmodem/ui";
 import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { type AppContext, createContext, readConfig } from "./bootstrap.ts";
-import { bundledThemes } from "./bundled-themes/index.ts";
 import { bundleDigest, MANIFEST_SCHEMA } from "./extension-files.ts";
+import { packExtension } from "./extension-pack.ts";
 import { createExtensions } from "./extension-registry.ts";
 import { availableThemes, listExtensions, switchExtension, themeStylesheet } from "./extensions.ts";
 
@@ -81,15 +76,34 @@ it("moves a package list set before #186 into the extension list on the first sw
     expect(ctx.packages.enabled()).toEqual(["reports"]);
   }));
 
-it("ships every bundled theme off, valid, and in the same list once enabled", () =>
+/** The repository's theme sources (#212), packed as a release packs them. */
+const sources = new URL("../../../../../extensions/", import.meta.url).pathname;
+
+async function install(dir: string, id: string) {
+  const { packed } = packExtension(join(sources, id));
+  await mkdir(join(dir, "extensions"), { recursive: true });
+  await writeFile(join(dir, "extensions", `${id}.pmext`), packed!.bytes);
+}
+
+it("offers only the built-in themes on a new board (ADR 0031)", () =>
   withBoard(async (ctx) => {
-    const shipped = listExtensions(ctx).filter(({ source }) => source === "bundled");
-    expect(shipped.map(({ key }) => key).sort()).toEqual(
-      bundledThemes.map(({ manifest }) => manifest.id).sort(),
-    );
-    expect(shipped.every(({ on, problem }) => !on && !problem)).toBe(true);
+    const themes = listExtensions(ctx).filter(({ kind }) => kind === "theme");
+    expect(themes.map(({ key }) => key).sort()).toEqual(["classic", "modern", "terminal"]);
+  }));
+
+it("installs a downloaded theme under its own ID, off until enabled", () =>
+  withBoard(async (ctx, dir) => {
+    await install(dir, "summit");
+    ctx.extensions.scan();
+    expect(listExtensions(ctx).find(({ key }) => key === "summit")).toMatchObject({
+      name: "Summit",
+      on: false,
+      problem: null,
+    });
     expect(await switchExtension(ctx, "summit", true, null)).toBe("ok");
-    expect(ctx.settings.get(enabledExtensionsSetting)).toContain("theme:summit");
+    expect(
+      (ctx.settings.get(enabledExtensionsSetting) ?? []).some((id) => id.startsWith("theme:summit@")),
+    ).toBe(true);
     const summit = availableThemes(ctx).find(({ id }) => id === "summit")!;
     const { css } = themeStylesheet(summit);
     expect(css.startsWith("@layer core, theme;\n")).toBe(true);
@@ -99,23 +113,10 @@ it("ships every bundled theme off, valid, and in the same list once enabled", ()
     expect(availableThemes(ctx)).toBe(availableThemes(ctx));
   }));
 
-it("lists a shipped bundle that fails its checks instead of refusing to start", () => {
-  const warnings: unknown[] = [];
-  const log = { warn: (...args: unknown[]) => warnings.push(args) } as unknown as Logger;
-  const [summit] = bundledThemes.filter(({ manifest }) => manifest.id === "summit");
-  const broken = { ...summit!, manifest: { ...summit!.manifest, engine: ">=99.0.0" } };
-  const { shipped } = createExtensions({ dataDir: tmpdir(), log, shipped: [broken] });
-  expect(shipped).toEqual([
-    expect.objectContaining({ id: "summit", value: null, problem: { code: "engine", detail: ">=99.0.0" } }),
-  ]);
-  expect(warnings).toHaveLength(1);
-});
-
-it("lists an incompatible shipped bundle with its name and version", () =>
-  withBoard(async (ctx) => {
-    Object.assign(ctx, {
-      extensions: createExtensions({ dataDir: tmpdir(), log: ctx.log, apiVersion: "2.0.0" }),
-    });
+it("lists an incompatible theme with its name and version", () =>
+  withBoard(async (ctx, dir) => {
+    await install(dir, "summit");
+    Object.assign(ctx, { extensions: createExtensions({ dataDir: dir, log: ctx.log, apiVersion: "2.0.0" }) });
     expect(listExtensions(ctx).find(({ key }) => key === "summit")).toMatchObject({
       name: "Summit",
       version: "1.0.0",
@@ -125,9 +126,10 @@ it("lists an incompatible shipped bundle with its name and version", () =>
   }));
 
 it("doesn't check engine ranges against the board's own version", () =>
-  withBoard(async (ctx) => {
-    const shipped = listExtensions(ctx).filter(({ source }) => source === "bundled");
-    expect(shipped.filter(({ problem }) => problem)).toEqual([]);
+  withBoard(async (ctx, dir) => {
+    await install(dir, "summit");
+    ctx.extensions.scan();
+    expect(listExtensions(ctx).find(({ key }) => key === "summit")?.problem).toBeNull();
   }, "7.3.0"));
 
 describe("bundles from the data volume", () => {

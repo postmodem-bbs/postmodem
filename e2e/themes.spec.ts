@@ -16,10 +16,11 @@ guardCsp();
 test.use({ locale: "en-US" });
 
 const boardTheme = process.env.PM_BOARD_THEME ?? "classic";
-// The shipped bundles, one JSON file per theme named for its ID.
-const bundledThemeIds = readdirSync(new URL("../apps/server/src/lib/server/bundled-themes/", import.meta.url))
-  .filter((name) => name.endsWith(".json"))
-  .map((name) => name.slice(0, -".json".length));
+// The downloadable themes (#212): one source directory per theme in extensions/, named for its
+// ID. CI packs them and installs the files on the test board.
+const bundledThemeIds = readdirSync(new URL("../extensions/", import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 const adminPassword = process.env.PM_ADMIN_PASSWORD;
 
 async function expectTheme(page: Page, theme: string) {
@@ -119,8 +120,11 @@ test("admin changes the board default", async ({ page, browser, baseURL, ignoreH
   }
 });
 
-test.describe("shipped theme bundles", () => {
-  test.skip(!process.env.PM_TEST_THEME_BUNDLES, "needs a demo board with all shipped themes enabled");
+test.describe("built-in and downloadable themes", () => {
+  test.skip(
+    !process.env.PM_TEST_THEME_BUNDLES,
+    "needs a demo board with every downloadable theme installed and enabled",
+  );
   for (const id of ["classic", "modern", "terminal", ...bundledThemeIds]) {
     test(`${id} passes axe in light and dark`, async ({ page }) => {
       await open(page, "/");

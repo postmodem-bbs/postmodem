@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const SCAN = ["apps", "packages", "scripts", "e2e", "tools"];
+const SCAN = ["apps", "packages", "scripts", "e2e", "tools", "extensions"];
 const EXTENSIONS = [".ts", ".js", ".mjs", ".cjs", ".svelte", ".css", ".ftl"];
 const SKIP = new Set(["node_modules", "build", "dist", ".svelte-kit", "out", "var", "spikes"]);
 

@@ -36,8 +36,8 @@ fields come over as such ([ADR 0027](../adr/0027-minimal-registration-and-board-
 ## Slices
 
 Every page: e2e + axe in each shipped theme (Classic, Modern and Terminal), works without
-JavaScript, English and Polish. The bundled themes (M3) get an axe check of the board index only,
-in light and dark.
+JavaScript, English and Polish. The downloadable themes (M3) are installed from their packed files
+and get an axe check of the board index only, in light and dark.
 Where phpBB2 had the data, the importer carries it over in the same issue: these are core
 tables, so they don't wait for the Beta phase ([ADR 0024](../adr/0024-importer-work-in-the-beta-phase.md)
 covers package data only).

@@ -379,7 +379,8 @@ browser (replaces XS editor without the PHP-execution risk). Per-theme assets
   respected; no information by colour alone (custom name colours get an
   accessible fallback).
 - CI: axe-core + Playwright on every page template, per shipped theme: Classic, Modern and
-  Terminal. The bundled themes get an axe check of the board index, in light and dark.
+  Terminal. The downloadable themes (`extensions/`) are packed, installed on a test board and get
+  an axe check of the board index, in light and dark.
 - **i18n**: ICU/Fluent messages (proper Polish plural forms!), UTF-8 only,
   RTL-ready via logical CSS properties, per-user language and timezone,
   locale-aware dates. English and Polish ship in core.

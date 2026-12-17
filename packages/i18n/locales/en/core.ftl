@@ -1010,7 +1010,6 @@ admin-extension-problem-engine = it needs extension API version { $detail }
 admin-extension-problem-tokens = the theme's tokens are invalid ({ $detail })
 admin-extension-problem-contrast = the colours don't have enough contrast ({ $detail })
 admin-extension-problem-css = the CSS uses something themes may not use ({ $detail })
-admin-extension-bundled = Bundled
 admin-extension-missing = Enabled, but its files are missing on this server
 admin-extension-changed = Enabled for other files than the ones on this server
 admin-extension-unusable = Enabled, but it can't be used

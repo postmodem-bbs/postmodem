@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* pit-lane: rules added after the core styles. Postmodem rebuilds them from its allow list (ADR 0028). */
+.category-title {
+  border-block-end: 2px solid var(--pm-color-focus);
+}

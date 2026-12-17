@@ -1033,7 +1033,6 @@ admin-extension-problem-engine = wymaga API rozszerzeń w wersji { $detail }
 admin-extension-problem-tokens = tokeny motywu są nieprawidłowe ({ $detail })
 admin-extension-problem-contrast = kolory mają za mały kontrast ({ $detail })
 admin-extension-problem-css = CSS używa czegoś, czego motywy nie mogą używać ({ $detail })
-admin-extension-bundled = Dołączony
 admin-extension-missing = Włączone, ale na tym serwerze brakuje jego plików
 admin-extension-changed = Włączone dla innych plików niż te na tym serwerze
 admin-extension-unusable = Włączone, ale nie da się go użyć

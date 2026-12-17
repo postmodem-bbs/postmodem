@@ -78,16 +78,41 @@ Values are JSON, or plain text for strings. The ones people change most:
 | `core.newMembers.posts` | `3` | until then: no links in posts, no private messages |
 | `core.posting.floodSeconds`, `core.posting.perHour` | `15`, `30` | seconds between a member's posts, and posts per hour |
 | `core.urls.style` | `classic` | `classic` (phpBB2's `viewtopic.php?t=3`), `numbered` or `slug` ([ADR 0012](../adr/0012-configurable-permalinks.md)) |
-| `core.extensions.enabled` | the profile's packages and every built-in theme | rather: `postmodem ext enable <id>`; replaces `core.packages.enabled` on the first switch |
+| `core.extensions.enabled` | the profile's packages, Classic, Modern and Terminal | rather: `postmodem ext enable <id>`; replaces `core.packages.enabled` on the first switch |
 | `core.demo.enabled` | `false` | set by `postmodem demo`: the sign-in page offers the demo accounts |
 
 ## Theme bundles
 
-Classic, Modern and Terminal ship enabled by default. Classic is always available as
-the fallback. The 16 themes that ship with the image and the bundles found in
+Classic, Modern and Terminal ship with Postmodem, enabled by default. Classic is always
+available as the fallback. Every other theme is a bundle you install
+([ADR 0031](../adr/0031-lean-image-and-marketplace-add-ons.md)). Bundles found in
 `<dataDir>/extensions` appear under **Admin** → **Extensions**, off until you enable them
 there or with `postmodem ext enable <id>`. Postmodem looks at the folder when it starts and
 again every few seconds.
+
+### Getting the 16 Postmodem themes
+
+From 0.2.0, each [release](https://github.com/postmodem-bbs/postmodem/releases) carries 16
+more themes as `.pmext` files, such as `library.pmext` and `summit.pmext`. CI has installed
+each of them on a test board and checked it with axe in light and dark mode before the release
+was published. To install one:
+
+1. Download the files you want from the release's **Assets**.
+2. Copy them into the board's `extensions` folder, `/data/extensions` in the image:
+
+   ```bash
+   docker cp library.pmext postmodem:/data/extensions/
+   ```
+
+   For a stack, use `docker compose cp library.pmext web:/data/extensions/`, and give every
+   web replica the same folder.
+3. Within a few seconds the theme is listed under **Admin** → **Extensions**. Enable it there
+   or with `postmodem ext enable library`. Members can then choose it in the theme picker.
+
+**Updating:** a newer release may carry a newer version of a theme. Nothing updates by itself.
+Replace the file with the new one. Readers get Classic until you look at the theme under
+**Admin** → **Extensions** and choose **Enable these files**. To remove a theme, disable it,
+then delete its file.
 
 A bundle from the data volume is enabled for the files you enabled
 ([ADR 0028](../adr/0028-theme-bundles-unsigned-with-css.md)):
@@ -98,6 +123,8 @@ A bundle from the data volume is enabled for the files you enabled
   come back, the theme is on again.
 - Each replica reads its own `extensions/` folder, so with several replicas on several hosts,
   give every one of them the same folder. `postmodem backup` and `restore` include it.
+
+### Making a bundle
 
 A bundle is a directory named for the theme's ID, or a ZIP named `<id>.pmext`, with these
 files at its root:
@@ -136,7 +163,9 @@ files at its root:
   `attr()` and escapes in names, so a theme can't load anything from another site. Your rules
   win over the core styles whatever their specificity.
 
-The shipped [Summit theme](../../apps/server/src/lib/server/bundled-themes/summit.json) holds
-the same three parts in one file. A bundle that fails a check is listed with the reason and
-can't be enabled. Bundles aren't signed: anyone who can write to the data folder can add one,
-so look at a bundle before you enable it.
+The [Summit theme's sources](../../extensions/summit/) show the three files. To turn a
+directory into a `.pmext` file, run `postmodem ext pack <dir>... [--out <dir>]`: it runs the
+checks a board runs and writes nothing if one fails. It needs no board, so `pnpm cli ext pack
+extensions/summit` works from a source checkout. A bundle that fails a check on a board is
+listed with the reason and can't be enabled. Bundles aren't signed: anyone who can write to
+the data folder can add one, so look at a bundle before you enable it.
