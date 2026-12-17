@@ -1929,6 +1929,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           endsAt: p.endsAt,
           hideResults: p.hideResults ? 1 : 0,
           createdAt: Date.now(),
+          lastPosition: Math.max(0, ...p.options.map((o) => o.position)),
         })
         .returning("id")
         .executeTakeFirstOrThrow();
@@ -1972,6 +1973,92 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .values(ids.map((userId) => ({ pollId, userId })))
         .onConflict((oc) => oc.columns(["pollId", "userId"]).doNothing())
         .execute();
+    },
+    async topicsWithPolls(topicIds) {
+      const ids = [...new Set(topicIds)];
+      if (!ids.length) return new Set();
+      const rows = await db.selectFrom("polls").select("topicId").where("topicId", "in", ids).execute();
+      return new Set(rows.map((r) => n(r.topicId)));
+    },
+    async hasVoted(pollId, userId) {
+      const row = await db
+        .selectFrom("pollVoters")
+        .select("userId")
+        .where("pollId", "=", pollId)
+        .where("userId", "=", userId)
+        .executeTakeFirst();
+      return !!row;
+    },
+    async castVote(pollId, userId, position) {
+      // The voter row first: its primary key decides a race between two votes by one member.
+      return atomic(db, async (tx) => {
+        const option = await tx
+          .selectFrom("pollOptions")
+          .select("position")
+          .where("pollId", "=", pollId)
+          .where("position", "=", position)
+          .executeTakeFirst();
+        if (!option) return false;
+        const added = await tx
+          .insertInto("pollVoters")
+          .values({ pollId, userId })
+          .onConflict((oc) => oc.columns(["pollId", "userId"]).doNothing())
+          .executeTakeFirst();
+        if (!Number(added.numInsertedOrUpdatedRows ?? 0)) return false;
+        await tx
+          .updateTable("pollOptions")
+          .set((eb) => ({ votes: eb("votes", "+", 1) }))
+          .where("pollId", "=", pollId)
+          .where("position", "=", position)
+          .execute();
+        return true;
+      });
+    },
+    async update(pollId, change) {
+      await atomic(db, async (tx) => {
+        const poll = await tx
+          .selectFrom("polls")
+          .select("lastPosition")
+          .where("id", "=", pollId)
+          .executeTakeFirstOrThrow();
+        let last = n(poll.lastPosition);
+        const kept = change.options.flatMap((o) => (o.position !== undefined ? [o.position] : []));
+        let remove = tx.deleteFrom("pollOptions").where("pollId", "=", pollId);
+        if (kept.length) remove = remove.where("position", "not in", kept);
+        await remove.execute();
+        for (const o of change.options) {
+          if (o.position !== undefined) {
+            await tx
+              .updateTable("pollOptions")
+              .set({ text: o.text })
+              .where("pollId", "=", pollId)
+              .where("position", "=", o.position)
+              .execute();
+          } else {
+            last += 1;
+            await tx
+              .insertInto("pollOptions")
+              .values({ pollId, position: last, text: o.text, votes: 0 })
+              .execute();
+          }
+        }
+        await tx
+          .updateTable("polls")
+          .set({ question: change.question, endsAt: change.endsAt, lastPosition: last })
+          .where("id", "=", pollId)
+          .execute();
+      });
+    },
+    async setEnd(pollId, endsAt) {
+      await db.updateTable("polls").set({ endsAt }).where("id", "=", pollId).execute();
+    },
+    async remove(pollId) {
+      // Options and voters first, in one transaction, rather than relying on the cascade.
+      await atomic(db, async (tx) => {
+        await tx.deleteFrom("pollVoters").where("pollId", "=", pollId).execute();
+        await tx.deleteFrom("pollOptions").where("pollId", "=", pollId).execute();
+        await tx.deleteFrom("polls").where("id", "=", pollId).execute();
+      });
     },
   };
 

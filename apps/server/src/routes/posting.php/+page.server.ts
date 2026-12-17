@@ -2,8 +2,10 @@
 // /posting.php — phpBB2's URL for every way of writing (M2 slice 1):
 //   ?mode=newtopic&f=ID   ?mode=reply&t=ID   ?mode=quote&p=ID   ?mode=editpost&p=ID
 //   ?mode=delete&p=ID (asks first; deleting is a POST)
-// The rules live in @postmodem/core (posting.ts); this page only collects the form and shows
-// what the core says. Plain forms; the toolbar and preview are enhancements.
+// The rules live in @postmodem/core (posting.ts, polls.ts); this page only collects the form and
+// shows what the core says. Plain forms; the toolbar and preview are enhancements.
+// A topic's poll (#137) is part of the new-topic form and of the first post's edit form, as in
+// phpBB2: "Add option" submits the form and shows it again with one more row.
 import {
   boardAdmins,
   createTopic,
@@ -11,11 +13,16 @@ import {
   editPost,
   floodSeconds,
   type Id,
+  maxPollOptions,
   maxPostLength,
   may,
+  mayPoll,
   newMemberPosts,
+  type Poll,
+  type PollChange,
   type PostingProblem,
   packageDenial,
+  pollDays,
   reply,
   type TopicType,
 } from "@postmodem/core";
@@ -33,6 +40,60 @@ type Mode = "newtopic" | "reply" | "quote" | "editpost" | "delete";
 const MODES: Mode[] = ["newtopic", "reply", "quote", "editpost", "delete"];
 
 const id = (v: string | null) => (v && /^\d{1,15}$/.test(v) ? Number(v) : null);
+
+/** The poll fields as the form shows them; `position` marks an existing option. */
+export interface PollValues {
+  question: string;
+  options: { position: number | null; text: string }[];
+  days: string;
+  /** The length the form started with: unchanged, an edit keeps the stored end (#137). */
+  daysWas: string | null;
+}
+
+const emptyPoll = (): PollValues => ({
+  question: "",
+  options: [
+    { position: null, text: "" },
+    { position: null, text: "" },
+  ],
+  days: "0",
+  daysWas: null,
+});
+
+const pollValues = (poll: Poll): PollValues => ({
+  question: poll.question,
+  options: poll.options.map((o) => ({ position: o.position, text: o.text })),
+  days: String(pollDays(poll)),
+  daysWas: String(pollDays(poll)),
+});
+
+/** The poll fields of a submitted form; null when the form had none (the viewer can't change it). */
+function pollFromForm(form: FormData): PollValues | null {
+  if (form.get("poll_fields") !== "1") return null;
+  const positions = form.getAll("poll_position").map(String);
+  return {
+    question: String(form.get("poll_question") ?? ""),
+    options: form
+      .getAll("poll_option")
+      .map((text, i) => ({ position: id(positions[i] ?? null), text: String(text) })),
+    days: String(form.get("poll_days") ?? "0"),
+    daysWas: form.has("poll_days_was") ? String(form.get("poll_days_was")) : null,
+  };
+}
+
+function pollChange(values: PollValues): PollChange {
+  const days = values.days.trim() === "" ? 0 : Number(values.days);
+  return {
+    draft: {
+      question: values.question,
+      options: values.options.map((o) =>
+        o.position === null ? { text: o.text } : { position: o.position, text: o.text },
+      ),
+      days: Number.isFinite(days) ? days : -1,
+      keepEnd: values.daysWas !== null && values.daysWas === values.days,
+    },
+  };
+}
 
 /** Everything the form is about, from the URL; 404/403 for what the viewer can't write to. */
 async function context(event: Pick<RequestEvent, "url" | "locals">) {
@@ -103,7 +164,13 @@ export const load: PageServerLoad = async (event) => {
     event.locals.urls.style === "classic"
       ? await classicCategoryIds(repos, await repos.nodes.tree())
       : undefined;
-  let values = { title: "", subject: "", source: "", type: "normal" as TopicType };
+  let values = {
+    title: "",
+    subject: "",
+    source: "",
+    type: "normal" as TopicType,
+    poll: null as PollValues | null,
+  };
   if (post && mode === "quote") {
     const author = post.authorId ? (await repos.users.get(post.authorId))?.username : post.authorName;
     values = { ...values, source: quoteSource(author ?? "", post.source) };
@@ -116,6 +183,19 @@ export const load: PageServerLoad = async (event) => {
       title: topic?.firstPostId === post.id ? topic.title : "",
     };
   const perms = event.locals.perms;
+  // The poll: on a new topic, or the first post's edit. phpBB2 let the author change it until
+  // someone voted, and moderators at any time.
+  const firstPost = mode === "newtopic" || (mode === "editpost" && topic?.firstPostId === post?.id);
+  const existing =
+    mode === "editpost" && firstPost && topic ? await repos.polls.forTopic(topic.id) : undefined;
+  const author = !!post && post.authorId === event.locals.user!.id;
+  const pollEditable = firstPost
+    ? existing
+      ? mayPoll.change(perms, node, existing, author)
+      : mayPoll.create(perms, node)
+    : false;
+  if (pollEditable) values.poll = existing ? pollValues(existing) : emptyPoll();
+  const maxOptions = event.locals.ctx.settings.get(maxPollOptions);
   return {
     mode,
     forum: { ...nodeRef(node, classic), title: node.title },
@@ -132,6 +212,13 @@ export const load: PageServerLoad = async (event) => {
         : [],
     values,
     maxLength: event.locals.ctx.settings.get(maxPostLength),
+    poll: {
+      editable: pollEditable,
+      exists: !!existing,
+      /** Members have voted: a note for the moderator changing it, or for the author who can't. */
+      hasVotes: !!existing && (existing.voterCount > 0 || existing.options.some((o) => o.votes > 0)),
+      maxOptions: Math.max(maxOptions, existing?.options.length ?? 0),
+    },
   };
 };
 
@@ -148,6 +235,13 @@ const STATUS: Record<PostingProblem, number> = {
   "not-last-post": 409,
   "new-member-links": 403,
   refused: 403,
+  "poll-question-missing": 400,
+  "poll-question-long": 400,
+  "poll-options-few": 400,
+  "poll-options-many": 400,
+  "poll-option-long": 400,
+  "poll-days": 400,
+  "poll-locked": 403,
 };
 
 export const actions: Actions = {
@@ -161,9 +255,21 @@ export const actions: Actions = {
       subject: String(form.get("subject") ?? ""),
       source: String(form.get("source") ?? "").replace(/\r\n/g, "\n"),
       type: (String(form.get("type") ?? "normal") || "normal") as TopicType,
+      poll: pollFromForm(form),
     };
-    if (form.get("intent") === "preview")
+    const intent = form.get("intent");
+    if (intent === "preview")
       return { values, preview: await ctx.renderer.preview(values.source, readerOf(locals)) };
+    // Without JavaScript, "Add option" comes back here: the same form, one row longer.
+    if (intent === "poll-add" && values.poll) {
+      values.poll.options.push({ position: null, text: "" });
+      return { values, addedOption: true };
+    }
+    const poll: PollChange | undefined = !values.poll
+      ? undefined
+      : intent === "poll-delete"
+        ? { remove: true }
+        : pollChange(values.poll);
 
     const now = Date.now();
     const key = String(locals.user!.id);
@@ -173,6 +279,7 @@ export const actions: Actions = {
       maxLength: ctx.settings.get(maxPostLength),
       now,
       hooks: ctx.packages.contentHooks(),
+      maxPollOptions: ctx.settings.get(maxPollOptions),
     };
     const isNew = mode !== "editpost";
     if (isNew) {
@@ -182,7 +289,19 @@ export const actions: Actions = {
     }
     const result =
       mode === "newtopic"
-        ? await createTopic(ctx.db.repos, locals.perms, locals.user, { nodeId: node.id, ...values }, rules)
+        ? await createTopic(
+            ctx.db.repos,
+            locals.perms,
+            locals.user,
+            {
+              nodeId: node.id,
+              title: values.title,
+              source: values.source,
+              type: values.type,
+              ...(poll && "draft" in poll ? { poll: poll.draft } : {}),
+            },
+            rules,
+          )
         : mode === "editpost"
           ? await editPost(
               ctx.db.repos,
@@ -193,6 +312,7 @@ export const actions: Actions = {
                 source: values.source,
                 subject: values.subject,
                 ...(topic?.firstPostId === post!.id ? { title: values.title } : {}),
+                ...(poll ? { poll } : {}),
               },
               rules,
             )

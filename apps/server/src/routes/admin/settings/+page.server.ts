@@ -67,6 +67,7 @@ const GROUPS: { label: string; fields: Field[] }[] = [
       { key: "core.posting.floodSeconds", type: "number" },
       { key: "core.posting.perHour", type: "number" },
       { key: "core.posting.maxLength", type: "number" },
+      { key: "core.polls.maxOptions", type: "number" },
       { key: "core.newMembers.posts", type: "number" },
       { key: "core.pm.inboxLimit", type: "number" },
       { key: "core.search.perMinute", type: "number" },

@@ -749,5 +749,15 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
         }
       },
     },
+    "0023_poll_positions": {
+      // An option's position is its permanent id (#137): polls-plus keys its own records by
+      // poll and position (ADR 0004), so a removed option's position is never given to a new
+      // one. The highest position a poll ever used is kept here.
+      async up(db: Db) {
+        await db.schema.alterTable("polls").addColumn("last_position", "integer", zero).execute();
+        await sql`update polls set last_position = coalesce(
+          (select max(position) from poll_options where poll_options.poll_id = polls.id), 0)`.execute(db);
+      },
+    },
   };
 }

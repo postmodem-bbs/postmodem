@@ -65,6 +65,31 @@ test("the English corner has a poll", async ({ page }) => {
   await expect(page.getByText(/enable the Library bundle/)).toBeVisible();
 });
 
+test("the English corner has a poll to vote in, marked in the topic list (#137)", async ({ page }) => {
+  // Looks only: voting would change the shared board for the next run (polls.spec.ts votes).
+  await signInAs(page, "Admin");
+  await page.goto("/");
+  await page.getByRole("link", { name: "English corner", exact: true }).click();
+  const row = page.getByRole("row", { name: /Polls: vote, or start your own/ });
+  await expect(row.locator(".badge", { hasText: "Poll" })).toBeVisible();
+  await row.getByRole("link", { name: "Polls: vote, or start your own", exact: true }).click();
+  const poll = page.locator(".panel.poll");
+  await expect(poll.getByRole("heading", { level: 2 })).toHaveText("Where should we meet next?");
+  await expect(poll.getByRole("radio", { name: "Łódź" })).toBeVisible();
+  await expect(poll.getByRole("button", { name: "Vote" })).toBeVisible();
+  await expect(poll.getByText("View results")).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test("Kasia has voted in the meetup poll and sees its results", async ({ page }) => {
+  await signInAs(page, "Kasia");
+  await openTopic(page, "English corner", "Polls: vote, or start your own");
+  const poll = page.locator(".panel.poll");
+  await expect(poll.getByText("You have voted in this poll.")).toBeVisible();
+  await expect(poll.getByRole("row", { name: /Łódź/ })).toContainText("33%");
+  await expect(poll.getByRole("radio")).toHaveCount(0);
+});
+
 test("a locked topic says so", async ({ page }) => {
   await openTopic(page, "Moderacja na pokaz · Moderation", "Ten temat jest zamknięty · This topic is locked");
   await expect(page.locator(".badge", { hasText: "Locked" })).toBeVisible();

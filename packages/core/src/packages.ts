@@ -11,7 +11,7 @@ import type { Permissions } from "./domain/core-permissions.ts";
 import type { ContentHooks } from "./domain/hooks.ts";
 import type { CapabilityDef, Viewer } from "./domain/permissions.ts";
 import type { Repositories, SearchDocument, SearchFilter } from "./domain/ports.ts";
-import type { Effect, Id, Millis, Node, Post, Session, Topic, User } from "./domain/types.ts";
+import type { Effect, Id, Millis, Node, Poll, Post, Session, Topic, User } from "./domain/types.ts";
 import type { Logger } from "./log.ts";
 import type { ChannelDef, Channels } from "./platform/channels.ts";
 import type { CollectionDef, Collections } from "./platform/collections.ts";
@@ -29,6 +29,8 @@ export interface BoardEvents {
   "post.created": { topic: Topic; post: Post; actor: User };
   "post.edited": { topic: Topic; post: Post; actor: User };
   "post.deleted": { topic: Topic; post: Post; actor: User; topicDeleted: boolean };
+  /** A member voted in a topic's poll (#137); which option isn't said, as the core doesn't keep it. */
+  "poll.voted": { topic: Topic; poll: Poll; actor: User };
   "topic.viewed": { topic: Topic; viewer: Viewer; lastPostAt: number | null };
   "moderation.action": { action: string; topicId: Id; actor: User; reason: string };
 }

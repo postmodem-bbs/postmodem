@@ -9,11 +9,14 @@
 // - Editing counts as an edit ("edited N times") only once someone has replied after it.
 // - Locked topics and forums take no posts or edits, except from moderators.
 // - The flood interval doesn't apply to moderators.
+// - A topic's poll is written with its first post, in the same transaction (polls.ts, #137).
 
 import type { Permissions } from "./core-permissions.ts";
 import { boardAdmins, type ContentHooks, packageDenial, type Refusal } from "./hooks.ts";
+import { cleanPoll, mayPoll, type PollChange, type PollDraft, type PollProblem, savePoll } from "./polls.ts";
 import type { Repositories } from "./ports.ts";
 import type { Id, Millis, Node, Post, Topic, TopicType, User } from "./types.ts";
+import { cleanTitle, poster, readableTopic } from "./writers.ts";
 
 export const TITLE_MAX = 100;
 
@@ -30,7 +33,8 @@ export type PostingProblem =
   | "not-last-post"
   | "new-member-links"
   /** A package said no (EP-3 veto or EP-5 denial); `refusal` says which and why. */
-  | "refused";
+  | "refused"
+  | PollProblem;
 
 export type PostingResult =
   | { ok: true; topic: Topic; post: Post }
@@ -44,6 +48,8 @@ export interface PostingRules {
   now?: Millis;
   /** Packages' contributions (EP-3, EP-5); none by default. */
   hooks?: ContentHooks;
+  /** The board's limit on a poll's options (core.polls.maxOptions); phpBB2's default otherwise. */
+  maxPollOptions?: number;
 }
 
 const fail = (problem: PostingProblem, waitSeconds?: number): PostingResult => ({
@@ -54,13 +60,6 @@ const fail = (problem: PostingProblem, waitSeconds?: number): PostingResult => (
 
 const refused = (f: { problem?: PostingProblem; refusal?: Refusal }): PostingResult =>
   f.refusal ? { ok: false, problem: "refused", refusal: f.refusal } : fail(f.problem!);
-
-export function cleanTitle(raw: string): string {
-  const visible = [...raw]
-    .map((ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? " " : ch))
-    .join("");
-  return visible.replace(/\s+/g, " ").trim();
-}
 
 export function titleProblem(title: string): PostingProblem | null {
   if (!title) return "title-missing";
@@ -81,12 +80,6 @@ export function bodyProblem(source: string, maxLength: number): PostingProblem |
   if (!source.trim()) return "body-missing";
   if ([...source].length > maxLength) return "body-long";
   return null;
-}
-
-/** The poster as the rules see them: signed in and an active member. */
-function poster(user: User | null): PostingProblem | null {
-  if (!user) return "sign-in";
-  return user.status === "active" ? null : "forbidden";
 }
 
 const isModerator = (perms: Permissions, node: Node) => perms.can("moderate.edit", node);
@@ -144,20 +137,11 @@ async function postableForum(repos: Repositories, perms: Permissions, nodeId: Id
   return node;
 }
 
-/** A public topic and its forum, readable by the viewer. */
-async function readableTopic(repos: Repositories, perms: Permissions, topicId: Id) {
-  const topic = await repos.topics.get(topicId);
-  if (topic?.visibility !== "core:public" || topic.movedToTopicId) return null;
-  const node = await repos.nodes.get(topic.nodeId);
-  if (!node || !perms.can("node.read", node)) return null;
-  return { topic, node };
-}
-
 export async function createTopic(
   repos: Repositories,
   perms: Permissions,
   user: User | null,
-  input: { nodeId: Id; title: string; source: string; type?: TopicType },
+  input: { nodeId: Id; title: string; source: string; type?: TopicType; poll?: PollDraft },
   rules: PostingRules,
 ): Promise<PostingResult> {
   const who = poster(user);
@@ -173,6 +157,9 @@ export async function createTopic(
   const problem = titleProblem(title) ?? bodyProblem(input.source, rules.maxLength);
   if (problem) return fail(problem);
   if (newMemberLinks(perms, node, user!, input.source, rules)) return fail("new-member-links");
+  const poll = input.poll ? cleanPoll(input.poll, rules.maxPollOptions ?? 10) : null;
+  if (poll && !poll.ok) return fail(poll.problem);
+  if (poll?.poll && !mayPoll.create(perms, node)) return fail("forbidden");
   const wait = await flood(repos, perms, user!, node, rules);
   if (wait) return fail("flood", wait);
 
@@ -189,6 +176,8 @@ export async function createTopic(
     await r.topics.notePost(topic.id, { id: post.id, createdAt: now, first: true });
     await r.nodes.notePost(node.id, { id: post.id, topic: true });
     await r.users.adjustPostCount(user!.id, 1);
+    if (poll?.poll)
+      await savePoll(r, { topic, poll: undefined, change: { poll: poll.poll }, actor: user!, now });
     return { ok: true as const, topic: (await r.topics.get(topic.id))!, post };
   });
 }
@@ -281,13 +270,15 @@ export async function editPost(
   repos: Repositories,
   perms: Permissions,
   user: User | null,
-  input: { postId: Id; source: string; subject?: string; title?: string },
+  input: { postId: Id; source: string; subject?: string; title?: string; poll?: PollChange },
   rules: PostingRules,
 ): Promise<PostingResult> {
   const found = await ownPost(repos, perms, user, input.postId, "post.edit.own", "moderate.edit", rules);
   if ("problem" in found) return refused(found);
   const { post, topic } = found;
   const first = topic.firstPostId === post.id;
+  const poll = input.poll ? await pollEdit(repos, perms, found, user!, input.poll, rules) : null;
+  if (poll && "problem" in poll && poll.problem) return fail(poll.problem);
   const title = first && input.title !== undefined ? cleanTitle(input.title) : null;
   const subject = cleanTitle(input.subject ?? post.subject);
   const problem =
@@ -315,9 +306,38 @@ export async function editPost(
       editCount: replied ? post.editCount + 1 : post.editCount,
     });
     if (draft.title !== null && draft.title !== topic.title) await r.topics.rename(topic.id, draft.title);
+    if (poll?.change)
+      await savePoll(r, { topic, poll: poll.existing, change: poll.change, actor: user!, now });
     await hooks.postUpdated?.({ before: post, after: edited, topic, actor: user!, now }, r);
     return { ok: true as const, topic: (await r.topics.get(topic.id))!, post: edited };
   });
+}
+
+/** What an edit does to the topic's poll, checked: only the first post carries one. */
+async function pollEdit(
+  repos: Repositories,
+  perms: Permissions,
+  found: { post: Post; topic: Topic; node: Node },
+  user: User,
+  change: PollChange,
+  rules: PostingRules,
+) {
+  const { post, topic, node } = found;
+  if (topic.firstPostId !== post.id) return { problem: "forbidden" as const };
+  const existing = await repos.polls.forTopic(topic.id);
+  const author = post.authorId === user.id;
+  if (existing && !mayPoll.change(perms, node, existing, author))
+    return {
+      problem: author && mayPoll.create(perms, node) ? ("poll-locked" as const) : ("forbidden" as const),
+    };
+  if ("remove" in change) return { existing, change: existing ? change : null };
+  const clean = cleanPoll(change.draft, rules.maxPollOptions ?? 10);
+  if (!clean.ok) return { problem: clean.problem };
+  // Emptied fields don't delete a poll: that is its own button, as in phpBB2.
+  if (!clean.poll)
+    return existing ? { problem: "poll-question-missing" as const } : { existing, change: null };
+  if (!existing && !mayPoll.create(perms, node)) return { problem: "forbidden" as const };
+  return { existing, change: { poll: clean.poll } };
 }
 
 export async function deletePost(

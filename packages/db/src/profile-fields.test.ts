@@ -102,8 +102,10 @@ describe.each(testEngines())("profile fields on %s", (engine) => {
       db.dialect === "sqlite"
         ? await sql<{ name: string; def: string }>`select name, sql as def from sqlite_master
             where type = 'index' and name like 'field_values_user_sort_%'`.execute(raw)
-        : await sql<{ name: string; def: string }>`select indexname as name, indexdef as def from pg_indexes
-            where indexname like 'field_values_user_sort_%'`.execute(raw);
+        : // Only this test's schema: other test files run in parallel on the same server, each in
+          // its own schema (testing.ts), and their indexes would show up here too.
+          await sql<{ name: string; def: string }>`select indexname as name, indexdef as def from pg_indexes
+            where schemaname = current_schema() and indexname like 'field_values_user_sort_%'`.execute(raw);
     return rows.map((r) => `${r.name}:${/v_int/.test(r.def) ? "v_int" : "v_text"}`).sort();
   }
 

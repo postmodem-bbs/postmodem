@@ -216,7 +216,14 @@ export interface DemoTopic {
   type?: "normal" | "sticky";
   locked?: boolean;
   posts: DemoPost[];
-  poll?: { question: string; options: [text: string, votes: number][] };
+  poll?: {
+    question: string;
+    options: [text: string, votes: number][];
+    /** Runs this many days from the topic's start; none: no end. */
+    days?: number;
+    /** Members who have voted, so they see results instead of the ballot (#137). */
+    votedBy?: string[];
+  };
   /** Members watching it (notifications on reply). */
   watchedBy?: string[];
 }
@@ -314,6 +321,28 @@ export const TOUR_TOPICS: DemoTopic[] = [
         "Two of them:\n[list]\n[*][b]FAQ[/b] at the top of every page: the common questions. We edit it in Admin → FAQ.\n[*]The [b]BBCode guide[/b], linked under the editor: every tag with an example, lists included.\n[/list]",
       ],
     ],
+  },
+  // Polls (#137): sign in and vote; Tom, Kasia and Mika already have, so they see the results.
+  {
+    forum: "english",
+    title: "Polls: vote, or start your own",
+    posts: [
+      [
+        "mika",
+        "Sign in to vote below: one vote each. [i]View results[/i] shows the count before you vote.\n\nTo start a poll, open [b]New topic[/b]: the poll's question, options and length are under the [i]Post[/i] button. You can change it until someone votes; moderators can change or end it at any time.",
+      ],
+      ["tom", "Voted! The topic list marks topics with a poll, too."],
+    ],
+    poll: {
+      question: "Where should we meet next?",
+      options: [
+        ["London", 1],
+        ["Łódź", 1],
+        ["Ōsaka", 1],
+      ],
+      days: 60,
+      votedBy: ["tom", "kasia", "mika"],
+    },
   },
 ];
 

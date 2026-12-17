@@ -24,6 +24,7 @@ import {
   enabledPackagesSetting,
   hashPassword,
   installCorePermissions,
+  maxPollOptions,
   PASSWORD_MIN,
   passwordProblem,
   signatureMaxLength,
@@ -359,6 +360,8 @@ async function importBoard(args: string[]): Promise<number> {
       if (s.signatures?.allow !== undefined) await ctx.settings.set(signaturesAllowed, s.signatures.allow);
       if (s.signatures?.maxLength !== undefined)
         await ctx.settings.set(signatureMaxLength, s.signatures.maxLength);
+      // phpBB2's poll option limit (#137).
+      if (s.maxPollOptions !== undefined) await ctx.settings.set(maxPollOptions, s.maxPollOptions);
       if (s.loginSecurity) {
         for (const key of [
           "maxFailures",

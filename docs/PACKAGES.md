@@ -112,7 +112,7 @@ Legend — **T1** add-on · **T2** module · Data: **R** relational (low write),
 | `quick-reply` | T1 | quick_reply.php, `quick_reply_pages`, `not_anonymous_quickreply` | none | slot + a form posting to the core reply endpoint |
 | `post-preview` | T1 | `overlib`, `post_overlib`, `topic_preview` | none | read-only API for excerpts |
 | `print` | T1 | printview.php | none | print stylesheet slot |
-| `polls-plus` | T2 | `vote_max`, `vote_hide`, `vote_tothide`, `vote_voted`, `vote_cast` | R | extends core poll model (multi-choice, hidden results, record of who voted what) |
+| `polls-plus` | T2 | `vote_max`, `vote_hide`, `vote_tothide`, `vote_voted`, `vote_cast` | R | extends core poll model (multi-choice, changing a vote, record of who voted what; the poster chooses results any time or after voting; the author ends their poll early; the poster lets members add options), keyed by poll and option position, which core never reuses (#137, #54) |
 | `post-user-agent` | T2 | `posts.user_agent`, `cagent` | side field (coarse label) + **A** (full string) + retention **J** (one month) | **request context in events**; the label is hidden unless the member shows it (a preference, off by default); capability `user.viewUserAgent` for the full string |
 | `marked-posts` | T2 | `posts.post_marked` | side field | mod action + search filter *(exact semantics to confirm)* |
 
@@ -243,7 +243,7 @@ the [Beta phase](milestones/Beta.md) ([ADR 0024](adr/0024-importer-work-in-the-b
 | `login-security` | On by default by design (§2.5) |
 | `trash-bin` | Moderators "delete to trash" rather than for good |
 | `helpful` | "Pomógł", the signature of Polish help boards |
-| `polls-plus` | Multiple-choice polls and hidden results |
+| `polls-plus` | Multiple-choice polls, results after voting, options members add |
 | `hide-until-reply` | Imported posts use `[hide]`; the reader-hole rendering already exists (ADR 0014) |
 | `global-announcements`, `edit-policy`, `mod-notices`, `admin-tools` | Small, and expected by admins |
 

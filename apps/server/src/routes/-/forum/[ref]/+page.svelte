@@ -56,6 +56,8 @@
             <th scope="row">
               {#if badge(topic.type)}<span class="badge">{badge(topic.type)}</span>{/if}
               {#if topic.locked}<span class="badge muted-badge">{t("topic-locked")}</span>{/if}
+              <!-- phpBB2's "Poll:" before the title (#137). -->
+              {#if topic.poll && !topic.movedTo}<span class="badge">{t("topic-poll")}</span>{/if}
               {#if topic.movedTo}
                 <span class="badge muted-badge">{t("topic-moved")}</span>
                 <a href={urls.topic(topic.movedTo)}>{topic.title}</a>

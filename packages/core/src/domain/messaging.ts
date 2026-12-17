@@ -5,8 +5,9 @@
 // (the web layer applies it).
 import type { Permissions } from "./core-permissions.ts";
 import type { Repositories } from "./ports.ts";
-import { bodyProblem, cleanTitle, TITLE_MAX } from "./posting.ts";
+import { bodyProblem, TITLE_MAX } from "./posting.ts";
 import type { Id, Millis, PrivateMessage, User } from "./types.ts";
+import { cleanTitle } from "./writers.ts";
 
 export type MessageProblem =
   | "sign-in"

@@ -10,10 +10,14 @@
   import { formatDate, formatDateTime, isoDate } from "#lib/format.ts";
   import { links } from "#lib/links.ts";
   import { follow } from "#lib/live.ts";
+  import { page } from "$app/state";
 
-  let { data } = $props();
+  let { data, form } = $props();
   const t = $derived(translator(data.locale));
   const urls = $derived(links());
+  // The poll's forms post to this page's actions. The query string stays: in phpBB2's URL style
+  // it is what names the topic (viewtopic.php?t=…), and "?/vote" alone would drop it.
+  const action = (name: string) => `${page.url.search ? `${page.url.search}&` : "?"}/${name}`;
 
   // Live updates: replies others post while this page is open. Shown as a link, never
   // inserted into the page, so nothing moves under the reader.
@@ -59,34 +63,66 @@
 {#if data.poll}
   {@const poll = data.poll}
   <!-- A plain block, not a <section aria-labelledby> landmark (see the Firefox note in app.css). -->
-  <div class="panel poll">
+  <div class="panel poll" id="poll">
     <h2>{poll.question}</h2>
-    {#if poll.showResults}
-      <table class="poll-results">
-        <caption class="visually-hidden">{t("poll-results")}</caption>
-        <tbody>
-          {#each poll.options as option, i (i)}
-            <tr>
-              <th scope="row">{option.text}</th>
-              <td><meter min="0" max="100" value={option.percent} aria-label={t("poll-percent", { percent: option.percent })}></meter></td>
-              <td class="num">{option.percent}%</td>
-              <td class="num">{t("poll-votes", { count: option.votes })}</td>
-            </tr>
+    {#if form?.pollProblem}
+      <p class="form-error" role="alert">{t(`poll-error-${form.pollProblem}`)}</p>
+    {/if}
+    {#if poll.canVote}
+      <!-- phpBB2's ballot: one choice. Results stay a click away, as its "View results" was. -->
+      <form method="POST" action={action("vote")} class="poll-ballot">
+        <fieldset>
+          <legend class="visually-hidden">{poll.question}</legend>
+          {#each poll.options as option (option.position)}
+            <label><input type="radio" name="position" value={option.position} required /> {option.text}</label>
           {/each}
-        </tbody>
-      </table>
-      <p class="muted">{t("poll-total", { count: poll.totalVotes })}</p>
+        </fieldset>
+        <div class="actions"><button type="submit">{t("poll-vote")}</button></div>
+      </form>
+      {#if poll.showResults}
+        <details>
+          <summary>{t("poll-view-results")}</summary>
+          {@render results(poll)}
+        </details>
+      {:else}
+        <p class="muted">{t("poll-hidden")}</p>
+      {/if}
+    {:else if poll.showResults}
+      {@render results(poll)}
     {:else}
-      <ul>{#each poll.options as option, i (i)}<li>{option.text}</li>{/each}</ul>
+      <ul>{#each poll.options as option (option.position)}<li>{option.text}</li>{/each}</ul>
       <p class="muted">{t("poll-hidden")}</p>
     {/if}
+    {#if poll.voted}<p class="muted">{t("poll-you-voted")}</p>{/if}
     {#if poll.endsAt}
       <p class="muted">
         {poll.ended ? t("poll-ended") : t("poll-ends")} <time datetime={isoDate(poll.endsAt)}>{formatDateTime(poll.endsAt, data.dates)}</time>
       </p>
     {/if}
+    {#if poll.canEnd}
+      <form method="POST" action={action("endPoll")} class="actions">
+        <button type="submit" class="secondary">{t("poll-end-now")}</button>
+      </form>
+    {/if}
   </div>
 {/if}
+
+{#snippet results(poll: NonNullable<typeof data.poll>)}
+  <table class="poll-results">
+    <caption class="visually-hidden">{t("poll-results")}</caption>
+    <tbody>
+      {#each poll.options as option (option.position)}
+        <tr>
+          <th scope="row">{option.text}</th>
+          <td><meter min="0" max="100" value={option.percent} aria-label={t("poll-percent", { percent: option.percent })}></meter></td>
+          <td class="num">{option.percent}%</td>
+          <td class="num">{t("poll-votes", { count: option.votes })}</td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+  <p class="muted">{t("poll-total", { count: poll.totalVotes })}</p>
+{/snippet}
 
 <div class="posts">
   {#each data.posts as post (post.id)}

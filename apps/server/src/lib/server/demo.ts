@@ -461,15 +461,18 @@ async function seedTour(r: Repositories, c: TourContext) {
     if (!created) continue;
     topics.set(t.title, created.id);
     if (t.locked) await r.topics.setLocked(created.id, true);
-    if (t.poll)
-      await r.polls.create({
+    if (t.poll) {
+      const startsAt = c.tick(0);
+      const poll = await r.polls.create({
         topicId: created.id,
         question: t.poll.question,
-        startsAt: c.tick(0),
-        endsAt: null,
+        startsAt,
+        endsAt: t.poll.days ? startsAt + t.poll.days * DAY : null,
         hideResults: false,
         options: t.poll.options.map(([text, votes], i) => ({ position: i + 1, text, votes })),
       });
+      await r.polls.addVoters(poll.id, (t.poll.votedBy ?? []).map(id));
+    }
     for (const watcher of t.watchedBy ?? []) await r.watches.watch(id(watcher), created.id);
   }
 

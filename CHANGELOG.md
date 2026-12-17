@@ -9,6 +9,12 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Polls: add one when starting a topic (a question, options and a length in days), vote once
+  per member, and see the results at any time with **View results**. The author can change or
+  delete the poll until someone votes; moderators can at any time, and can end it now, with
+  their changes to a voted poll in the moderation log. Topic lists mark topics with a poll.
+  Administrators set the most options a poll may have, and an import brings phpBB2's limit
+  (#213).
 - The member list sorts by the profile fields shown in it (text, link, list and number
   fields, such as "From"), for readers who may see everyone's value; members without one
   come last. **Top posters** lists the ten with the most posts, and phpBB2's
@@ -98,6 +104,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
   "Nothing changed." (#207).
 - `pnpm cli` from a source checkout loads its translations (#166).
 - A Postgres board only reads its own schema, not others in the same database (#116).
+- Without JavaScript, quoting a post, editing one, previewing, or replying to a private
+  message no longer comes back with an empty message box (#213).
 
 ### Security
 
