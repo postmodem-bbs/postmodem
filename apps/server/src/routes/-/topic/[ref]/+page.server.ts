@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A topic, in any URL style (ADR 0012): /viewtopic.php?t=ID&start=N, /t/ID-slug?page=N or
 // /topic/slug?page=N all land here (hooks.ts) and are redirected to the canonical one.
-import type { User } from "@postmodem/core";
-import { error, redirect } from "@sveltejs/kit";
-import { loadTopic, POSTS_PER_PAGE } from "#lib/server/board.ts";
+import { endPoll, type User, votePoll } from "@postmodem/core";
+import { error, fail, redirect } from "@sveltejs/kit";
+import { loadTopic, POSTS_PER_PAGE, topicRef } from "#lib/server/board.ts";
 import { jsonLdTag } from "#lib/server/jsonld.ts";
 import { loadJumpbox } from "#lib/server/jumpbox.ts";
 import { absoluteUrl, classicCategoryIds, ensureCanonical, resolveTopic } from "#lib/server/links.ts";
@@ -14,7 +14,7 @@ import { shownFields } from "#lib/server/profile-fields.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import { signatureRules } from "#lib/server/signatures.ts";
 import { requestedStart } from "#lib/urls.ts";
-import type { PageServerLoad } from "./$types";
+import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ url, params, locals }) => {
   const { repos } = locals.ctx.db;
@@ -107,6 +107,49 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     afterPosts,
     watching,
   };
+};
+
+// The poll (#137): voting and ending it are form posts to this page (?/vote, ?/endPoll), so
+// they work without JavaScript and a refusal is shown above the ballot.
+const VOTE_STATUS = {
+  "sign-in": 401,
+  "not-found": 404,
+  forbidden: 403,
+  locked: 403,
+  ended: 409,
+  "already-voted": 409,
+  "no-option": 400,
+} as const;
+
+export const actions: Actions = {
+  vote: async ({ params, request, locals }) => {
+    const topic = await resolveTopic(locals.ctx.db.repos, params.ref);
+    if (!topic) error(404, "Not found");
+    const form = await request.formData();
+    const raw = String(form.get("position") ?? "");
+    const position = /^\d{1,9}$/.test(raw) ? Number(raw) : null;
+    const result = await votePoll(locals.ctx.db.repos, locals.perms, locals.user, {
+      topicId: topic.id,
+      position,
+    });
+    if (!result.ok) return fail(VOTE_STATUS[result.problem], { pollProblem: result.problem });
+    await locals.ctx.packages.emit(
+      "poll.voted",
+      { topic: result.topic, poll: result.poll, actor: locals.user! },
+      locals.requestContext,
+    );
+    redirect(303, `${locals.urls.topic(topicRef(result.topic))}#poll`);
+  },
+  endPoll: async ({ params, locals }) => {
+    const topic = await resolveTopic(locals.ctx.db.repos, params.ref);
+    if (!topic) error(404, "Not found");
+    const result = await endPoll(locals.ctx.db.repos, locals.perms, locals.user, topic.id);
+    if (!result.ok)
+      return fail(result.problem === "ended" ? 409 : VOTE_STATUS[result.problem], {
+        pollProblem: result.problem,
+      });
+    redirect(303, `${locals.urls.topic(topicRef(result.topic))}#poll`);
+  },
 };
 
 /** schema.org DiscussionForumPosting for a topic's first page (DESIGN, M1 slice 3). */

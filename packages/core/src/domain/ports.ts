@@ -390,8 +390,29 @@ export interface PollRepository {
   /** One poll per topic; `id` may keep the legacy vote_id. */
   create(poll: Omit<Poll, "id" | "voterCount"> & { id?: Id }): Promise<Poll>;
   forTopic(topicId: Id): Promise<Poll | undefined>;
-  /** Who voted (so nobody votes twice once voting exists); ignores repeats. */
+  /** Who voted (so nobody votes twice); ignores repeats. The importer brings phpBB2's voters. */
   addVoters(pollId: Id, userIds: Id[]): Promise<void>;
+  /** Which of these topics have a poll (phpBB2's "Poll:" in topic lists). */
+  topicsWithPolls(topicIds: Id[]): Promise<Set<Id>>;
+  hasVoted(pollId: Id, userId: Id): Promise<boolean>;
+  /**
+   * One vote: records the voter and counts the option, together. False, and nothing counted,
+   * when the member had already voted or the option doesn't exist (vanilla phpBB2 doesn't
+   * keep who chose which option).
+   */
+  castVote(pollId: Id, userId: Id, position: number): Promise<boolean>;
+  /**
+   * Changes the question, the end and the options. Options with a `position` keep it (and their
+   * votes); those without get a new one, never used before in this poll; options left out are
+   * removed with their votes. Positions are never renumbered (#137).
+   */
+  update(
+    pollId: Id,
+    change: { question: string; endsAt: Millis | null; options: { position?: number; text: string }[] },
+  ): Promise<void>;
+  setEnd(pollId: Id, endsAt: Millis | null): Promise<void>;
+  /** Deletes the poll with its options and voters. */
+  remove(pollId: Id): Promise<void>;
 }
 
 export interface BanRepository {

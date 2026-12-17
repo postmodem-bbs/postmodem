@@ -230,6 +230,8 @@ export interface PollsTable {
   endsAt: number | null;
   hideResults: Bool;
   createdAt: number;
+  /** The highest option position this poll ever used; positions are never reused (#137). */
+  lastPosition: Generated<number>;
 }
 
 export interface PollOptionsTable {

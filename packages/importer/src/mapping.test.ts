@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import {
   importAvatarSettings,
+  importMaxPollOptions,
   importSignatureSettings,
   legacyAvatar,
   legacyMessageView,
@@ -101,4 +102,12 @@ it("carries phpBB2's signature switch and limit over, within Postmodem's range (
   expect(importSignatureSettings(new Map([["max_sig_chars", "90000"]]))).toEqual({ maxLength: 5000 });
   expect(importSignatureSettings(new Map([["max_sig_chars", "0"]]))).toEqual({ maxLength: 1 });
   expect(importSignatureSettings(new Map([["allow_sig", "yes"]]))).toBeUndefined();
+});
+
+it("carries phpBB2's poll option limit over, within Postmodem's range (#137)", () => {
+  expect(importMaxPollOptions(new Map([["max_poll_options", "10"]]))).toBe(10);
+  expect(importMaxPollOptions(new Map([["max_poll_options", "1"]]))).toBe(2);
+  expect(importMaxPollOptions(new Map([["max_poll_options", "500"]]))).toBe(100);
+  expect(importMaxPollOptions(new Map([["max_poll_options", "dużo"]]))).toBeUndefined();
+  expect(importMaxPollOptions(new Map())).toBeUndefined();
 });

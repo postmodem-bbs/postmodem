@@ -4,8 +4,9 @@
 // message. Only members who allow it can be written to, and new members can't write yet, as
 // with private messages.
 import type { Permissions } from "./core-permissions.ts";
-import { cleanTitle, TITLE_MAX } from "./posting.ts";
+import { TITLE_MAX } from "./posting.ts";
 import type { User } from "./types.ts";
+import { cleanTitle } from "./writers.ts";
 
 export const MEMBER_MAIL_MAX = 5000;
 

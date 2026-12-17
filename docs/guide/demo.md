@@ -119,7 +119,7 @@ Use a normal window and a private window to be two people at once.
     (no puzzles to solve) and you're in.
 11. **The feature tour.** The **Pokaz funkcji · Feature tour** category on the index has a place
     for each feature: avatars (uploaded and from the gallery), signatures and a special rank in
-    "Przedstaw się", a poll and members in other time zones in "English corner", a locked
+    "Przedstaw się", polls (one to vote in) and members in other time zones in "English corner", a locked
     topic, a banned member's post and an open report in "Moderacja na pokaz". Sign in as
     `Admin` for an unread message and the report, or as `Kasia` for her conversation with Tom.
     `Mika` hides her online status: signed in as her, she isn't in "who is online" for anyone

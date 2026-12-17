@@ -10,8 +10,9 @@
 import type { Permissions } from "./core-permissions.ts";
 import type { ContentHooks } from "./hooks.ts";
 import type { Repositories } from "./ports.ts";
-import { cleanTitle, titleProblem } from "./posting.ts";
+import { titleProblem } from "./posting.ts";
 import type { Ban, Id, Millis, Node, Topic, TopicType, User } from "./types.ts";
+import { cleanTitle } from "./writers.ts";
 
 export type ModerationProblem =
   | "forbidden"

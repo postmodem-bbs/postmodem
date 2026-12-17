@@ -744,6 +744,57 @@ ul.avatar-gallery {
   text-align: end;
   white-space: nowrap;
 }
+/* Voting (#137): the ballot is a radio group; results open from a <details> before voting. */
+.poll-ballot fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.poll-ballot legend {
+  padding: 0;
+  font-weight: 600;
+}
+.poll-ballot label {
+  display: flex;
+  gap: var(--pm-space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+.poll-ballot .actions,
+.poll .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-2);
+  align-items: center;
+}
+.poll details {
+  margin-block-start: var(--pm-space-2);
+}
+/* The posting form's poll fields (#137). */
+.posting .poll-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+  border: 1px solid var(--pm-color-border);
+  border-radius: var(--pm-radius);
+  margin-block-start: var(--pm-space-3);
+}
+.posting .poll-fields legend {
+  font-weight: 600;
+  padding-inline: var(--pm-space-1);
+}
+.poll-option-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-1);
+}
+.poll-option-rows li {
+  display: flex;
+  flex-direction: column;
+}
 .topic-actions {
   display: flex;
   flex-wrap: wrap;

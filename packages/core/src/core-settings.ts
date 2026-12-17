@@ -210,6 +210,16 @@ export const maxPostLength = defineSetting({
 });
 
 /**
+ * Most options a poll may have (phpBB2 max_poll_options, #137). Checked when a poll is saved,
+ * so a poll saved under a higher limit keeps its options.
+ */
+export const maxPollOptions = defineSetting({
+  key: "core.polls.maxOptions",
+  schema: z.number().int().min(2).max(100),
+  default: 10,
+});
+
+/**
  * Members may have a signature (phpBB2 allow_sig, #135). Off hides every signature, under
  * posts, on profiles and on /account, without deleting any: turning it back on shows them again.
  */
@@ -330,6 +340,7 @@ export function coreSettings(): SettingsRegistry {
     postsPerHour,
     inboxLimit,
     maxPostLength,
+    maxPollOptions,
     signaturesAllowed,
     signatureMaxLength,
     enabledPackagesSetting,

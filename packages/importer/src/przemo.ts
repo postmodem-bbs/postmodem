@@ -111,6 +111,8 @@ export interface ImportReport {
     defaultLocale?: "en" | "pl";
     avatars?: AvatarSettings;
     signatures?: SignatureSettings;
+    /** phpBB2's max_poll_options (#137), brought into Postmodem's range. */
+    maxPollOptions?: number;
     loginSecurity?: {
       maxFailures?: number;
       blockMinutes?: number;
@@ -243,6 +245,7 @@ const CONFIG_USED = [
   ...AVATAR_CONFIG.map(([key]) => key),
   "allow_sig",
   "max_sig_chars",
+  "max_poll_options",
   "avatar_path",
   "avatar_gallery_path",
 ];
@@ -299,6 +302,12 @@ export function importSignatureSettings(config: ReadonlyMap<string, unknown>): S
   const max = String(config.get("max_sig_chars") ?? "").trim();
   if (/^\d+$/.test(max)) out.maxLength = Math.min(5000, Math.max(1, Number(max)));
   return Object.keys(out).length ? out : undefined;
+}
+
+/** phpBB2's max_poll_options (#137); a limit outside Postmodem's range (2–100) is brought into it. */
+export function importMaxPollOptions(config: ReadonlyMap<string, unknown>): number | undefined {
+  const max = String(config.get("max_poll_options") ?? "").trim();
+  return /^\d+$/.test(max) ? Math.min(100, Math.max(2, Number(max))) : undefined;
 }
 
 /** Map only board configuration. Historical lockouts and per-user IP choices stay in the report. */
@@ -481,6 +490,7 @@ export async function importPrzemo(
       defaultLocale: LOCALES[plain(config.get("default_lang"))],
       avatars: importAvatarSettings(new Map([...config].map(([key, value]) => [key, plain(value)]))),
       signatures: importSignatureSettings(new Map([...config].map(([key, value]) => [key, plain(value)]))),
+      maxPollOptions: importMaxPollOptions(new Map([...config].map(([key, value]) => [key, plain(value)]))),
     };
     report.notImported.config = [...config.keys()]
       .filter((k) => !CONFIG_USED.includes(k) && !loginSecurity.used.has(k))

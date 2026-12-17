@@ -9,12 +9,14 @@ import {
   type Decoration,
   type Id,
   may,
+  mayPoll,
   moderates,
   type Node,
   type Permissions,
   type Poll,
   type Post,
   packageDenial,
+  pollEnded,
   type Rank,
   type Repositories,
   resolveRank,
@@ -270,6 +272,8 @@ export interface TopicRow {
   extras: ReturnType<typeof flatten>;
   type: Topic["type"];
   locked: boolean;
+  /** phpBB2's "Poll:" before the title (#137). */
+  poll: boolean;
   /** A shadow left behind by a move: links to where the topic went. */
   movedTo: TopicRef | null;
   author: string;
@@ -309,6 +313,7 @@ export async function loadForum(
     page.items.flatMap((t) => (t.movedToTopicId ? [t.movedToTopicId] : [])),
   );
   const decorations = (await decorate?.topics?.(page.items)) ?? new Map();
+  const withPolls = await repos.polls.topicsWithPolls(page.items.map((t) => t.id));
   const topics: TopicRow[] = page.items.map((t) => ({
     id: t.id,
     ref: topicRef(t),
@@ -316,6 +321,7 @@ export async function loadForum(
     extras: flatten(decorations.get(t.id)),
     type: t.type,
     locked: t.locked,
+    poll: withPolls.has(t.id),
     movedTo: t.movedToTopicId
       ? topicRef(moved.get(t.movedToTopicId) ?? { ...t, id: t.movedToTopicId, slug: "" })
       : null,
@@ -365,15 +371,29 @@ export interface PollView {
   question: string;
   endsAt: number | null;
   ended: boolean;
-  /** false while the board hides results until the end. */
+  /** false while an imported poll hides its results until the end (Przemo's vote_hide). */
   showResults: boolean;
   totalVotes: number;
-  options: { text: string; votes: number; percent: number }[];
+  options: { position: number; text: string; votes: number; percent: number }[];
+  /** The ballot: a member who may vote here and hasn't yet (#137). */
+  canVote: boolean;
+  voted: boolean;
+  /** A moderator may end it now. */
+  canEnd: boolean;
 }
 
-function pollView(poll: Poll | undefined, now = Date.now()): PollView | null {
+/**
+ * A topic's poll for one reader. Results can be seen at any time, as in phpBB2 (beside the
+ * ballot, behind "View results"); only an imported poll that hid them keeps them hidden.
+ */
+export function pollView(
+  poll: Poll | undefined,
+  context: { perms: Permissions; node: Node; topic: Topic; voted: boolean },
+  now = Date.now(),
+): PollView | null {
   if (!poll) return null;
-  const ended = poll.endsAt !== null && poll.endsAt <= now;
+  const { perms, node, topic, voted } = context;
+  const ended = pollEnded(poll, now);
   const showResults = !poll.hideResults || ended;
   const totalVotes = poll.options.reduce((s, o) => s + o.votes, 0);
   return {
@@ -383,10 +403,14 @@ function pollView(poll: Poll | undefined, now = Date.now()): PollView | null {
     showResults,
     totalVotes: showResults ? totalVotes : 0,
     options: poll.options.map((o) => ({
+      position: o.position,
       text: o.text,
       votes: showResults ? o.votes : 0,
       percent: showResults && totalVotes ? Math.round((o.votes / totalVotes) * 100) : 0,
     })),
+    canVote: !voted && mayPoll.vote(perms, node, topic, poll, now),
+    voted,
+    canEnd: mayPoll.end(perms, node, poll, now),
   };
 }
 
@@ -527,7 +551,12 @@ export async function loadTopic(
   // hidden content, see @postmodem/markup text.ts).
   const first = start === 0 ? page.items[0] : undefined;
   return {
-    poll: pollView(await repos.polls.forTopic(topic.id)),
+    poll: await (async () => {
+      const poll = await repos.polls.forTopic(topic.id);
+      const userId = perms.viewer.userId;
+      const voted = !!poll && userId !== null && (await repos.polls.hasVoted(poll.id, userId));
+      return pollView(poll, { perms, node, topic, voted }, now);
+    })(),
     summary: first
       ? { text: excerpt(first.source, 1000), description: excerpt(first.source), author: posts[0]! }
       : null,
