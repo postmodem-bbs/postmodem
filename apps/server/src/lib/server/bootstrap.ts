@@ -201,7 +201,7 @@ export async function createContext(opts: {
     profile: config.profile,
     log,
   });
-  const extensions = createExtensions({ dataDir: config.dataDir, version: config.version, log });
+  const extensions = createExtensions({ dataDir: config.dataDir, log });
   const mailer = createMailer(config, log, () => defaultSender(config, settings.get(boardName)));
   if (mailer.kind === "log")
     log.warn("e-mail goes to the log (POSTMODEM_MAIL_URL=log://); set an smtp:// URL to deliver it");

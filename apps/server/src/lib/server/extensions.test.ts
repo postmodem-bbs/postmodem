@@ -104,12 +104,31 @@ it("lists a shipped bundle that fails its checks instead of refusing to start", 
   const log = { warn: (...args: unknown[]) => warnings.push(args) } as unknown as Logger;
   const [summit] = bundledThemes.filter(({ manifest }) => manifest.id === "summit");
   const broken = { ...summit!, manifest: { ...summit!.manifest, engine: ">=99.0.0" } };
-  const { shipped } = createExtensions({ dataDir: tmpdir(), version: "1.0.0", log, shipped: [broken] });
+  const { shipped } = createExtensions({ dataDir: tmpdir(), log, shipped: [broken] });
   expect(shipped).toEqual([
     expect.objectContaining({ id: "summit", value: null, problem: { code: "engine", detail: ">=99.0.0" } }),
   ]);
   expect(warnings).toHaveLength(1);
 });
+
+it("lists an incompatible shipped bundle with its name and version", () =>
+  withBoard(async (ctx) => {
+    Object.assign(ctx, {
+      extensions: createExtensions({ dataDir: tmpdir(), log: ctx.log, apiVersion: "2.0.0" }),
+    });
+    expect(listExtensions(ctx).find(({ key }) => key === "summit")).toMatchObject({
+      name: "Summit",
+      version: "1.0.0",
+      on: false,
+      problem: { code: "engine", detail: "^1.0.0" },
+    });
+  }));
+
+it("doesn't check engine ranges against the board's own version", () =>
+  withBoard(async (ctx) => {
+    const shipped = listExtensions(ctx).filter(({ source }) => source === "bundled");
+    expect(shipped.filter(({ problem }) => problem)).toEqual([]);
+  }, "7.3.0"));
 
 describe("bundles from the data volume", () => {
   const { id: _id, name: _name, ...tokens } = modern;
@@ -180,6 +199,9 @@ describe("bundles from the data volume", () => {
       ] as const) {
         await install(files);
         expect(entry(ctx)?.problem).toEqual(problem);
+        // Once the manifest is read, the name and version stay, whatever else fails (ADR 0031).
+        if (problem.code === "engine")
+          expect(entry(ctx)).toMatchObject({ name: "Motyw lokalny", version: "1.0.0" });
         expect(await switchExtension(ctx, "local-theme", true, null)).toBe("unavailable");
       }
       await install(bundle({ data: { ...tokens, light: { ...tokens.light, text: tokens.light.bg } } }));
@@ -198,7 +220,7 @@ describe("bundles from the data volume", () => {
         ["built-in", null],
         ["disk", "reserved"],
       ]);
-    }, "1.1.0"));
+    }));
 
   it("are enabled for the files the admin saw, on every replica, and never switched off by one replica's disk", () =>
     withBoard(async (ctx, dir) => {
@@ -245,26 +267,28 @@ describe("bundles from the data volume", () => {
         ctx.settings.get(enabledExtensionsSetting)!.some((id) => id.startsWith("theme:local-theme")),
       ).toBe(false);
       expect(entry(ctx)).toBeUndefined();
-    }, "1.1.0"));
+    }));
 
   it("show an enabled bundle that stops passing its checks as enabled, with a way to switch it off", () =>
     withBoard(async (ctx, dir) => {
       const { install } = await setup(ctx, dir);
       await install(bundle());
       expect(await switchExtension(ctx, "local-theme", true, null)).toBe("ok");
-      // The same files, read by a board whose version the engine range no longer allows.
+      // The same files, read by a board whose extension API the engine range no longer allows.
       Object.assign(ctx, {
-        extensions: createExtensions({ dataDir: dir, version: "2.0.0", log: ctx.log }),
+        extensions: createExtensions({ dataDir: dir, log: ctx.log, apiVersion: "2.0.0" }),
       });
       expect(entry(ctx)).toMatchObject({
         enabled: true,
         on: false,
         changed: false,
+        name: "Motyw lokalny",
+        version: "1.0.0",
         problem: { code: "engine" },
       });
       expect(availableThemes(ctx).some(({ id }) => id === "local-theme")).toBe(false);
       expect(await switchExtension(ctx, "local-theme", true, null)).toBe("unavailable");
       expect(await switchExtension(ctx, "local-theme", false, null)).toBe("ok");
       expect(entry(ctx)).toMatchObject({ enabled: false, on: false });
-    }, "1.1.0"));
+    }));
 });

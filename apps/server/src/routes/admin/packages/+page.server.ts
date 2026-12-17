@@ -24,9 +24,13 @@ export const actions: Actions = {
     const key = form.get("id");
     const action = form.get("switch");
     if (typeof key !== "string" || (action !== "enable" && action !== "disable"))
-      return fail(400, { error: true });
-    if ((await switchExtension(locals.ctx, key, action === "enable", locals.user!.id)) !== "ok")
-      return fail(400, { error: true });
+      return fail(400, { error: "failed" as const });
+    // The digest of the files the page listed. A disk bundle posted without one is refused too.
+    const digest = form.get("digest");
+    const seen = typeof digest === "string" ? digest : null;
+    const result = await switchExtension(locals.ctx, key, action === "enable", locals.user!.id, seen);
+    if (result === "changed") return fail(409, { error: "changed" as const });
+    if (result !== "ok") return fail(400, { error: "failed" as const });
     locals.themeId = resolveTheme(locals.ctx, locals.prefs.get(readerTheme));
     return { saved: true };
   },

@@ -9,11 +9,14 @@ import type { Logger } from "@postmodem/core";
 import { THEMES } from "@postmodem/ui";
 import { bundledThemes, type ShippedTheme } from "./bundled-themes/index.ts";
 import {
+  checkEngine,
   checkManifest,
   type DiskExtension,
+  EXTENSION_API_VERSION,
   ExtensionProblem,
   extensionFolder,
   extensionsDir,
+  type Manifest,
 } from "./extension-files.ts";
 import { type BundleTheme, parseTheme, themeLoader } from "./theme-bundles.ts";
 
@@ -25,10 +28,12 @@ export const builtInThemes: BundleTheme[] = Object.values(THEMES).map((theme) =>
 }));
 
 /** A shipped bundle that fails its checks is listed with the problem; the board still starts. */
-function loadShipped(bundle: ShippedTheme, version: string, log: Logger): DiskExtension<BundleTheme> {
+function loadShipped(bundle: ShippedTheme, apiVersion: string, log: Logger): DiskExtension<BundleTheme> {
   const id = bundle.manifest.id;
+  let manifest: Manifest | null = null;
   try {
-    const manifest = checkManifest(id, bundle.manifest, version);
+    manifest = checkManifest(id, bundle.manifest);
+    checkEngine(manifest, apiVersion);
     return {
       id,
       manifest,
@@ -42,21 +47,21 @@ function loadShipped(bundle: ShippedTheme, version: string, log: Logger): DiskEx
         ? { code: error.code, detail: error.detail }
         : { code: "malformed" as const, detail: String(error) };
     log.warn("shipped theme bundle fails its checks", { id, ...problem });
-    return { id, manifest: null, value: null, problem, digest: null };
+    return { id, manifest, value: null, problem, digest: null };
   }
 }
 
 export function createExtensions(opts: {
   dataDir: string;
-  version: string;
   log: Logger;
+  /** The extension API this board offers; tests pass their own. */
+  apiVersion?: string;
   /** The shipped bundles; tests pass their own. */
   shipped?: ShippedTheme[];
 }) {
-  const shipped = (opts.shipped ?? bundledThemes).map((bundle) =>
-    loadShipped(bundle, opts.version, opts.log),
-  );
-  const folder = extensionFolder(extensionsDir(opts.dataDir), opts.version, { theme: themeLoader });
+  const apiVersion = opts.apiVersion ?? EXTENSION_API_VERSION;
+  const shipped = (opts.shipped ?? bundledThemes).map((bundle) => loadShipped(bundle, apiVersion, opts.log));
+  const folder = extensionFolder(extensionsDir(opts.dataDir), apiVersion, { theme: themeLoader });
   let disk: DiskExtension<BundleTheme>[] | null = null;
 
   /** Re-reads the folder. False when it can't be read; the last scan stays. */

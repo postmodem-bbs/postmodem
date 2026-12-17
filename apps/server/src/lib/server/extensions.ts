@@ -30,6 +30,8 @@ type Source = "built-in" | "bundled" | "disk";
 type ThemeEntry = {
   id: string;
   theme: BundleTheme | null;
+  /** From the manifest, so an incompatible theme keeps its name; null when it couldn't be read. */
+  names: Record<string, string> | null;
   version: string;
   problem: Problem | null;
   source: Source;
@@ -57,6 +59,7 @@ function installedThemes(ctx: AppContext): ThemeEntry[] {
     return {
       id: theme.id,
       theme,
+      names: theme.names,
       version: ctx.config.version,
       problem: null,
       source: "built-in",
@@ -71,6 +74,7 @@ function installedThemes(ctx: AppContext): ThemeEntry[] {
     ({ id, value, manifest, problem }): ThemeEntry => ({
       id,
       theme: value,
+      names: manifest?.name ?? null,
       version: manifest?.version ?? "",
       problem,
       source: "bundled",
@@ -94,6 +98,7 @@ function installedThemes(ctx: AppContext): ThemeEntry[] {
         return {
           id,
           theme: null,
+          names: manifest?.name ?? null,
           version: manifest?.version ?? "",
           problem: { code: "reserved", detail: id },
           source: "disk",
@@ -108,6 +113,7 @@ function installedThemes(ctx: AppContext): ThemeEntry[] {
       return {
         id,
         theme: value,
+        names: manifest?.name ?? null,
         version: manifest?.version ?? "",
         problem,
         source: "disk",
@@ -132,6 +138,7 @@ function installedThemes(ctx: AppContext): ThemeEntry[] {
     (id): ThemeEntry => ({
       id,
       theme: null,
+      names: null,
       version: "",
       problem: null,
       source: "disk",
@@ -208,10 +215,10 @@ export function listExtensions(ctx: AppContext, locale = "en") {
         personalData: p.personalData,
       };
     }),
-    ...installedThemes(ctx).map(({ id: key, theme, ...entry }) => ({
+    ...installedThemes(ctx).map(({ id: key, theme: _theme, names, ...entry }) => ({
       key,
       ...entry,
-      name: theme ? themeName(theme, locale) : key,
+      name: names ? themeName({ name: names.en ?? key, names }, locale) : key,
       description: "",
       tier: 1,
       kind: "theme" as const,
@@ -222,23 +229,29 @@ export function listExtensions(ctx: AppContext, locale = "en") {
   ];
 }
 
-export type SwitchResult = "ok" | "unknown" | "locked" | "unavailable";
+export type SwitchResult = "ok" | "unknown" | "locked" | "unavailable" | "changed";
 
 /**
  * Switches one extension and writes its audit entry in the same transaction. Enabling a bundle
  * from the data volume enables the files this replica has; disabling removes every entry for it,
  * whatever files it was enabled for.
+ *
+ * `seen` is the digest the admin was shown (null for none). If this replica's files are others,
+ * because they changed since or another replica listed them, nothing is enabled: an admin
+ * approves only files they saw (ADR 0028). The CLI leaves it out and takes the current files.
  */
 export async function switchExtension(
   ctx: AppContext,
   key: string,
   on: boolean,
   actorId: Id | null,
+  seen?: string | null,
 ): Promise<SwitchResult> {
   const entry = listExtensions(ctx).find((candidate) => candidate.key === key);
   if (!entry) return "unknown";
   if (entry.locked) return "locked";
   if (on && (entry.missing || entry.problem)) return "unavailable";
+  if (on && seen !== undefined && seen !== entry.digest) return "changed";
   await ctx.db.updateSettings(async (store, repos) => {
     const settings = new Settings(coreSettings(), store);
     await settings.init();

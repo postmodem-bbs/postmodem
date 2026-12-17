@@ -11,7 +11,7 @@
 <h1 class="page-title">{t("admin-packages")}</h1>
 {#if form && "saved" in form}<p class="panel notice" role="status">{t("admin-saved", { count: 1 })}</p>{/if}
 <p class="muted">{t("admin-packages-profile", { profile: data.profile })}{#if data.followsProfile} {t("admin-packages-follows")}{/if}</p>
-{#if form && "error" in form}<p role="alert">{t("admin-extension-switch-error")}</p>{/if}
+{#if form && "error" in form}<p role="alert">{t(form.error === "changed" ? "admin-extension-files-changed" : "admin-extension-switch-error")}</p>{/if}
 <div class="panel">
   <table>
     <thead><tr><th scope="col">{t("admin-packages")}</th><th scope="col">{t("admin-extension-kind")}</th><th scope="col">{t("admin-extension-source")}</th><th scope="col">{t("admin-extension-status")}</th></tr></thead>
@@ -42,6 +42,7 @@
             {#if canDisable || canEnable}
               <form method="POST">
                 <input type="hidden" name="id" value={p.key} />
+                {#if p.digest}<input type="hidden" name="digest" value={p.digest} />{/if}
                 {#if canDisable}<button name="switch" value="disable">{t("admin-extension-disable")}</button>{/if}
                 {#if canEnable}<button name="switch" value="enable">{t(p.changed ? "admin-extension-enable-changed" : "admin-extension-enable")}</button>{/if}
               </form>

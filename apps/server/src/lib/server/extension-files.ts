@@ -19,6 +19,13 @@ export const extensionsDir = (dataDir: string) => join(dataDir, "extensions");
 
 export const MANIFEST = "postmodem.extension.json";
 export const MANIFEST_SCHEMA = "https://schemas.postmodem.app/extension/1.json";
+/**
+ * The extension API version a manifest's `engine` range is checked against (PLATFORM-SERVICES
+ * §1.2, ADR 0031): the SDK and, for themes, the tokens and the markup their CSS relies on. It
+ * is not the board's version, so a board release that breaks nothing disables nothing. Only a
+ * breaking change to that API gives it a new major version.
+ */
+export const EXTENSION_API_VERSION = "1.0.0";
 /** Limits on the decoded bytes, whatever the archive says about itself. */
 const MAX_FILE = 64 * 1024;
 const MAX_TOTAL = 192 * 1024;
@@ -87,12 +94,19 @@ export function parseWith<T>(schema: z.ZodType<T>, value: unknown, code: Problem
 }
 
 /** The manifest fields every kind shares; `id` is the directory or file name. */
-export function checkManifest(id: string, raw: unknown, engineVersion: string): Manifest {
+export function checkManifest(id: string, raw: unknown): Manifest {
   const manifest = parseWith(manifestSchema, raw, "manifest");
   if (manifest.id !== id) throw new ExtensionProblem("manifest", "id");
-  if (!semver.satisfies(engineVersion, manifest.engine, { includePrerelease: true }))
-    throw new ExtensionProblem("engine", manifest.engine);
   return manifest;
+}
+
+/**
+ * Whether the board's extension API is in the manifest's range. Separate from checkManifest, so
+ * an incompatible extension keeps its manifest and is listed with its name and version (ADR 0031).
+ */
+export function checkEngine(manifest: Manifest, apiVersion: string) {
+  if (!semver.satisfies(apiVersion, manifest.engine, { includePrerelease: true }))
+    throw new ExtensionProblem("engine", manifest.engine);
 }
 
 export function parseJson(bytes: Uint8Array, name: string): unknown {
@@ -217,7 +231,7 @@ function stamp(path: string, directory: boolean) {
 
 export function extensionFolder<T>(
   root: string,
-  engineVersion: string,
+  apiVersion: string,
   loaders: Partial<Record<Manifest["kind"], KindLoader<T>>>,
 ) {
   const allowed = [MANIFEST, ...new Set(Object.values(loaders).flatMap((l) => l?.files ?? []))];
@@ -240,7 +254,8 @@ export function extensionFolder<T>(
       const bytes = files[MANIFEST];
       if (!bytes) throw new ExtensionProblem("unreadable", MANIFEST);
       const raw = parseJson(bytes, MANIFEST);
-      manifest = checkManifest(id, raw, engineVersion);
+      manifest = checkManifest(id, raw);
+      checkEngine(manifest, apiVersion);
       const loader = loaders[manifest.kind];
       if (!loader) throw new ExtensionProblem("kind", manifest.kind);
       const read = (name: string) => (Object.hasOwn(files, name) ? files[name] : undefined);

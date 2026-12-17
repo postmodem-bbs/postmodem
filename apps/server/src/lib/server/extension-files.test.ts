@@ -8,7 +8,9 @@ import { zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   bundleDigest,
+  checkEngine,
   checkManifest,
+  EXTENSION_API_VERSION,
   ExtensionProblem,
   extensionFolder,
   MANIFEST,
@@ -39,7 +41,7 @@ const problem = (fn: () => unknown) => {
 
 describe("the manifest", () => {
   it("follows PLATFORM-SERVICES §1", () => {
-    expect(checkManifest("x", manifest, "1.2.0")).toEqual(manifest);
+    expect(checkManifest("x", manifest)).toEqual(manifest);
   });
 
   it.each([
@@ -57,17 +59,17 @@ describe("the manifest", () => {
     [{ engine: "not a range" }, "engine"],
     [{ id: "y" }, "id"],
   ])("refuses %j", (change, detail) => {
-    expect(problem(() => checkManifest("x", { ...manifest, ...change }, "1.2.0"))).toEqual({
+    expect(problem(() => checkManifest("x", { ...manifest, ...change }))).toEqual({
       code: "manifest",
       detail,
     });
   });
 
-  it("checks the engine range against the board's version", () => {
-    expect(problem(() => checkManifest("x", manifest, "2.0.0"))).toEqual({
-      code: "engine",
-      detail: "^1.0.0",
-    });
+  it("checks the engine range against the extension API version", () => {
+    const parsed = checkManifest("x", manifest);
+    expect(problem(() => checkEngine(parsed, EXTENSION_API_VERSION))).toBeNull();
+    expect(problem(() => checkEngine(parsed, "1.2.0"))).toBeNull();
+    expect(problem(() => checkEngine(parsed, "2.0.0"))).toEqual({ code: "engine", detail: "^1.0.0" });
   });
 });
 
