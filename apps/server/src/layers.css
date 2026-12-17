@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The cascade layers (DESIGN.md §7, ADR 0028): core styles, then a theme's own CSS, so a theme
+   bundle's rules win over core's whatever their specificity. Theme stylesheets declare the same
+   order, so it holds whichever stylesheet loads first. */
+@layer core, theme;
+@import "./app.css" layer(core);

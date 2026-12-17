@@ -256,6 +256,10 @@ export const TOUR_TOPICS: DemoTopic[] = [
         "admin",
         "Open Admin → Extensions to see which themes are available. Classic stays available as the fallback.",
       ],
+      [
+        "admin",
+        "Want to try Library? An administrator can enable the Library bundle under Admin → Extensions. It then appears in the theme picker.",
+      ],
     ],
     poll: {
       question: "Your favourite theme?",

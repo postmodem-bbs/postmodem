@@ -32,6 +32,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
   `extension.enabled` and `extension.disabled` where it recorded `package.enabled`,
   `package.disabled` and `packages.changed`, so filters on the old names miss newer
   entries (#194).
+- Theme bundles: a board can install themes in its extensions folder and enable them from
+  **Admin** → **Extensions** or `postmodem ext`. A bundle's CSS is checked and rebuilt, and
+  changed files wait until an administrator enables them again. `postmodem backup` includes
+  the extensions folder. Postmodem ships with 16 optional theme bundles, off until an
+  administrator enables them (#196).
 - Administrators can edit a member under **Admin** → **Members** → **Edit**: rename them
   (with registration's rules, the old name kept in the audit log), change their e-mail
   address, profile, signature, avatar, rank and preferences, switch the account off and back

@@ -20,6 +20,8 @@ it("backs up a running board and restores it, keeping what it replaced", async (
   await ctx.db.repos.nodes.create({ parentId: null, kind: "forum", title: "Before" });
   mkdirSync(join(dataDir, "uploads", "smilies"), { recursive: true });
   writeFileSync(join(dataDir, "uploads", "smilies", "a.gif"), "GIF");
+  mkdirSync(join(dataDir, "extensions"));
+  writeFileSync(join(dataDir, "extensions", "my-theme.pmext"), "PK");
   const dir = await backup(ctx);
   expect(JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"))).toMatchObject({
     format: 1,
@@ -29,6 +31,7 @@ it("backs up a running board and restores it, keeping what it replaced", async (
 
   await ctx.db.repos.nodes.create({ parentId: null, kind: "forum", title: "After" });
   writeFileSync(join(dataDir, "uploads", "smilies", "b.gif"), "GIF");
+  writeFileSync(join(dataDir, "extensions", "later.pmext"), "PK");
   await ctx.db.close();
 
   await restore(dataDir, ctx.config.databaseUrl, dir);
@@ -37,6 +40,9 @@ it("backs up a running board and restores it, keeping what it replaced", async (
   expect(existsSync(join(dataDir, "uploads", "smilies", "a.gif"))).toBe(true);
   expect(existsSync(join(dataDir, "uploads", "smilies", "b.gif"))).toBe(false);
   expect(existsSync(join(dataDir, "uploads.before-restore", "smilies", "b.gif"))).toBe(true);
+  // Installed extensions come back too (AGENTS.md: whatever an admin installs under /data).
+  expect(readdirSync(join(dataDir, "extensions"))).toEqual(["my-theme.pmext"]);
+  expect(existsSync(join(dataDir, "extensions.before-restore", "later.pmext"))).toBe(true);
   await ctx.db.close();
   await expect(restore(dataDir, "postgres://x/y", dir)).rejects.toThrow(/pg_restore/);
 });

@@ -330,8 +330,9 @@ postmodem-ext-shoutbox/
   themes/<theme>/       # optional per-theme template/CSS overrides
 ```
 
-Distributed as a signed `.pmext` bundle (a zip). A tier-1 add-on is literally
-the directory zipped.
+Distributed as a `.pmext` bundle (a zip). A tier-1 add-on is literally
+the directory zipped. Bundles aren't signed until the marketplace brings signing
+([ADR 0028](adr/0028-theme-bundles-unsigned-with-css.md)).
 
 ### 6.5 Dogfooding: the shoutbox as a tier-1 add-on
 
@@ -377,7 +378,8 @@ browser (replaces XS editor without the PHP-execution risk). Per-theme assets
   actions keyboard-reachable; live regions for realtime updates; reduced-motion
   respected; no information by colour alone (custom name colours get an
   accessible fallback).
-- CI: axe-core + Playwright on every page template, per shipped theme.
+- CI: axe-core + Playwright on every page template, per shipped theme: Classic, Modern and
+  Terminal. The bundled themes get an axe check of the board index, in light and dark.
 - **i18n**: ICU/Fluent messages (proper Polish plural forms!), UTF-8 only,
   RTL-ready via logical CSS properties, per-user language and timezone,
   locale-aware dates. English and Polish ship in core.

@@ -2,14 +2,16 @@
 // `postmodem backup` and `restore` (M2 slice 9). A backup is a directory:
 //   postmodem.sqlite or postmodem.dump   a consistent database snapshot
 //   uploads/           smilies, avatars and other files
+//   extensions/        extension bundles an admin installed (ADR 0026)
 //   manifest.json      version, time and database dialect
-// Restoring replaces the database and uploads, keeping the current ones as *.before-restore;
+// Restoring replaces the database, uploads and extensions, keeping the current ones as *.before-restore;
 // it needs the board stopped. Postgres archives are restored with pg_restore.
 import { execFile } from "node:child_process";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { AppContext } from "./bootstrap.ts";
+import { extensionsDir } from "./extension-files.ts";
 import { uploadsDir } from "./uploads.ts";
 
 export interface BackupManifest {
@@ -71,8 +73,8 @@ export async function backup(ctx: AppContext, dir?: string): Promise<string> {
   try {
     if (ctx.db.dialect === "sqlite") await ctx.db.backupTo(join(staging, "postmodem.sqlite"));
     else await dumpPostgres(ctx, join(staging, "postmodem.dump"));
-    const uploads = uploadsDir(ctx.config.dataDir);
-    if (await exists(uploads)) await cp(uploads, join(staging, "uploads"), { recursive: true });
+    for (const dir of [uploadsDir(ctx.config.dataDir), extensionsDir(ctx.config.dataDir)])
+      if (await exists(dir)) await cp(dir, join(staging, basename(dir)), { recursive: true });
     const manifest: BackupManifest = {
       format: 1,
       version: ctx.config.version,
@@ -88,7 +90,7 @@ export async function backup(ctx: AppContext, dir?: string): Promise<string> {
   }
 }
 
-/** Puts a backup in place of the board's database and uploads. The board must be stopped. */
+/** Puts a backup in place of the board's database, uploads and extensions. The board must be stopped. */
 export async function restore(dataDir: string, databaseUrl: string, from: string): Promise<BackupManifest> {
   const db = sqlitePath(databaseUrl);
   if (!db)
@@ -107,8 +109,10 @@ export async function restore(dataDir: string, databaseUrl: string, from: string
   await keep(db);
   for (const side of ["-wal", "-shm"]) await rm(`${db}${side}`, { force: true });
   await cp(join(from, "postmodem.sqlite"), db);
-  const uploads = uploadsDir(dataDir);
-  await keep(uploads);
-  if (await exists(join(from, "uploads"))) await cp(join(from, "uploads"), uploads, { recursive: true });
+  for (const dir of [uploadsDir(dataDir), extensionsDir(dataDir)]) {
+    await keep(dir);
+    const saved = join(from, basename(dir));
+    if (await exists(saved)) await cp(saved, dir, { recursive: true });
+  }
   return manifest;
 }

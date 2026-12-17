@@ -45,7 +45,9 @@ export default defineConfig(({ command }) => {
     // In dev, Vite loads dependencies from node_modules itself; bundling CommonJS ones
     // (iovalkey) through its SSR transform fails there ("exports is not defined").
     ssr: {
-      noExternal: dev ? [/^@postmodem\//, "nodemailer"] : [/^@postmodem\//, "nodemailer", "zod", "iovalkey"],
+      noExternal: dev
+        ? [/^@postmodem\//, "nodemailer"]
+        : [/^@postmodem\//, "nodemailer", "zod", "iovalkey", "fflate", "semver", "css-tree"],
     },
     test: { include: ["src/**/*.test.ts"] },
   };

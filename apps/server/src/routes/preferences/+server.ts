@@ -10,7 +10,7 @@ import type { RequestHandler } from "./$types";
 export const POST: RequestHandler = async ({ request, cookies, locals }) => {
   const form = await request.formData();
   const theme = form.get("boardTheme");
-  const allowed = theme === "board" || availableThemes(locals.ctx).some((id) => id === theme);
+  const allowed = theme === "board" || availableThemes(locals.ctx).some(({ id }) => id === theme);
   await choose(locals, cookies, [
     [readerTheme, allowed ? theme : null],
     [colorScheme, form.get("theme")],

@@ -108,8 +108,7 @@ What M0 established, measured on 2026-11-17:
   postmodem.toml          # optional config file (env overrides it)
   db/pm.sqlite     # solo mode only (WAL mode; Litestream-friendly)
   uploads/           # attachments, avatars — when storage driver = local
-  extensions/        # installed extension bundles (versioned dirs)
-  themes/            # installed themes
+  extensions/        # installed extension bundles, themes included (ADR 0028)
   backups/
   secrets/           # auto-generated session/signing keys if not provided
 ```
@@ -366,9 +365,10 @@ runtime image never compiles anything:
   it runs inside the container.
 - **Tier-2 modules** are built in the dev container (or the author's CI);
   `postmodem ext dev ./my-module` mounts and hot-reloads them into the running board.
-- `postmodem ext pack` produces a signed bundle (`.pmext`: manifest, templates,
+- `postmodem ext pack` produces a bundle (`.pmext`: manifest, templates,
   assets, locales; plus compiled JS and migrations for modules). This is what
-  the runtime image installs.
+  the runtime image installs. Bundles aren't signed until the marketplace brings signing
+  ([ADR 0028](adr/0028-theme-bundles-unsigned-with-css.md)).
 - `postmodem ext export <id>` turns an add-on edited in the ACP into a bundle, so
   the "tweak it live, then share it" workflow from the Przemo forums still works.
 - Admins install bundles either from the ACP (downloaded into

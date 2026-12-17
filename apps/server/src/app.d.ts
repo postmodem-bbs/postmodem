@@ -15,7 +15,7 @@ declare global {
       perms: Permissions;
       locale: SupportedLocale;
       requestContext: RequestContext;
-      themeId: import("@postmodem/core").ThemeId;
+      themeId: string;
       colorScheme: "light" | "dark" | "system";
       /** How this reader sees dates: their time zone and date format, else the board's (#129). */
       dates: import("#lib/format.ts").DateFormat;
