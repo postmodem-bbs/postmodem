@@ -6,6 +6,7 @@ import { isIP } from "node:net";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import {
+  clientStarted,
   ESSENTIALS,
   enablePackage,
   expectNoAxeViolations,
@@ -53,57 +54,63 @@ test.describe("as the administrator", () => {
     expect((await forwarded.text()).trim()).toBe(address);
   });
 
-  test("overview, settings and the audit log", async ({ page }) => {
-    await asAdmin(page, "/");
-    await page.locator(".site-header").getByRole("link", { name: "Admin", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Admin panel");
-    await expectNoAxeViolations(page);
+  // Both save the whole settings form, which writes every field as the page loaded it: run in
+  // parallel, one put back the signature limit the other had just raised (#214).
+  test.describe("board settings", () => {
+    test.describe.configure({ mode: "default" });
 
-    await page
-      .getByRole("navigation", { name: "Admin sections" })
-      .getByRole("link", { name: "Board settings" })
-      .click();
-    await expectNoAxeViolations(page);
-    const description = page.getByLabel("Description");
-    const before = await description.inputValue();
-    await description.fill(`Opis ${unique()}`);
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("status")).toHaveText("Saved.");
-    await page.getByLabel("Posts per member and hour (0: no limit)").fill("-5");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
-    await page.goto("/admin/settings");
-    await page.getByLabel("Description").fill(before);
-    await page.getByRole("button", { name: "Save" }).click();
+    test("overview, settings and the audit log", async ({ page }) => {
+      await asAdmin(page, "/");
+      await page.locator(".site-header").getByRole("link", { name: "Admin", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Admin panel");
+      await expectNoAxeViolations(page);
 
-    await page.goto("/admin/audit");
-    await expect(page.locator("table.audit")).toContainText("settings.changed");
-    await expectNoAxeViolations(page);
-  });
-
-  test("signature settings: the limit reaches the members' form (#135)", async ({ page }) => {
-    // Raised and put back: lowering it or switching signatures off would race other specs
-    // that save signatures on the same board (the switch is covered by signatures.test.ts).
-    await asAdmin(page, "/admin/settings");
-    await expect(page.getByRole("checkbox", { name: /Members may have a signature/ })).toBeChecked();
-    const limit = page.getByLabel(/Longest signature, in characters/);
-    await expect(limit).toHaveValue("1000");
-    const setLimit = async (value: string) => {
-      await page.goto("/admin/settings");
-      await limit.fill(value);
+      await page
+        .getByRole("navigation", { name: "Admin sections" })
+        .getByRole("link", { name: "Board settings" })
+        .click();
+      await expectNoAxeViolations(page);
+      const description = page.getByLabel("Description");
+      const before = await description.inputValue();
+      await description.fill(`Opis ${unique()}`);
       await page.getByRole("button", { name: "Save" }).click();
       await expect(page.getByRole("status")).toHaveText("Saved.");
-    };
-    await setLimit("1234");
-    try {
-      // The stack board's other web process reads settings every few seconds.
-      await expect(async () => {
-        await page.goto("/account");
-        await expect(page.getByLabel("Signature")).toHaveAttribute("maxlength", "1234", { timeout: 1_000 });
-      }).toPass({ timeout: 20_000 });
-    } finally {
-      await setLimit("1000");
-    }
+      await page.getByLabel("Posts per member and hour (0: no limit)").fill("-5");
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("alert")).toBeVisible();
+      await page.goto("/admin/settings");
+      await page.getByLabel("Description").fill(before);
+      await page.getByRole("button", { name: "Save" }).click();
+
+      await page.goto("/admin/audit");
+      await expect(page.locator("table.audit")).toContainText("settings.changed");
+      await expectNoAxeViolations(page);
+    });
+
+    test("signature settings: the limit reaches the members' form (#135)", async ({ page }) => {
+      // Raised and put back: lowering it or switching signatures off would race other specs
+      // that save signatures on the same board (the switch is covered by signatures.test.ts).
+      await asAdmin(page, "/admin/settings");
+      await expect(page.getByRole("checkbox", { name: /Members may have a signature/ })).toBeChecked();
+      const limit = page.getByLabel(/Longest signature, in characters/);
+      await expect(limit).toHaveValue("1000");
+      const setLimit = async (value: string) => {
+        await page.goto("/admin/settings");
+        await limit.fill(value);
+        await page.getByRole("button", { name: "Save" }).click();
+        await expect(page.getByRole("status")).toHaveText("Saved.");
+      };
+      await setLimit("1234");
+      try {
+        // The stack board's other web process reads settings every few seconds.
+        await expect(async () => {
+          await page.goto("/account");
+          await expect(page.getByLabel("Signature")).toHaveAttribute("maxlength", "1234", { timeout: 1_000 });
+        }).toPass({ timeout: 20_000 });
+      } finally {
+        await setLimit("1000");
+      }
+    });
   });
 
   test("forums: create, rename and delete an empty one", async ({ page }) => {
@@ -426,6 +433,7 @@ test.describe("as the administrator", () => {
       // Deleting needs the box ticked, then the account is gone.
       await page.getByRole("button", { name: "Delete the account" }).click();
       await expect(page.getByRole("alert")).toHaveText("Tick the box to confirm.");
+      await clientStarted(page);
       await page.getByLabel(`Yes, delete ${renamed}'s account for good`).check();
       await page.getByRole("button", { name: "Delete the account" }).click();
       await expect(page.getByRole("status")).toHaveText(`The account of ${renamed} has been deleted.`);
