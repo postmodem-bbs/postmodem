@@ -2,6 +2,7 @@
 // Post rendering with a per-post cache (posts.rendered + render_version) and per-reader holes.
 import type { Id, Post, Repositories } from "@postmodem/core";
 import { escapeHtml, RENDER_VERSION, renderHtml, resolveHoles, type Smiley } from "@postmodem/markup";
+import type { BoardCensor } from "./censor.ts";
 
 export interface Renderer {
   /** Render stale posts, then include only the private fragments this reader may see. */
@@ -40,10 +41,21 @@ interface CachedPost {
 const cacheMarker = "<!--pm-render-cache-->";
 const fragmentMarker = /<!--pm-render-fragment:(\d+)-->/g;
 
-export function createRenderer(repos: Repositories, tags: ReadonlyMap<string, string> = new Map()): Renderer {
+export function createRenderer(
+  repos: Repositories,
+  tags: ReadonlyMap<string, string> = new Map(),
+  censor: BoardCensor = { text: (text) => text, version: () => "" },
+): Renderer {
   let smilies: Promise<Smiley[]> | undefined;
   const loadSmilies = () => (smilies ??= repos.smilies.all());
-  const prefix = tags.size ? `${cacheMarker}${JSON.stringify([...tags].sort())}\n` : "";
+  const tagKey = JSON.stringify([...tags].sort());
+  // What the stored HTML depends on besides the post: packages' tags and the censor's list
+  // (#138). Each reader's page checks it, so a changed list needs no sweep over the posts and
+  // every replica follows with its settings refresh. Plain HTML means neither applies.
+  const cachePrefix = () => {
+    const words = censor.version();
+    return tags.size || words ? `${cacheMarker}${tagKey}${words}\n` : "";
+  };
 
   const prepare = (post: Post, sm: Smiley[]): CachedPost => {
     const fragments: Fragment[] = [];
@@ -51,6 +63,7 @@ export function createRenderer(repos: Repositories, tags: ReadonlyMap<string, st
       post.format === "bbcode-phpbb2"
         ? renderHtml(post.source, {
             smilies: sm,
+            censor: censor.text,
             captureHole(tag, render) {
               const key = tags.get(tag);
               if (!key) return;
@@ -59,11 +72,11 @@ export function createRenderer(repos: Repositories, tags: ReadonlyMap<string, st
               return `<!--pm-render-fragment:${index}-->`;
             },
           })
-        : escapeHtml(post.source).replace(/\n/g, "<br>");
+        : escapeHtml(censor.text(post.source)).replace(/\n/g, "<br>");
     return { html, fragments };
   };
 
-  const readCache = (post: Post): CachedPost | undefined => {
+  const readCache = (post: Post, prefix: string): CachedPost | undefined => {
     const cached = post.rendered;
     if (post.renderVersion !== RENDER_VERSION || cached === null) return;
     if (!prefix) {
@@ -84,9 +97,12 @@ export function createRenderer(repos: Repositories, tags: ReadonlyMap<string, st
       const prepared = new Map<Id, CachedPost>();
       const keys = new Set<string>();
       for (const post of posts) {
-        let entry = readCache(post);
+        let entry = readCache(post, cachePrefix());
         if (!entry) {
-          entry = prepare(post, await loadSmilies());
+          const sm = await loadSmilies();
+          // The list can change during a wait: the prefix and the HTML must be of one moment.
+          const prefix = cachePrefix();
+          entry = prepare(post, sm);
           const stored = prefix ? prefix + JSON.stringify(entry) : entry.html;
           await repos.posts.setRendered(post.id, stored, RENDER_VERSION, post.source);
         }
@@ -109,7 +125,7 @@ export function createRenderer(repos: Repositories, tags: ReadonlyMap<string, st
     },
     forReader: (html, viewerName, messages) => resolveHoles(html, { viewerName, messages }),
     preview: async (source, reader) => {
-      const html = renderHtml(source, { smilies: await loadSmilies() });
+      const html = renderHtml(source, { smilies: await loadSmilies(), censor: censor.text });
       return reader ? resolveHoles(html, { viewerName: reader.name, messages: reader.messages }) : html;
     },
     invalidateSmilies() {

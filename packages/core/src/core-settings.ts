@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Settings owned by the core itself.
 import { z } from "zod";
+import { censorWords } from "./censor.ts";
 import { faqEntries } from "./faq.ts";
 import { defineSetting, SettingsRegistry } from "./settings.ts";
 
@@ -352,5 +353,6 @@ export function coreSettings(): SettingsRegistry {
     privacyNotice,
     demoBoard,
     faqEntries,
+    censorWords,
   );
 }

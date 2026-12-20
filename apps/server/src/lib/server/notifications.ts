@@ -80,11 +80,11 @@ export async function afterPost(
     const vars = {
       name: user.username,
       author: author.username,
-      topic: topic.title,
+      topic: ctx.censor.text(topic.title),
       board: ctx.settings.get(boardName),
       link: linkTo(ctx, urls.post(post.id)),
       unwatch: linkTo(ctx, urls.topic(topicRef(topic))),
-      excerpt: excerpt(post.source, 300),
+      excerpt: excerpt(post.source, 300, undefined, ctx.censor.text),
     };
     await ctx.sendMail({
       to: user.email,
@@ -178,7 +178,7 @@ export async function sendDigests(ctx: AppContext, now = Date.now()): Promise<nu
       if (!fresh.count || fresh.first === null) continue;
       lines.push(
         t(ctx, user)("mail-digest-topic", {
-          topic: topic.title,
+          topic: ctx.censor.text(topic.title),
           count: fresh.count,
           link: linkTo(ctx, urls.post(fresh.first)),
         }),

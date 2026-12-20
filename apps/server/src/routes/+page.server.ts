@@ -19,6 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     ...(await loadIndex(repos, locals.perms, {
       classic,
       decorate: pkg.decorate,
+      censor: locals.ctx.censor.text,
       hiddenOnline: (ids) => hiddenMembers(locals.ctx.platform, ids),
     }))!,
     tools: await pkg.slot("forum.tools"),

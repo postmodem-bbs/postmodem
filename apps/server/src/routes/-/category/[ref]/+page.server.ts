@@ -21,6 +21,7 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     categoryId: node.id,
     classic,
     decorate: forRequest(locals).decorate,
+    censor: locals.ctx.censor.text,
     hiddenOnline: (ids) => hiddenMembers(locals.ctx.platform, ids),
   });
   if (!data?.category) error(404, "Not found");

@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import {
   importAvatarSettings,
+  importCensorWord,
   importMaxPollOptions,
   importSignatureSettings,
   legacyAvatar,
@@ -110,4 +111,15 @@ it("carries phpBB2's poll option limit over, within Postmodem's range (#137)", (
   expect(importMaxPollOptions(new Map([["max_poll_options", "500"]]))).toBe(100);
   expect(importMaxPollOptions(new Map([["max_poll_options", "dużo"]]))).toBeUndefined();
   expect(importMaxPollOptions(new Map())).toBeUndefined();
+});
+
+it("maps phpBB2's censored words to plain text, never dropping a word for its replacement (#138)", () => {
+  expect(importCensorWord("spam*", "<b>ham</b> &amp; eggs")).toEqual({
+    word: "spam*",
+    replacement: "ham & eggs",
+  });
+  expect(importCensorWord("&#322;obuz", '<img src="x.gif">')).toEqual({ word: "łobuz", replacement: "****" });
+  expect(importCensorWord("spam", "x".repeat(300))?.replacement).toHaveLength(100);
+  expect(importCensorWord("*", "x")).toBeNull();
+  expect(importCensorWord("", "x")).toBeNull();
 });

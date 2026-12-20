@@ -18,6 +18,12 @@ export interface RenderOptions {
   smilies?: Smiley[];
   /** Capture sanitized reader-dependent content without adding it to the public HTML. */
   captureHole?: (tag: string, render: () => string) => string | undefined;
+  /**
+   * The board's word censor, applied to every piece of text a reader sees and never to link or
+   * image addresses. It runs after parsing (EXTENSION-POINTS §7.1), so a replacement is always
+   * shown as text: it can't open a tag, a link or a smiley.
+   */
+  censor?: (text: string) => string;
   /** Base URL path where smiley images are served. */
   smileyBase?: string;
 }
@@ -87,7 +93,7 @@ const EMAIL_RE = /^[^\s@<>"']{1,64}@[a-z0-9.-]{1,253}\.[a-z]{2,24}$/i;
 /** phpBB2 shortened long link labels: first 39 characters … last 10. */
 const shortLabel = (url: string) => (url.length > 55 ? `${url.slice(0, 39)}…${url.slice(-10)}` : url);
 
-const AUTOLINK_RE =
+export const AUTOLINK_RE =
   /\b((?:https?|ftp):\/\/[^\s<>"]+|www\.[a-z0-9-]+\.[^\s<>"]+|[^\s@<>"'()[\]]+@[a-z0-9.-]+\.[a-z]{2,24})/gi;
 
 function linkAttrs(href: string) {
@@ -122,6 +128,8 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
   const byCode = new Map(smilies.map((s) => [s.code, s]));
   const smileRe = smileyRegex(smilies);
   const smileBase = opts.smileyBase ?? "/smilies/";
+  const censor = opts.censor ?? ((text: string) => text);
+  const textOf = (value: string) => escapeHtml(censor(value));
 
   const textHtml = (value: string, { links, smileys }: { links: boolean; smileys: boolean }) => {
     // Split on links first so smilies never land inside URLs.
@@ -133,12 +141,12 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
           ? s
               .split(smileRe) // the capturing group puts matched codes at odd indexes
               .map((piece, i) => {
-                if (i % 2 === 0) return escapeHtml(piece);
+                if (i % 2 === 0) return textOf(piece);
                 const sm = byCode.get(piece)!;
                 return `<img class="smiley" src="${escapeHtml(smileBase + sm.image)}" alt="${escapeHtml(sm.code)}" title="${escapeHtml(sm.emotion)}">`;
               })
               .join("")
-          : escapeHtml(s);
+          : textOf(s);
       parts.push(html.replace(/\n/g, "<br>"));
     };
     if (links) {
@@ -151,7 +159,9 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
         const href = isEmail ? (EMAIL_RE.test(target) ? `mailto:${target}` : null) : safeUrl(target);
         out(value.slice(last, m.index));
         if (href)
-          parts.push(`<a ${linkAttrs(href)}>${escapeHtml(isEmail ? target : shortLabel(target))}</a>`);
+          parts.push(
+            `<a ${linkAttrs(href)}>${escapeHtml(isEmail ? censor(target) : shortLabel(censor(target)))}</a>`,
+          );
         else out(target);
         last = m.index! + target.length;
       }
@@ -198,24 +208,22 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
         if (!href) return inner();
         const label = n.arg
           ? render(n.children, { ...ctx, links: false })
-          : escapeHtml(shortLabel(plain(n.children)));
-        return `<a ${linkAttrs(href)}>${label || escapeHtml(shortLabel(href))}</a>`;
+          : escapeHtml(shortLabel(censor(plain(n.children))));
+        return `<a ${linkAttrs(href)}>${label || escapeHtml(shortLabel(censor(href)))}</a>`;
       }
       case "email": {
         const addr = plain(n.children).trim();
-        return EMAIL_RE.test(addr)
-          ? `<a ${linkAttrs(`mailto:${addr}`)}>${escapeHtml(addr)}</a>`
-          : escapeHtml(addr);
+        return EMAIL_RE.test(addr) ? `<a ${linkAttrs(`mailto:${addr}`)}>${textOf(addr)}</a>` : textOf(addr);
       }
       case "img": {
         const src = safeUrl(plain(n.children));
-        if (!src || src.startsWith("ftp:")) return escapeHtml(plain(n.children));
+        if (!src || src.startsWith("ftp:")) return textOf(plain(n.children));
         return `<img class="bb-img" src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
       }
       case "code":
-        return `<pre class="bb-code"><code>${escapeHtml(plain(n.children).replace(/^\n|\n$/g, ""))}</code></pre>`;
+        return `<pre class="bb-code"><code>${textOf(plain(n.children).replace(/^\n|\n$/g, ""))}</code></pre>`;
       case "quote": {
-        const cite = n.arg ? `<cite class="bb-quote-author">${escapeHtml(n.arg)}</cite>` : "";
+        const cite = n.arg ? `<cite class="bb-quote-author">${textOf(n.arg)}</cite>` : "";
         return `<blockquote class="bb-quote">${cite}<div class="bb-quote-body">${inner()}</div></blockquote>`;
       }
       case "list": {

@@ -22,7 +22,9 @@ export function searchPlan(contributions: Contributions) {
     omit,
     parts: contributions.map(([, part]) => part),
     filters: (params: URLSearchParams) => contributions.flatMap(([, part]) => part.filters?.(params) ?? []),
-    excerpt: (source: string, max: number) => excerpt(source, max, omit),
+    /** What a result shows: censored (#138), while the index matches the original text. */
+    excerpt: (source: string, max: number, censor?: (text: string) => string) =>
+      excerpt(source, max, omit, censor),
   };
 }
 

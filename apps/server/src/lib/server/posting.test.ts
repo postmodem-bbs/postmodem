@@ -18,3 +18,10 @@ it("preserves literal BBCode in code blocks when quoting", () => {
     '[quote="A"][code][hide][/code] example[/quote]\n',
   );
 });
+
+it("applies the word censor to a quote, but not to its tags and links (#138)", () => {
+  const censor = (text: string) => text.replace(/darn/g, "****");
+  expect(quoteSource("A", "darn [url=http://darn.example]darn[/url] http://darn.example/x", censor)).toBe(
+    '[quote="A"]**** [url=http://darn.example]****[/url] http://darn.example/x[/quote]\n',
+  );
+});

@@ -42,7 +42,7 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   return {
     recentTopics: topics.map((t) => ({
       ref: { id: t.id, slug: t.slug },
-      title: t.title,
+      title: locals.ctx.censor.text(t.title),
       at: t.createdAt,
       forum: titles.get(t.nodeId) ?? "",
     })),

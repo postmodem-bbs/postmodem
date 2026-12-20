@@ -34,6 +34,23 @@ commands run in every setup, called differently:
 | `demo`, `seed-demo` | the [demo board](demo.md) |
 | `healthcheck`, `version` | used by Docker's `HEALTHCHECK`; the version and revision |
 
+## The word censor
+
+Under **Admin** → **Word censor** (`/admin/censor`, for those who may change board settings)
+you list words and what to show instead. Topic titles, post subjects and texts, polls,
+signatures, private messages, search results and notification e-mails then show the
+replacement, for everyone.
+
+- Words are matched whole, in upper or lower case. `*` stands for any letters or digits, or
+  none: `spam*` also covers "spammer". A phrase works too. Phrases win over single words, and
+  exact words over ones with `*`, so an exact word replaced with itself is an exception.
+- The stored text doesn't change. The author still sees the original when editing, search
+  finds it, and it shows again once you delete the word. Quoting a post copies the censored
+  text.
+- Link addresses keep working, so a censored word can still appear in the address of a link, or
+  in a topic's own address when the board uses addresses with titles.
+- A change reaches every page within a few seconds, and is recorded in the audit log.
+
 ## Backups
 
 **Solo (SQLite):** `postmodem backup` writes a consistent copy while the board runs (SQLite

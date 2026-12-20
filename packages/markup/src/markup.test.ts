@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vitest";
+import { mapSourceText } from "./bbcode.ts";
 import { decodeEntities } from "./entities.ts";
 import { resolveHoles } from "./holes.ts";
 import { fromPhpbb2SmileyCode, fromPhpbb2Storage } from "./legacy.ts";
@@ -277,5 +278,55 @@ describe("safety", () => {
       // Text may *mention* "onerror=" or "<script>"; it must never become markup.
       expect(html).not.toMatch(/<script/i);
     }
+  });
+});
+
+describe("the word censor", () => {
+  const censor = (text: string) => text.replace(/darn/gi, "[b]:-)[/b] <i>");
+  const shown = "[b]:-)[/b] &#60;i&#62;";
+  const html = (source: string) => renderHtml(source, { smilies, censor });
+
+  it("covers every kind of text, and shows a replacement as text", () => {
+    expect(html("darn :-)")).toMatch(new RegExp(`^${shown.replace(/[[\]()]/g, "\\$&")} <img class="smiley"`));
+    expect(html("[b]darn[/b]")).toBe(`<strong>${shown}</strong>`);
+    expect(html("[code]darn[/code]")).toContain(`<code>${shown}</code>`);
+    expect(html('[quote="darn"]x[/quote]')).toContain(`<cite class="bb-quote-author">${shown}</cite>`);
+    expect(html("[img]darn[/img]")).toBe(shown);
+    expect(html("[email]darn[/email]")).toBe(shown);
+    expect(html("[url]darn[/url] [darn]")).toBe(`${shown} [${shown}]`);
+  });
+  it("leaves addresses working while their labels are censored", () => {
+    for (const source of ["http://darn.example/", "[url]http://darn.example/[/url]"])
+      expect(html(source)).toBe(
+        `<a href="http://darn.example/" rel="ugc nofollow noopener">http://${shown}.example/</a>`,
+      );
+    expect(html("[url=http://darn.example/]darn[/url]")).toContain(`noopener">${shown}</a>`);
+    expect(html("darn@example.org")).toContain('href="mailto:darn@example.org"');
+    expect(html("darn@example.org")).toContain(`>${shown}@example.org</a>`);
+    expect(html("[img]http://x.example/darn.png[/img]")).toContain('src="http://x.example/darn.png"');
+  });
+  it("covers content captured for a hole", () => {
+    let hidden = "";
+    renderHtml("[hide]darn[/hide]", {
+      censor,
+      captureHole: (_tag, render) => {
+        hidden = render();
+        return "";
+      },
+    });
+    expect(hidden).toBe(shown);
+  });
+  it("applies to excerpts before they are cut", () => {
+    const stars = (text: string) => text.replace(/\bdarnation\b/g, "****");
+    expect(excerpt("my darnation today", 8, undefined, stars)).toBe("my ****…");
+    expect(toPlainText("a [b]darnation[/b]", undefined, stars)).toBe("a ****");
+    expect(toPlainText("a darnation")).toBe("a darnation");
+  });
+  it("changes a source's text but not its tags", () => {
+    const x = (text: string) => text.replace(/\b(b|url|darn)\b/g, "x");
+    expect(mapSourceText('[b]b darn[/b] [url=http://darn.example]darn[/url] [darn] [quote="darn"]', x)).toBe(
+      '[b]x x[/b] [url=http://darn.example]x[/url] [x] [quote="x"]',
+    );
+    expect(mapSourceText('[quote="darn"]', () => "a]b")).toBe("a]b[quote=ab]a]b");
   });
 });

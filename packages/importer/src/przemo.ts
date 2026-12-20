@@ -11,6 +11,10 @@ import {
   allowBbcode,
   allowSmilies,
   attachSignature,
+  CENSOR_REPLACEMENT_MAX,
+  CENSOR_WORDS_MAX,
+  type CensorWord,
+  censorKey,
   type GroupKind,
   hideOnline,
   type Id,
@@ -19,6 +23,7 @@ import {
   type PreferenceDef,
   type PreferenceStore,
   type Repositories,
+  readCensorWord,
   type UserStatus,
 } from "@postmodem/core";
 import {
@@ -82,6 +87,7 @@ export type IssueKind =
   | "remote-avatar-dropped"
   | "orphan-poll"
   | "orphan-message"
+  | "unusable-censor-word"
   | "invalid-trash-forum";
 
 export interface ImportReport {
@@ -113,6 +119,8 @@ export interface ImportReport {
     signatures?: SignatureSettings;
     /** phpBB2's max_poll_options (#137), brought into Postmodem's range. */
     maxPollOptions?: number;
+    /** phpBB2's word censor (#138). */
+    censorWords?: CensorWord[];
     loginSecurity?: {
       maxFailures?: number;
       blockMinutes?: number;
@@ -175,6 +183,7 @@ const USED: Record<string, string[]> = {
   user_group: ["group_id", "user_id", "user_pending"],
   ranks: ["rank_id", "rank_title", "rank_min", "rank_special", "rank_image"],
   smilies: ["smilies_id", "code", "smile_url", "emoticon"],
+  words: ["word_id", "word", "replacement"],
   categories: ["cat_id", "cat_title", "cat_order", "cat_main_type", "cat_main", "cat_desc"],
   forums: [
     "forum_id",
@@ -308,6 +317,19 @@ export function importSignatureSettings(config: ReadonlyMap<string, unknown>): S
 export function importMaxPollOptions(config: ReadonlyMap<string, unknown>): number | undefined {
   const max = String(config.get("max_poll_options") ?? "").trim();
   return /^\d+$/.test(max) ? Math.min(100, Math.max(2, Number(max))) : undefined;
+}
+
+/**
+ * One row of phpBB2's word censor (#138). Its replacement could hold HTML, which phpBB2 itself
+ * dropped in titles (strip_tags); here it is plain text everywhere. A word is never left
+ * uncensored because of its replacement: one with no text left becomes asterisks.
+ */
+export function importCensorWord(word: string, replacement: string): CensorWord | null {
+  const text = decodeEntities(replacement.replace(/<[^>]*>/g, ""))
+    .replace(/\s+/g, " ")
+    .trim();
+  const entry = readCensorWord(decodeEntities(word), text.slice(0, CENSOR_REPLACEMENT_MAX) || "****");
+  return "problem" in entry ? null : entry;
 }
 
 /** Map only board configuration. Historical lockouts and per-user IP choices stay in the report. */
@@ -499,6 +521,29 @@ export async function importPrzemo(
       const v = plain(config.get(k));
       if (PRZEMO_CONFIG.includes(k) && (v === "0" || v === "1")) report.featureSwitches[k] = v;
     }
+
+    const words: CensorWord[] = [];
+    const censored = new Set<string>();
+    for (const row of has("words") ? await source.all("words", "word_id") : []) {
+      count("words", "read");
+      const entry = importCensorWord(text(row.word), text(row.replacement));
+      const problem = !entry
+        ? "no letters or digits in it, or too long"
+        : censored.has(censorKey(entry.word))
+          ? "same word as an earlier entry"
+          : words.length >= CENSOR_WORDS_MAX
+            ? `more than ${CENSOR_WORDS_MAX} words`
+            : null;
+      if (!entry || problem) {
+        count("words", "skipped");
+        issue("unusable-censor-word", "words", num(row.word_id), problem ?? "");
+        continue;
+      }
+      censored.add(censorKey(entry.word));
+      words.push(entry);
+      count("words", "imported");
+    }
+    if (words.length) report.settings.censorWords = words;
 
     const userGroups = await source.all("user_group");
     const groupRows = await source.all("groups", "group_id");

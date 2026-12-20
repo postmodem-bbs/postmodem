@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CensorWord, Settings } from "@postmodem/core";
 import { openTestDatabase } from "@postmodem/db/testing";
 import { RENDER_VERSION } from "@postmodem/markup";
 import { describe, expect, it } from "vitest";
+import { boardCensor } from "./censor.ts";
 import { createRenderer } from "./content.ts";
 
 describe("post renderer", () => {
@@ -67,6 +69,47 @@ describe("post renderer", () => {
       expect(locked).toBe("outside <!--pm-hole:hide-->");
       expect((await createRenderer(r).render([cached])).get(first.id)).toBe(locked);
       expect(await renderer.preview(first.source)).toBe(locked);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("renders again when the word censor's list changes, and not otherwise (#138)", async () => {
+    const db = await openTestDatabase("sqlite");
+    try {
+      await db.migrate();
+      const r = db.repos;
+      const forum = await r.nodes.create({ parentId: null, kind: "forum", title: "F" });
+      const topic = await r.topics.create({ nodeId: forum.id, title: "T", authorId: null });
+      const post = await r.posts.create({
+        topicId: topic.id,
+        authorId: null,
+        format: "bbcode-phpbb2",
+        source: "darn [hide]darn[/hide]",
+      });
+      let words: CensorWord[] = [];
+      // As settings refreshes do, every read brings a new array.
+      const settings = { get: () => structuredClone(words) } as unknown as Settings;
+      const key = "hide-until-reply:hidden";
+      for (const tags of [new Map<string, string>(), new Map([["hide", key]])]) {
+        words = [];
+        const renderer = createRenderer(r, tags, boardCensor(settings));
+        const read = async () =>
+          (await renderer.render([(await r.posts.get(post.id))!], async (keys) => keys)).get(post.id)!;
+        const hidden = (text: string) => (tags.size ? text : "<!--pm-hole:hide-->");
+        expect(await read()).toBe(`darn ${hidden("darn")}`);
+        words = [{ word: "darn", replacement: "x" }];
+        expect(await read()).toBe(`x ${hidden("x")}`);
+        const cached = (await r.posts.get(post.id))!.rendered;
+        expect(await read()).toBe(`x ${hidden("x")}`);
+        expect((await r.posts.get(post.id))!.rendered).toBe(cached);
+        words = [{ word: "darn", replacement: "y" }];
+        expect(await read()).toBe(`y ${hidden("y")}`);
+        expect(await renderer.preview("darn")).toBe("y");
+        // An emptied list brings the original back: the stored text never changed.
+        words = [];
+        expect(await read()).toBe(`darn ${hidden("darn")}`);
+      }
     } finally {
       await db.close();
     }

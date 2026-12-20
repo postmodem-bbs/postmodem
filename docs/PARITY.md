@@ -88,7 +88,8 @@ and everything above Core must be switchable off, as in Przemo.
 | BBCode/smilies restricted for guests; max smilies per post | Setting | |
 | Smilies (+ ACP manager, path) | Module `editor` | Packs importable from the legacy `smilies` table |
 | Quick reply (last page only, hidden for guests, expiry option) | Core | Same editor, collapsed |
-| Word censor (+ admins/mods see the original) | Module `moderation` | Capability `censor.bypass` |
+| Word censor | Core | Words and replacements the admins edit, applied where text is shown; the stored text is kept |
+| Admins/mods see the censored original | Package `censor-bypass` | Capability `censor.bypass` |
 | Flood interval | Core setting | Per-role rate limits |
 | Max poll options | Setting | |
 | Custom BBCode (via XS/mods) | Add-on platform | Declarative tags (DESIGN §6.2) |

@@ -81,6 +81,27 @@ export function stripHidden(source: string): string {
   return visible.join("");
 }
 
+/**
+ * Changes the text between the tags of a post's source, and the name in [quote="…"], leaving
+ * the tags themselves alone: quoting a post applies the word censor this way (phpBB2 did too).
+ */
+export function mapSourceText(source: string, change: (text: string) => string): string {
+  const quoted = (raw: string) =>
+    raw.replace(
+      /^(\[quote=)([^\]\n]*)\]$/i,
+      (_, open: string, name: string) => `${open}${change(name).replace(/[\]\n]/g, "")}]`,
+    );
+  let out = "";
+  let pos = 0;
+  for (const m of source.matchAll(TAG_RE)) {
+    // Anything else in brackets is text to the parser, so it is text here.
+    if (!isTag(m[2]!.toLowerCase())) continue;
+    out += change(source.slice(pos, m.index)) + quoted(m[0]);
+    pos = m.index + m[0].length;
+  }
+  return out + change(source.slice(pos));
+}
+
 function parseSource(text: string, onHide?: (start: number, end: number) => void): Node[] {
   const root: Frame = { name: "#root", arg: null, start: 0, raw: "", children: [] };
   const stack: Frame[] = [root];
