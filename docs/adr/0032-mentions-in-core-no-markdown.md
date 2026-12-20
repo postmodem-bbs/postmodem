@@ -1,8 +1,7 @@
 # ADR 0032 — Posts are written in BBCode only; mentions are core
 
-- Status: proposed · 2026-12-20 · the owner dropped Markdown on 2026-12-20; mentions in core
-  await their review. A deliberate exception to [ADR 0004](0004-core-is-vanilla-phpbb2.md)
-  for mentions; changes the scope of
+- Status: accepted · 2026-12-20 · a deliberate exception to
+  [ADR 0004](0004-core-is-vanilla-phpbb2.md) for mentions; changes the scope of
   [#40](https://github.com/postmodem-bbs/postmodem/issues/40) in [M2.md](../milestones/M2.md)
 
 ## Context
