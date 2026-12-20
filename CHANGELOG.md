@@ -12,7 +12,7 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 - A word censor: administrators list words and their replacements under **Admin** → **Word
   censor**, with `*` for any letters. Titles, posts, polls, signatures, private messages and
   e-mails show the replacement; the text itself is kept, search still finds it, and deleting a
-  word brings it back. An import brings phpBB2's list (#138).
+  word brings it back. An import brings phpBB2's list (#219).
 - Polls: add one when starting a topic (a question, options and a length in days), vote once
   per member, and see the results at any time with **View results**. The author can change or
   delete the poll until someone votes; moderators can at any time, and can end it now, with
