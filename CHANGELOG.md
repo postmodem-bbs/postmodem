@@ -9,6 +9,9 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Mentions: `@name` in a post, or `@"two words"` for a name with a space, links to the member's
+  profile and e-mails them about the new topic or reply, if they can read it. Members switch
+  these e-mails off under **Notifications** on their account page (#218).
 - Polls: add one when starting a topic (a question, options and a length in days), vote once
   per member, and see the results at any time with **View results**. The author can change or
   delete the poll until someone votes; moderators can at any time, and can end it now, with
@@ -113,6 +116,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Security
 
+- A long post made of dots or punctuation can't hold the server for seconds while it renders
+  (#218).
 - BBCode tag arguments are parsed in linear time, so a crafted post can't stall the
   board (#107).
 
