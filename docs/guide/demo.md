@@ -114,7 +114,8 @@ Use a normal window and a private window to be two people at once.
 9. **Admin.** Sign in as `Admin` → **Admin**: board settings, forums, groups, members,
    bans and invites. Under **Board settings** → **Signatures**, switch signatures off: Kasia's
    disappears from her posts in "Przedstaw się", and comes back when you switch them on. In **Permissions**, check "May `guest` read *Moderatornia*?" and see
-   which grants decide it.
+   which grants decide it. Under **Extensions**, an enabled package that has settings links to
+   them: give "Edit policy" a time limit, and members can edit their posts only that long.
 10. **Joining.** Sign out and **Register** a new account: the anti-bot check runs invisibly
     (no puzzles to solve) and you're in.
 11. **The feature tour.** The **Pokaz funkcji · Feature tour** category on the index has a place

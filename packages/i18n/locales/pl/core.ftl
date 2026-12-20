@@ -1139,3 +1139,27 @@ admin-faq-error-confirm = Zaznacz pole, aby potwierdzić.
 ## Skocz do działu (#147)
 jumpbox-label = Skocz do
 jumpbox-go = Idź
+
+## Package settings (#126)
+admin-package-settings = Ustawienia: { $name }
+admin-package-settings-back = Wróć do rozszerzeń
+admin-package-settings-kept = Włącz, żeby zmienić ustawienia; gdy jest wyłączone, pozostają zapisane.
+admin-invalid-number = Wpisz liczbę od { $min } do { $max }.
+setting-unread-days = Przez ile dni post może być nieprzeczytany
+setting-unread-days-help = Starsze posty są dla wszystkich przeczytane.
+setting-edit-policy-windowMinutes = Przez ile minut można edytować lub usunąć własny post
+setting-edit-policy-windowMinutes-help = 0: bez limitu. Moderatorzy mogą to robić zawsze.
+setting-edit-policy-protectAdminPosts = Posty administratorów mogą edytować i usuwać tylko administratorzy
+setting-revisions-keepDays = Przez ile dni przechowywać wcześniejsze wersje postów
+setting-revisions-keepDays-help = 0: na stałe. Przy każdej innej liczbie starsze wersje są usuwane i nie da się ich odzyskać.
+setting-revisions-authorsSee = Użytkownicy widzą wcześniejsze wersje własnych postów
+setting-revisions-authorsSee-help = Moderatorzy widzą je zawsze.
+setting-login-security-auth-maxFailures = Po ilu nieudanych logowaniach następuje przerwa
+setting-login-security-auth-maxFailures-help = Liczone osobno dla każdej pary: nazwa i adres IP. 0: ten pakiet nie wymusza przerwy; limity samego forum nadal działają.
+setting-login-security-auth-blockMinutes = Długość przerwy w minutach
+setting-login-security-auth-blockMinutes-help = 0: ten pakiet nie wymusza przerwy; limity samego forum nadal działają.
+setting-login-security-auth-minPasswordLength = Najkrótsze dozwolone hasło, w znakach
+setting-login-security-auth-minPasswordLength-help = Dotyczy nowych haseł. Dotychczasowe hasła pozostają ważne.
+setting-login-security-auth-requireLettersAndNumbers = Nowe hasło musi zawierać litery i cyfry
+setting-login-security-auth-bindSessionIp = Wylogowuj użytkowników po zmianie adresu IP
+setting-login-security-auth-bindSessionIp-help = Telefony często zmieniają adres, więc korzystające z nich osoby będą musiały logować się wciąż na nowo.

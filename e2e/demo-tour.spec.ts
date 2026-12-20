@@ -112,6 +112,16 @@ test("Admin's board settings have the signature switch and limit", async ({ page
   await expect(group.getByLabel(/Longest signature, in characters/)).toBeVisible();
 });
 
+test("Admin's extension list leads to a package's settings (#126)", async ({ page }) => {
+  test.skip(!ESSENTIALS, "revisions is a package (essentials profile)");
+  await signInAs(page, "Admin");
+  await page.goto("/admin/packages");
+  await page.getByRole("link", { name: "Settings: Revisions" }).click();
+  await expect(page.getByLabel("Days to keep earlier versions of posts")).toBeVisible();
+  await expect(page.getByLabel("Members can see the earlier versions of their own posts")).toBeChecked();
+  await expectNoAxeViolations(page);
+});
+
 test("Kasia's profile is filled in", async ({ page }) => {
   await signInAs(page, "Kasia");
   await page.goto("/memberlist.php");

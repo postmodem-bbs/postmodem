@@ -7,6 +7,7 @@ import { fail } from "@sveltejs/kit";
 import { formatDateTime } from "#lib/format.ts";
 import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
 import { availableThemes } from "#lib/server/extensions.ts";
+import { postedValue, saveSetting } from "#lib/server/settings-form.ts";
 import { themeName } from "#lib/server/theme-bundles.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -129,28 +130,16 @@ export const actions: Actions = {
       const def = settings.definition(f.key);
       if (!def) continue;
       const raw = form.get(f.key);
-      let value: unknown;
-      if (f.type === "boolean") value = raw === "on";
-      else if (raw === null) continue;
-      else if (f.type === "number") value = Number(raw);
-      else if (f.type === "list")
-        value = String(raw)
-          .split(/\r?\n/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-      else value = String(raw).replace(/\r\n/g, "\n");
+      if (raw === null && f.type !== "boolean") continue;
+      const value = postedValue(f.type, raw);
       if (f.key === defaultTheme.key && value === "") continue;
       if (f.key === defaultTheme.key && !availableThemes(locals.ctx).some(({ id }) => id === value)) {
         errors[f.key] = "invalid";
         continue;
       }
-      if (JSON.stringify(value) === JSON.stringify(settings.get(def))) continue;
-      try {
-        await settings.set(def, value);
-        changed.push(f.key);
-      } catch {
-        errors[f.key] = "invalid";
-      }
+      const result = await saveSetting(settings, def, value);
+      if (result === "changed") changed.push(f.key);
+      if (result === "invalid") errors[f.key] = "invalid";
     }
     if (changed.length) await adminAudit(locals, "settings.changed", "settings", "", { keys: changed });
     if (Object.keys(errors).length) return fail(400, { errors, saved: changed.length });

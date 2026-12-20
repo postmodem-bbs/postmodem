@@ -56,5 +56,5 @@ export function negotiate(opts: {
 
 /** Message ids per locale, for the completeness test and future translation tooling. */
 export function messageIds(locale: SupportedLocale): string[] {
-  return [...SOURCES[locale].matchAll(/^([a-z][a-z0-9-]*)\s*=/gm)].map((m) => m[1]!);
+  return [...SOURCES[locale].matchAll(/^([a-z][a-zA-Z0-9-]*)\s*=/gm)].map((m) => m[1]!);
 }

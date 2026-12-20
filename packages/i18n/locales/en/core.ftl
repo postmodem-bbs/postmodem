@@ -1116,3 +1116,27 @@ admin-faq-error-confirm = Tick the box to confirm.
 ## Jump to forum (#147)
 jumpbox-label = Jump to
 jumpbox-go = Go
+
+## Package settings (#126)
+admin-package-settings = Settings: { $name }
+admin-package-settings-back = Back to the extensions
+admin-package-settings-kept = Enable it to change its settings; they are kept while it is off.
+admin-invalid-number = Enter a number from { $min } to { $max }.
+setting-unread-days = Days a post can count as unread
+setting-unread-days-help = Older posts count as read for everyone.
+setting-edit-policy-windowMinutes = Minutes in which members can edit or delete their own posts
+setting-edit-policy-windowMinutes-help = 0: no limit. Moderators can always do it.
+setting-edit-policy-protectAdminPosts = Only administrators can edit or delete administrators' posts
+setting-revisions-keepDays = Days to keep earlier versions of posts
+setting-revisions-keepDays-help = 0: keep them for good. With any other number, older versions are deleted and can't be brought back.
+setting-revisions-authorsSee = Members can see the earlier versions of their own posts
+setting-revisions-authorsSee-help = Moderators always can.
+setting-login-security-auth-maxFailures = Failed sign-ins before a pause
+setting-login-security-auth-maxFailures-help = Counted for each name and IP address together. 0: no pause from this package; the board's own limits still apply.
+setting-login-security-auth-blockMinutes = Length of the pause, in minutes
+setting-login-security-auth-blockMinutes-help = 0: no pause from this package; the board's own limits still apply.
+setting-login-security-auth-minPasswordLength = Shortest password allowed, in characters
+setting-login-security-auth-minPasswordLength-help = Applies to new passwords. Members keep the ones they have.
+setting-login-security-auth-requireLettersAndNumbers = New passwords need both letters and numbers
+setting-login-security-auth-bindSessionIp = Sign members out when their IP address changes
+setting-login-security-auth-bindSessionIp-help = Phones change address often, so members who use one will have to sign in again and again.
