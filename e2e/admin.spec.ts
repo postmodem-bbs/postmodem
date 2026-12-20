@@ -354,8 +354,9 @@ test.describe("as the administrator", () => {
     });
     const image = page.locator(".avatar-gallery img").first();
     try {
-      // Lazy images don't hold up the load event, so this returns while they wait.
-      await asAdmin(page, "/account");
+      // Not the load event: Firefox may ask for the images before it, and it would wait for them.
+      await signIn(page, "Admin", ADMIN_PASSWORD!);
+      await page.goto("/account", { waitUntil: "domcontentloaded" });
       await image.scrollIntoViewIfNeeded();
       expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
       const box = await image.boundingBox();
