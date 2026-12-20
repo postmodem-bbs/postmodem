@@ -51,8 +51,12 @@ test("register, confirm the e-mail address, see members-only forums, sign out", 
   await page.goto("/");
   await expect(page.locator("main")).not.toContainText("Moderatornia");
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // Signing out everywhere ends this session too. Only for a member of this test's own: other
+  // tests are signed in as the demo members at the same time (#120).
+  await page.goto("/login.php");
+  await page.getByRole("button", { name: "Sign out on all devices" }).click();
   await expect(page.locator(".site-header")).toContainText("Sign in");
+  await page.goto("/");
   await expect(page.locator("main")).not.toContainText("Strefa użytkowników");
 
   // The link worked once.
@@ -180,11 +184,6 @@ test("a group member signs in, sees the hidden sub-forum, and the cookie is lock
   await page.getByRole("link", { name: "Moderatornia" }).first().click();
   await expect(page.getByRole("link", { name: "Zgłoszenia do przejrzenia" })).toBeVisible();
   await expectNoAxeViolations(page);
-
-  // Signing out everywhere ends this session too.
-  await page.goto("/login.php");
-  await page.getByRole("button", { name: "Sign out on all devices" }).click();
-  await expect(page.locator(".site-header")).toContainText("Sign in");
 });
 
 test("a member chooses how they hear about replies, without JavaScript", async ({ browser }) => {

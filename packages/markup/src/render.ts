@@ -5,9 +5,10 @@
 // style attributes, and themes can adjust colours for dark mode and contrast).
 import { type Node, parse } from "./bbcode.ts";
 import { escapeHtml } from "./entities.ts";
+import { AUTOLINK_RE, MENTION_RE } from "./inline.ts";
 
 /** Bump whenever output changes, so cached posts.rendered is refreshed. */
-export const RENDER_VERSION = 3;
+export const RENDER_VERSION = 4;
 
 export interface Smiley {
   code: string;
@@ -24,6 +25,8 @@ export interface RenderOptions {
    * shown as text: it can't open a tag, a link or a smiley.
    */
   censor?: (text: string) => string;
+  /** The address of a mentioned member's profile, or null if nobody has that name (ADR 0032). */
+  mention?: (name: string) => string | null;
   /** Base URL path where smiley images are served. */
   smileyBase?: string;
 }
@@ -93,8 +96,12 @@ const EMAIL_RE = /^[^\s@<>"']{1,64}@[a-z0-9.-]{1,253}\.[a-z]{2,24}$/i;
 /** phpBB2 shortened long link labels: first 39 characters … last 10. */
 const shortLabel = (url: string) => (url.length > 55 ? `${url.slice(0, 39)}…${url.slice(-10)}` : url);
 
-export const AUTOLINK_RE =
-  /\b((?:https?|ftp):\/\/[^\s<>"]+|www\.[a-z0-9-]+\.[^\s<>"]+|[^\s@<>"'()[\]]+@[a-z0-9.-]+\.[a-z]{2,24})/gi;
+/** The length of `s` without the punctuation at its end (a `[…]+$` regex is quadratic here). */
+function trimmedLength(s: string): number {
+  let end = s.length;
+  while (end > 0 && ".,;:!?)]".includes(s[end - 1]!)) end--;
+  return end;
+}
 
 function linkAttrs(href: string) {
   return `href="${escapeHtml(href)}" rel="ugc nofollow noopener"`;
@@ -149,15 +156,28 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
           : textOf(s);
       parts.push(html.replace(/\n/g, "<br>"));
     };
+    // A mention is a link too, so never inside one.
+    const named = (s: string) => {
+      let from = 0;
+      if (links && opts.mention)
+        for (const m of s.matchAll(MENTION_RE)) {
+          const name = m[1] ?? m[2]!;
+          const href = opts.mention(name);
+          if (!href) continue;
+          out(s.slice(from, m.index));
+          parts.push(`<a class="bb-mention" href="${escapeHtml(href)}">@${escapeHtml(name)}</a>`);
+          from = m.index + m[0].length;
+        }
+      out(s.slice(from));
+    };
     if (links) {
       for (const m of value.matchAll(AUTOLINK_RE)) {
         let target = m[1]!;
         // Trailing punctuation belongs to the sentence, not the link.
-        const trail = /[.,;:!?)\]]+$/.exec(target)?.[0] ?? "";
-        target = target.slice(0, target.length - trail.length);
+        target = target.slice(0, trimmedLength(target));
         const isEmail = target.includes("@") && !target.includes("/");
         const href = isEmail ? (EMAIL_RE.test(target) ? `mailto:${target}` : null) : safeUrl(target);
-        out(value.slice(last, m.index));
+        named(value.slice(last, m.index));
         if (href)
           parts.push(
             `<a ${linkAttrs(href)}>${escapeHtml(isEmail ? censor(target) : shortLabel(censor(target)))}</a>`,
@@ -166,7 +186,7 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
         last = m.index! + target.length;
       }
     }
-    out(value.slice(last));
+    named(value.slice(last));
     return parts.join("");
   };
 

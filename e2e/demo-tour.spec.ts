@@ -112,6 +112,16 @@ test("Admin's board settings have the signature switch and limit", async ({ page
   await expect(group.getByLabel(/Longest signature, in characters/)).toBeVisible();
 });
 
+test("Admin's extension list leads to a package's settings (#126)", async ({ page }) => {
+  test.skip(!ESSENTIALS, "revisions is a package (essentials profile)");
+  await signInAs(page, "Admin");
+  await page.goto("/admin/packages");
+  await page.getByRole("link", { name: "Settings: Revisions" }).click();
+  await expect(page.getByLabel("Days to keep earlier versions of posts")).toBeVisible();
+  await expect(page.getByLabel("Members can see the earlier versions of their own posts")).toBeChecked();
+  await expectNoAxeViolations(page);
+});
+
 test("Kasia's profile is filled in", async ({ page }) => {
   await signInAs(page, "Kasia");
   await page.goto("/memberlist.php");
@@ -333,6 +343,14 @@ test("the member list sorts by profile fields and lists the top posters (#144)",
   await expect(page.getByRole("table").locator("caption")).toContainText("with the most posts");
   await expect(page.getByRole("columnheader", { name: "Posts" })).toHaveAttribute("aria-sort", "descending");
   await expectNoAxeViolations(page);
+});
+
+test("mentions link to the members' profiles (#40)", async ({ page }) => {
+  await openTopic(page, "English corner", "Mention someone by name");
+  await expect(page.getByRole("link", { name: "@Kasia", exact: true })).toBeVisible();
+  await expect(page.getByText("pick the name from the list")).toBeVisible();
+  await page.getByRole("link", { name: "@Łukasz Żółć", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Łukasz Żółć");
 });
 
 test("the word censor: Tom's word is shown as asterisks, and search still finds it (#138)", async ({

@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     post: {
       id: post.id,
       subject: ctx.censor.text(post.subject),
-      html: await ctx.renderer.preview(post.source, reader),
+      html: await ctx.renderer.preview(post.source, reader, { mentions: true }),
     },
     topic: { ...topicRef(topic), title: ctx.censor.text(topic.title) },
     versions: await Promise.all(
@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         subject: ctx.censor.text(v.subject),
         replacedAt: v.replacedAt,
         editor: (v.editedBy && editors.get(v.editedBy)?.username) || null,
-        html: await ctx.renderer.preview(v.body, reader),
+        html: await ctx.renderer.preview(v.body, reader, { mentions: true }),
       })),
     ),
   };

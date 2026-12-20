@@ -259,7 +259,10 @@ export const actions: Actions = {
     };
     const intent = form.get("intent");
     if (intent === "preview")
-      return { values, preview: await ctx.renderer.preview(values.source, readerOf(locals)) };
+      return {
+        values,
+        preview: await ctx.renderer.preview(values.source, readerOf(locals), { mentions: true }),
+      };
     // Without JavaScript, "Add option" comes back here: the same form, one row longer.
     if (intent === "poll-add" && values.poll) {
       values.poll.options.push({ position: null, text: "" });

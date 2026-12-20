@@ -9,6 +9,7 @@ import {
   digestHour,
   isTimeZone,
   loadSnapshot,
+  nameKey,
   type Post,
   type PrivateMessage,
   permissionsFor,
@@ -18,11 +19,11 @@ import {
   viewerFor,
 } from "@postmodem/core";
 import { negotiate, translator } from "@postmodem/i18n";
-import { excerpt } from "@postmodem/markup";
+import { excerpt, mentionsIn } from "@postmodem/markup";
 import { topicRef } from "./board.ts";
 import type { AppContext } from "./bootstrap.ts";
 import { urlsFor } from "./links.ts";
-import { replyMail } from "./platform.ts";
+import { mentionMail, replyMail } from "./platform.ts";
 
 export const linkTo = (ctx: AppContext, path: string) => new URL(path, ctx.config.publicUrl).href;
 /** The recipient's language, else the board's. */
@@ -30,7 +31,6 @@ export const localeOf = (ctx: AppContext, user: User) =>
   negotiate({ requested: user.locale ?? undefined, boardDefault: ctx.settings.get(defaultLocale) });
 const t = (ctx: AppContext, user: User) => translator(localeOf(ctx, user));
 
-/** After a new topic or reply: watch it (if the author wants that), and tell the watchers. */
 /** Publishes a live update; a failure costs only the update, never the request. */
 export async function live(
   ctx: AppContext,
@@ -46,6 +46,64 @@ export async function live(
   }
 }
 
+/** At most this many members hear about being mentioned in one post (ADR 0032). */
+const MENTION_MAILS = 10;
+
+/**
+ * E-mails the members a new post mentions, if they can read it and want to know. Returns whom it
+ * told, so that watching the topic doesn't tell them again.
+ */
+async function tellMentioned(
+  ctx: AppContext,
+  urls: ReturnType<typeof urlsFor>,
+  topic: Topic,
+  post: Post,
+  author: User,
+): Promise<Set<number>> {
+  const told = new Set<number>();
+  const { repos } = ctx.db;
+  if (topic.visibility !== "core:public" || post.visibility !== "core:public") return told;
+  const names = mentionsIn(post.source, MENTION_MAILS, { addressed: true });
+  if (!names.length) return told;
+  const members = await repos.users.byUsernames(names);
+  const node = await repos.nodes.get(topic.nodeId);
+  if (!members.size || !node) return told;
+  const snapshot = await loadSnapshot(repos);
+  const now = Date.now();
+  for (const key of new Set(names.map(nameKey))) {
+    const user = members.get(key);
+    if (!user?.email || user.status !== "active" || user.id === author.id) continue;
+    const perms = permissionsFor(ctx.capabilities, snapshot, await viewerFor(repos, user.id));
+    if (!perms.can("node.read", node)) continue;
+    if (!(await ctx.platform.preferences.forReader(user.id, undefined)).get(mentionMail)) continue;
+    const pair = `${author.id}:${user.id}`;
+    if ((await ctx.throttles.mentionMail.wait(pair, now)) > 0) continue;
+    await ctx.throttles.mentionMail.fail(pair, now);
+    const tr = t(ctx, user);
+    const vars = {
+      name: user.username,
+      author: author.username,
+      topic: ctx.censor.text(topic.title),
+      board: ctx.settings.get(boardName),
+      link: linkTo(ctx, urls.post(post.id)),
+      excerpt: excerpt(post.source, 300, undefined, ctx.censor.text),
+      settings: linkTo(ctx, "/account"),
+    };
+    await ctx.sendMail({
+      to: user.email,
+      subject: tr("mail-mention-subject", vars),
+      text: tr("mail-mention-body", vars),
+      locale: localeOf(ctx, user),
+    });
+    told.add(user.id);
+  }
+  return told;
+}
+
+/**
+ * After a new topic or reply: tell the members it mentions, watch it (if the author wants that),
+ * and tell the watchers.
+ */
 export async function afterPost(
   ctx: AppContext,
   urls: ReturnType<typeof urlsFor>,
@@ -57,6 +115,7 @@ export async function afterPost(
   // Open pages of this topic hear about the new post (live updates, M2b slice 10).
   if (topic.visibility === "core:public")
     await live(ctx, "core.topic", topic.id, "post.created", { postId: post.id, authorId: author.id });
+  const mentioned = await tellMentioned(ctx, urls, topic, post, author);
   if (author.autoWatch) await repos.watches.watch(author.id, topic.id);
   const watchers = await repos.watches.takeWatchersToNotify(topic.id, author.id);
   if (!watchers.length) return;
@@ -76,6 +135,8 @@ export async function afterPost(
       await repos.digests.add({ userId: id, topicId: topic.id, since: post.createdAt, dueAt });
       continue;
     }
+    // The mention was about this post already: one e-mail, not two.
+    if (mentioned.has(id)) continue;
     const tr = t(ctx, user);
     const vars = {
       name: user.username,

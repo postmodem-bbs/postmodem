@@ -2,9 +2,9 @@
 export { mapSourceText, type Node, parse, stripHidden, TAGS } from "./bbcode.ts";
 export { decodeEntities, escapeHtml } from "./entities.ts";
 export { type HoleContext, resolveHoles } from "./holes.ts";
+export { AUTOLINK_RE, mentionsIn } from "./inline.ts";
 export { fromPhpbb2SmileyCode, fromPhpbb2Storage } from "./legacy.ts";
 export {
-  AUTOLINK_RE,
   colorClass,
   PALETTE,
   RENDER_VERSION,

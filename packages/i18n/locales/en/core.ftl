@@ -308,6 +308,12 @@ posting-tag-code = Code
 posting-tag-url = Link
 posting-tag-img = Image
 posting-bbcode-hint = BBCode works: [b]bold[/b], [quote]…[/quote], [url]https://…[/url]. Smilies too.
+posting-mention-hint = Mention a member with @name.
+posting-mention-list = Members to mention
+posting-mention-count = { $count ->
+    [one] 1 member matches. Press the down arrow to choose.
+   *[other] { $count } members match. Press the down arrow to choose.
+}
 posting-submit = Post
 posting-save = Save
 posting-preview = Preview
@@ -328,6 +334,7 @@ posting-error-body-missing = Write a message.
 posting-error-body-long = The message is too long.
 posting-error-not-last-post = You can only delete your post while nobody has replied after it.
 posting-poll = Poll
+posting-poll-start = Add a poll
 posting-poll-intro = Optional: leave the question empty for a topic without a poll.
 posting-poll-question = Question
 posting-poll-option = Option { $n }
@@ -442,6 +449,17 @@ mail-digest-body =
 
     You get this digest once a day. To get e-mails right away, or none, change
     "E-mail about replies" in your settings: { $settings }
+mail-mention-subject = { $author } mentioned you in "{ $topic }"
+mail-mention-body =
+    Hello { $name },
+
+    { $author } mentioned you in "{ $topic }" on { $board }:
+
+    { $excerpt }
+
+    Read it: { $link }
+
+    You can switch these e-mails off under Notifications on your account page: { $settings }
 mail-reply-subject = New reply in "{ $topic }"
 mail-reply-body =
     Hello { $name },
@@ -539,6 +557,7 @@ pref-core-replyMail = E-mail about replies in watched topics
 pref-core-replyMail-instant = Right away (one e-mail per topic until I visit it)
 pref-core-replyMail-daily = Once a day, in one digest
 pref-core-replyMail-off = Never
+pref-core-mentionMail = E-mail when someone mentions me (@name)
 account-password = Change password
 account-password-current = Current password
 account-password-new = New password
@@ -1037,7 +1056,7 @@ faq-formatting-answer = Posts use BBCode: tags in square brackets around your te
 faq-editing-question = Can I edit or delete my posts?
 faq-editing-answer = Use [i]Edit[/i] on your own post. An edited post says so, and its earlier versions stay in the post's history. Whether you can delete a post yourself depends on the board's permissions; moderators still see deleted posts.
 faq-notifications-question = How do I hear about replies?
-faq-notifications-answer = Use [i]Watch this topic[/i] on a topic. Under [i]Notifications[/i] on your account page, choose whether replies reach you by e-mail right away, once a day in one digest, or never. Topics with posts you haven't read are marked as new.
+faq-notifications-answer = Use [i]Watch this topic[/i] on a topic. Under [i]Notifications[/i] on your account page, choose whether replies reach you by e-mail right away, once a day in one digest, or never. You also get an e-mail when someone mentions you with @ and your name, unless you switch that off there. Topics with posts you haven't read are marked as new.
 faq-messages-question = How do private messages work?
 faq-messages-answer = [i]Messages[/i] at the top of the page is your inbox, with the number of unread messages next to it. Write to a member from their profile or from your inbox. The board sets how many messages an inbox holds.
 faq-ranks-question = What is the title under my name?
@@ -1051,6 +1070,8 @@ bbcode-guide-you-type = You type
 bbcode-guide-you-get = You get
 bbcode-guide-sample = Sample text
 bbcode-guide-generic = The { $tag } tag.
+bbcode-guide-mentions = Mentions
+bbcode-guide-mentions-text = Write @name in a post to mention a member, or @"two words" if the name has a space. The name links to their profile. When you post, they get an e-mail about it, if they can read the topic and want to know. Names in quotes and hidden text don't send one.
 bbcode-guide-b = Bold text.
 bbcode-guide-b-sample = bold text
 bbcode-guide-i = Italic text.
@@ -1133,3 +1154,27 @@ admin-censor-error-missing = This word is no longer on the list. Reload the page
 ## Jump to forum (#147)
 jumpbox-label = Jump to
 jumpbox-go = Go
+
+## Package settings (#126)
+admin-package-settings = Settings: { $name }
+admin-package-settings-back = Back to the extensions
+admin-package-settings-kept = Enable it to change its settings; they are kept while it is off.
+admin-invalid-number = Enter a number from { $min } to { $max }.
+setting-unread-days = Days a post can count as unread
+setting-unread-days-help = Older posts count as read for everyone.
+setting-edit-policy-windowMinutes = Minutes in which members can edit or delete their own posts
+setting-edit-policy-windowMinutes-help = 0: no limit. Moderators can always do it.
+setting-edit-policy-protectAdminPosts = Only administrators can edit or delete administrators' posts
+setting-revisions-keepDays = Days to keep earlier versions of posts
+setting-revisions-keepDays-help = 0: keep them for good. With any other number, older versions are deleted and can't be brought back.
+setting-revisions-authorsSee = Members can see the earlier versions of their own posts
+setting-revisions-authorsSee-help = Moderators always can.
+setting-login-security-auth-maxFailures = Failed sign-ins before a pause
+setting-login-security-auth-maxFailures-help = Counted for each name and IP address together. 0: no pause from this package; the board's own limits still apply.
+setting-login-security-auth-blockMinutes = Length of the pause, in minutes
+setting-login-security-auth-blockMinutes-help = 0: no pause from this package; the board's own limits still apply.
+setting-login-security-auth-minPasswordLength = Shortest password allowed, in characters
+setting-login-security-auth-minPasswordLength-help = Applies to new passwords. Members keep the ones they have.
+setting-login-security-auth-requireLettersAndNumbers = New passwords need both letters and numbers
+setting-login-security-auth-bindSessionIp = Sign members out when their IP address changes
+setting-login-security-auth-bindSessionIp-help = Phones change address often, so members who use one will have to sign in again and again.

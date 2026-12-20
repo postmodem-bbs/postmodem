@@ -70,6 +70,8 @@ export interface AppContext {
     mail: Throttle;
     mailIp: Throttle;
     memberMail: Throttle;
+    /** Mention e-mails, per author and recipient (ADR 0032). */
+    mentionMail: Throttle;
     search: Pick<Throttle, "wait" | "fail" | "reset">;
     posting: Pick<Throttle, "wait" | "fail" | "reset">;
   };
@@ -260,6 +262,7 @@ export async function createContext(opts: {
       },
       mailIp: new Throttle(MAIL_IP_POLICY, db.repos.throttle, "mail-ip"),
       memberMail: new Throttle(MEMBER_MAIL_POLICY, db.repos.throttle, "member-mail"),
+      mentionMail: new Throttle(MEMBER_MAIL_POLICY, db.repos.throttle, "mention-mail"),
     },
     mailer,
     externalSearch: config.searchUrl === "builtin://" ? null : new Meilisearch(config, db, log),

@@ -29,7 +29,7 @@ protection shared with outgoing webhooks.
 2. **Authors may be remote**: the core never assumes "author = local user".
    Remote actors are rows with an `origin`, no login, and a `remote` role in
    the permission system.
-3. **Remote HTML is a markup source** (sanitised), alongside BBCode and Markdown.
+3. **Remote HTML is a markup source** (sanitised), alongside BBCode.
 4. **Deletions are tombstones** (visibility states), and visibility states and
    render "outside contexts" carry a `federate` rule (already designed in
    EXTENSION-POINTS §2.1 and §7.2).
