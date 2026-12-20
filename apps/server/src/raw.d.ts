@@ -7,6 +7,6 @@ declare module "*.md?raw" {
 
 /**
  * The version and revision taken from git when the code was built (scripts/build-version.mjs),
- * or null without git. Vite and the CLI bundle replace it; `pnpm cli` sets it on globalThis.
+ * or null without git. Vite replaces it; `pnpm cli` sets it on globalThis.
  */
 declare const __POSTMODEM_BUILD__: { version: string; revision: string } | null;

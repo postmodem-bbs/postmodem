@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The version a build reports when POSTMODEM_VERSION isn't set (#175): taken from git, so a
 // local build or an untagged CI image says how far it is from the last release instead of a
-// placeholder. Used by the server build (vite.config.ts, scripts/build-cli.mjs), by `pnpm cli`
+// placeholder. Used by the server build (apps/server/vite.config.ts), by `pnpm cli`
 // (scripts/raw-imports.mjs) and by CI for untagged images:
 //   node scripts/build-version.mjs   prints the version
 import { execFileSync } from "node:child_process";

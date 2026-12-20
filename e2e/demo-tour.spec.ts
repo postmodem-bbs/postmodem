@@ -335,10 +335,10 @@ test("the member list sorts by profile fields and lists the top posters (#144)",
     "aria-sort",
     "ascending",
   );
-  // Kasia's Commodore 64 before Tom's ZX Spectrum.
-  const names = page.locator("tbody th[scope=row]");
-  await expect(names.first()).toHaveText("Kasia");
-  await expect(names.nth(1)).toHaveText("Tom");
+  // Kasia's Commodore 64 before Tom's ZX Spectrum. Only those two: the required-field test may
+  // have given Ola an Amiga 500, which sorts before both.
+  const names = page.locator("tbody th[scope=row]").filter({ hasText: /^\s*(Kasia|Tom)\s*$/ });
+  await expect(names).toHaveText(["Kasia", "Tom"]);
   await page.getByRole("link", { name: "Top posters" }).click();
   await expect(page.getByRole("table").locator("caption")).toContainText("with the most posts");
   await expect(page.getByRole("columnheader", { name: "Posts" })).toHaveAttribute("aria-sort", "descending");

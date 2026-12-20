@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Vite's `?raw` imports (the i18n catalogues, `*.ftl?raw`) for code run straight from source
-// with plain Node, as the web build and the CLI bundle (apps/server/scripts/build-cli.mjs)
-// already have them: the file's text as the default export. Loaded with
+// with plain Node, as the server build (apps/server/vite.config.ts)
+// already has them: the file's text as the default export. Loaded with
 // `node --import ./scripts/raw-imports.mjs` by `pnpm cli` (#160). It also gives that code the
 // version from git that the builds bake in (#175).
 import { readFileSync } from "node:fs";

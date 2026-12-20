@@ -1,9 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import adapter from "@sveltejs/adapter-node";
+import nodeAdapter from "@sveltejs/adapter-node";
 import { sveltekit } from "@sveltejs/kit/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { buildVersion } from "../../scripts/build-version.mjs";
+
+const OUT = "build";
+
+/**
+ * The CLI is one more entry of SvelteKit's server build, as adapter-node's own entries are, so
+ * `postmodem run` and the pages it serves share one copy of every module. Bundled on its own it
+ * had a second copy of core, and an error thrown by one copy failed `instanceof` in the other:
+ * refusals became HTTP 500. scripts/check-build.mjs checks the result.
+ */
+const cliEntry: Plugin = {
+  name: "postmodem-cli",
+  apply: "build",
+  config: () => ({
+    environments: {
+      ssr: {
+        build: {
+          rolldownOptions: { input: { postmodem: join(import.meta.dirname, "src/cli/postmodem.ts") } },
+        },
+      },
+    },
+  }),
+};
+
+/** adapter-node, plus build/postmodem.js: the path the image, the docs and package.json start. */
+function adapter(): ReturnType<typeof nodeAdapter> {
+  const node = nodeAdapter({ out: OUT, precompress: true });
+  return {
+    ...node,
+    async adapt(builder) {
+      await node.adapt(builder);
+      const stub =
+        '#!/usr/bin/env node\n// SPDX-License-Identifier: AGPL-3.0-or-later\nimport "./server/postmodem.js";\n';
+      writeFileSync(join(OUT, "postmodem.js"), stub, { mode: 0o755 });
+    },
+  };
+}
 
 export default defineConfig(({ command }) => {
   const dev = command === "serve";
@@ -11,10 +48,11 @@ export default defineConfig(({ command }) => {
     // The version and revision from git, unless the environment sets them (#175).
     define: { __POSTMODEM_BUILD__: JSON.stringify(buildVersion()) },
     plugins: [
+      cliEntry,
       sveltekit({
         // Keep generated files next to the app even when Vitest runs from the repo root.
         outDir: join(import.meta.dirname, ".svelte-kit"),
-        adapter: adapter({ out: "build", precompress: true }),
+        adapter: adapter(),
         // Strict CSP; SvelteKit hashes its own inline bootstrap script.
         csp: {
           mode: "auto",
