@@ -344,6 +344,18 @@ export const TOUR_TOPICS: DemoTopic[] = [
       votedBy: ["tom", "kasia", "mika"],
     },
   },
+  // Mentions (#40, ADR 0032): names that link to profiles, one of them with a space.
+  {
+    forum: "english",
+    title: "Mention someone by name",
+    posts: [
+      [
+        "tom",
+        '@Kasia, is the Amiga meet-up still on? And is @"Łukasz Żółć" coming?\n\nWrite @ and a name to mention a member: it links to their profile, and they get an e-mail about your post. Names with a space go in quotes.',
+      ],
+      ["kasia", "@Tom yes, Saturday at noon! :-)"],
+    ],
+  },
 ];
 
 /** Private messages. Unread ones show as a count in the recipient's header. */

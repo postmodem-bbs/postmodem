@@ -145,6 +145,9 @@ Use a normal window and a private window to be two people at once.
 15. **The member list.** **Members** sorts by name, joining date and posts, and by the
     profile fields shown in it that you may see: "From" and "Pierwszy komputer". Members who
     left a field empty come last. **Top posters** lists the ten with the most posts.
+16. **Mentions.** "English corner" → "Mention someone by name": `@Kasia` and `@"Łukasz Żółć"`
+    link to their profiles. Mention a member in a post of your own and they get an e-mail about
+    it, unless they switched that off under **Your account** → **Notifications**.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f
