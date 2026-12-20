@@ -281,13 +281,41 @@ describe("safety", () => {
   });
 });
 
+describe("finding tags", () => {
+  it("finds what the earlier regular expression found", () => {
+    const pieces = ["[", "]", "/", "*", "=", "b", "quote", "URL", "\n", '"', " ", "x"];
+    let seed = 7;
+    const next = (n: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % n;
+    };
+    for (let i = 0; i < 5000; i++) {
+      const source = Array.from({ length: 24 }, () => pieces[next(pieces.length)]).join("");
+      // "#" marks where text was handed over: before, between and after the tags.
+      const expected = [...source.matchAll(/\[(\/?)(\*|[a-z]+)(?:=([^\]\n]*))?\]/gi)]
+        .filter((m) => ["*", "b", "quote", "url"].includes(m[2]!.toLowerCase()))
+        .map(([raw, slash, name, arg]) =>
+          name!.toLowerCase() === "quote" && !slash && arg !== undefined ? `[${name}=#]` : raw,
+        );
+      expect(mapSourceText(source, () => "#")).toBe(["", ...expected, ""].join("#"));
+    }
+  });
+  it("stays fast on many unclosed tags", () => {
+    const source = "[*=".repeat(60_000);
+    const start = performance.now();
+    renderHtml(source);
+    mapSourceText(source, (text) => text);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+});
+
 describe("the word censor", () => {
   const censor = (text: string) => text.replace(/darn/gi, "[b]:-)[/b] <i>");
   const shown = "[b]:-)[/b] &#60;i&#62;";
   const html = (source: string) => renderHtml(source, { smilies, censor });
 
   it("covers every kind of text, and shows a replacement as text", () => {
-    expect(html("darn :-)")).toMatch(new RegExp(`^${shown.replace(/[[\]()]/g, "\\$&")} <img class="smiley"`));
+    expect(html("darn :-)").startsWith(`${shown} <img class="smiley"`)).toBe(true);
     expect(html("[b]darn[/b]")).toBe(`<strong>${shown}</strong>`);
     expect(html("[code]darn[/code]")).toContain(`<code>${shown}</code>`);
     expect(html('[quote="darn"]x[/quote]')).toContain(`<cite class="bb-quote-author">${shown}</cite>`);

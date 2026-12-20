@@ -325,7 +325,14 @@ export function importMaxPollOptions(config: ReadonlyMap<string, unknown>): numb
  * uncensored because of its replacement: one with no text left becomes asterisks.
  */
 export function importCensorWord(word: string, replacement: string): CensorWord | null {
-  const text = decodeEntities(replacement.replace(/<[^>]*>/g, ""))
+  // As strip_tags read it: a "<" before white space is text, and an unclosed tag runs to the end.
+  const [before, ...pieces] = replacement.split("<");
+  const stripped = pieces.map((piece) => {
+    if (/^\s/.test(piece)) return `<${piece}`;
+    const end = piece.indexOf(">");
+    return end < 0 ? "" : piece.slice(end + 1);
+  });
+  const text = decodeEntities(before + stripped.join(""))
     .replace(/\s+/g, " ")
     .trim();
   const entry = readCensorWord(decodeEntities(word), text.slice(0, CENSOR_REPLACEMENT_MAX) || "****");

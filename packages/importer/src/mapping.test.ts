@@ -120,6 +120,8 @@ it("maps phpBB2's censored words to plain text, never dropping a word for its re
   });
   expect(importCensorWord("&#322;obuz", '<img src="x.gif">')).toEqual({ word: "łobuz", replacement: "****" });
   expect(importCensorWord("spam", "x".repeat(300))?.replacement).toHaveLength(100);
+  expect(importCensorWord("spam", "a < b <scr<b>ipt>x")?.replacement).toBe("a < b ipt>x");
+  expect(importCensorWord("spam", "<script")?.replacement).toBe("****");
   expect(importCensorWord("*", "x")).toBeNull();
   expect(importCensorWord("", "x")).toBeNull();
 });
