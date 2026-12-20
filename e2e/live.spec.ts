@@ -71,3 +71,52 @@ test("the header counts private messages as they arrive", async ({ page, browser
   await expect(messages).toHaveText(new RegExp(`Messages\\s*${before + 1}$`));
   await sender.context().close();
 });
+
+/** Answers the page's stream with a change to the reader's messages, so nobody has to send one. */
+async function fakeMessage(page: Page) {
+  await page.route("**/x/stream?*", async (route) => {
+    const scope = Number(/core\.user(?::|%3A)(\d+)/.exec(route.request().url())?.[1]);
+    const data = JSON.stringify({ channel: "core.user", scope, event: "message", data: {} });
+    await route.fulfill({ contentType: "text/event-stream", body: `data: ${data}\n\n` });
+  });
+}
+/** What refreshes the header; `__data.json` is how SvelteKit would. */
+const REFRESH = /\/x\/header$|__data\.json/;
+
+test("a post sent while the header refreshes isn't lost", async ({ page }) => {
+  await signIn(page, "retro_fan", PASSWORD);
+  await fakeMessage(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(REFRESH, async (route) => {
+    await held;
+    await route.abort().catch(() => {});
+  });
+  const refreshing = page.waitForRequest(REFRESH);
+  const title = `W trakcie ${unique()}`;
+  await page.goto("/posting.php?mode=newtopic&f=6");
+  await page.waitForFunction(() => history.state?.["sveltekit:metadata"] !== undefined);
+  await page.getByLabel("Topic title").fill(title);
+  await page.getByLabel("Message").fill("Wysłane w trakcie odświeżania.");
+  await refreshing;
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  release();
+});
+
+test("a header refresh that fails leaves the page alone", async ({ page }) => {
+  await signIn(page, "retro_fan", PASSWORD);
+  await fakeMessage(page);
+  await page.route(REFRESH, (route) => route.abort());
+  const failed = page.waitForEvent("requestfailed", (r) => REFRESH.test(r.url()));
+  await page.goto("/posting.php?mode=newtopic&f=6");
+  await page.evaluate(() => Object.assign(window, { stillHere: true }));
+  await failed;
+  await page.getByLabel("Message").fill("Nadal tu jest.");
+  // A second one, from the stream opening again.
+  await page.waitForEvent("requestfailed", { predicate: (r) => REFRESH.test(r.url()), timeout: 15_000 });
+  await expect(page.getByLabel("Message")).toHaveValue("Nadal tu jest.");
+  expect(await page.evaluate(() => "stillHere" in window)).toBe(true);
+});

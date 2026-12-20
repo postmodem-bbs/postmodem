@@ -5,7 +5,6 @@
   import { LANGUAGE_NAMES, SUPPORTED, translator } from "@postmodem/i18n";
   import { onMount } from "svelte";
   import { browser } from "$app/env";
-  import { invalidate } from "$app/navigation";
   import { page } from "$app/state";
   import { follow } from "#lib/live.ts";
   import { keepTyped } from "#lib/typed.ts";
@@ -17,13 +16,29 @@
   if (browser) onMount(keepTyped());
 
   // Live header counts: a new private message, or a change in the reports queue (the server
-  // drops subscriptions this reader may not have, so asking for the queue is harmless).
+  // drops subscriptions this reader may not have, so asking for the queue is harmless). They
+  // aren't fetched with invalidate(): if that fails, SvelteKit loads the whole page again, and
+  // in Safari leaving the page makes it fail, so the reload took the place of the post being sent.
+  let counts = $derived({ unreadMessages: data.unreadMessages, headerBadges: data.headerBadges });
+  let request: AbortController | undefined;
+  async function refresh() {
+    request?.abort();
+    request = new AbortController();
+    try {
+      const res = await fetch("/x/header", { signal: request.signal });
+      if (res.ok) counts = await res.json();
+    } catch {
+      // The counts stay as they were until the next change or page.
+    }
+  }
   $effect(() => {
     const id = data.user?.id;
     if (!id) return;
-    const refresh = () => invalidate("pm:header");
     const stops = [follow("core.user", id, refresh), follow("reports.queue", null, refresh)];
-    return () => stops.forEach((stop) => stop());
+    return () => {
+      for (const stop of stops) stop();
+      request?.abort();
+    };
   });
 </script>
 
@@ -44,9 +59,9 @@
       {#if data.user}
         <a href="/account" aria-current={page.url.pathname === "/account" ? "page" : undefined}>{t("signed-in-as", { name: data.user.username })}</a>
         <a href="/privmsg.php" class="slot-link" aria-current={page.url.pathname === "/privmsg.php" ? "page" : undefined}
-          >{t("pm-header")}{#if data.unreadMessages}{" "}<span class="count">{data.unreadMessages}</span>{/if}</a
+          >{t("pm-header")}{#if counts.unreadMessages}{" "}<span class="count">{counts.unreadMessages}</span>{/if}</a
         >
-        <Slot items={data.headerBadges} {t} />
+        <Slot items={counts.headerBadges} {t} />
         {#if data.isAdmin}<a href="/admin">{t("admin-link")}</a>{/if}
         <form method="POST" action="/login.php?/logout">
           <button type="submit" class="link-button">{t("logout")}</button>
