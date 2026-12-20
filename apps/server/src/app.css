@@ -708,7 +708,13 @@ ul.avatar-gallery {
   align-items: center;
   gap: var(--pm-space-1);
 }
-.avatar-gallery img,
+/* The gallery's images load lazily: a fixed box keeps what is below them (on a member's admin
+   page, the button that deletes the account) from moving under the pointer (#214). */
+.avatar-gallery img {
+  width: 80px;
+  height: 80px;
+  object-fit: scale-down;
+}
 .panel > .avatar {
   max-width: 80px;
   max-height: 80px;

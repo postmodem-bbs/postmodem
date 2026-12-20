@@ -28,16 +28,6 @@ export async function expectNoAxeViolations(page: Page) {
  */
 export async function open(page: Page, url: string) {
   await page.goto(url);
-  await clientStarted(page);
-}
-
-/**
- * Waits until SvelteKit's client has started on the page just loaded (see `open`), for pages
- * reached some other way, such as the answer to a plain form post. A click made before then can
- * be lost while the client takes the page over: in Firefox a box ticked that early came back
- * unticked (#214).
- */
-export async function clientStarted(page: Page) {
   await page.waitForFunction(() => history.state?.["sveltekit:metadata"] !== undefined);
 }
 
