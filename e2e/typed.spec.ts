@@ -5,13 +5,18 @@ import { expect, type Page, test } from "@playwright/test";
 import { signIn } from "./helpers.ts";
 
 const DEMO_PASSWORD = "postmodem-demo";
+const ADMIN_PASSWORD = process.env.PM_ADMIN_PASSWORD;
 
 /**
  * Signs in and opens a page whose scripts wait for the returned function, which also waits for
  * them to start. Signing in runs without scripts: WebKit would keep them in its memory cache and
  * start the next page without asking for them.
  */
-async function openWithoutScripts(page: Page, url: string) {
+async function openWithoutScripts(
+  page: Page,
+  url: string,
+  [name, password]: [string, string] = ["retro_fan", DEMO_PASSWORD],
+) {
   let release = () => {};
   let held: Promise<void> | undefined;
   await page.route("**/_app/**/*.js", async (route) => {
@@ -19,7 +24,7 @@ async function openWithoutScripts(page: Page, url: string) {
     await held;
     await route.continue();
   });
-  await signIn(page, "retro_fan", DEMO_PASSWORD);
+  await signIn(page, name, password);
   held = new Promise<void>((resolve) => {
     release = resolve;
   });
@@ -63,4 +68,20 @@ test("boxes, choices and lists changed before the script starts are kept", async
   await expect(form.getByLabel("Time zone")).toHaveValue("Asia/Tokyo");
   await expect(form.locator("input[name=dateFormat][value=iso]")).toBeChecked();
   await expect(page.getByLabel("Signature")).toHaveValue("Typed early");
+});
+
+test("typing over a selected number replaces it, not adds to it", async ({ page }) => {
+  test.skip(!ADMIN_PASSWORD, "needs PM_ADMIN_PASSWORD (CI sets the demo Admin's password)");
+  // Nothing is saved here either.
+  const start = await openWithoutScripts(page, "/admin/settings", ["Admin", ADMIN_PASSWORD!]);
+  const limit = page.getByLabel("Posts per member and hour (0: no limit)");
+  await expect(limit).toHaveValue(/^\d+$/);
+  // What Tab does on the way into a number field.
+  await limit.evaluate((el: HTMLInputElement) => {
+    el.focus();
+    el.select();
+  });
+  await start();
+  await page.keyboard.type("5");
+  await expect(limit).toHaveValue("5");
 });
