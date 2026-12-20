@@ -22,3 +22,8 @@
     </dl>
   </section>
 {/each}
+<!-- Not a tag, so not in the renderer's table (ADR 0032). -->
+<section class="panel bbcode-tag" id="mentions" aria-labelledby="mentions-name">
+  <h2 id="mentions-name">{t("bbcode-guide-mentions")}</h2>
+  <p>{t("bbcode-guide-mentions-text")}</p>
+</section>

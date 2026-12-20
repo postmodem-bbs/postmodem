@@ -317,6 +317,7 @@ posting-tag-code = Kod
 posting-tag-url = Link
 posting-tag-img = Obrazek
 posting-bbcode-hint = Działa BBCode: [b]pogrubienie[/b], [quote]…[/quote], [url]https://…[/url]. Emotikony też.
+posting-mention-hint = Aby wspomnieć o kimś, napisz @nazwa.
 posting-submit = Wyślij
 posting-save = Zapisz
 posting-preview = Podgląd
@@ -457,6 +458,17 @@ mail-digest-body =
 
     To podsumowanie dostajesz raz dziennie. Żeby dostawać e-maile od razu albo wcale,
     zmień „E-mail o odpowiedziach” w ustawieniach: { $settings }
+mail-mention-subject = { $author } wspomina o Tobie w temacie „{ $topic }”
+mail-mention-body =
+    Cześć { $name },
+
+    { $author } wspomina o Tobie w temacie „{ $topic }” na forum { $board }:
+
+    { $excerpt }
+
+    Przeczytaj: { $link }
+
+    Te e-maile możesz wyłączyć w sekcji Powiadomienia na stronie konta: { $settings }
 mail-reply-subject = Nowa odpowiedź w temacie „{ $topic }”
 mail-reply-body =
     Cześć { $name },
@@ -554,6 +566,7 @@ pref-core-replyMail = E-mail o odpowiedziach w obserwowanych tematach
 pref-core-replyMail-instant = Od razu (jeden e-mail na temat do mojej następnej wizyty)
 pref-core-replyMail-daily = Raz dziennie, w jednym podsumowaniu
 pref-core-replyMail-off = Nigdy
+pref-core-mentionMail = E-mail, gdy ktoś o mnie wspomni (@nazwa)
 account-password = Zmiana hasła
 account-password-current = Obecne hasło
 account-password-new = Nowe hasło
@@ -1060,7 +1073,7 @@ faq-formatting-answer = Posty używają BBCode: znaczników w nawiasach kwadrato
 faq-editing-question = Czy mogę edytować lub usuwać swoje posty?
 faq-editing-answer = Użyj [i]Edytuj[/i] przy swoim poście. Edytowany post jest tak oznaczony, a jego wcześniejsze wersje zostają w historii posta. To, czy możesz sam usunąć post, zależy od uprawnień na forum; moderatorzy nadal widzą usunięte posty.
 faq-notifications-question = Jak dowiedzieć się o odpowiedziach?
-faq-notifications-answer = Użyj [i]Obserwuj temat[/i] w temacie. W sekcji [i]Powiadomienia[/i] na stronie konta wybierz, czy odpowiedzi mają przychodzić e-mailem od razu, raz dziennie w jednym zestawieniu, czy wcale. Tematy z postami, których nie czytałeś, są oznaczone jako nowe.
+faq-notifications-answer = Użyj [i]Obserwuj temat[/i] w temacie. W sekcji [i]Powiadomienia[/i] na stronie konta wybierz, czy odpowiedzi mają przychodzić e-mailem od razu, raz dziennie w jednym zestawieniu, czy wcale. E-mail przyjdzie też, gdy ktoś wspomni o Tobie, pisząc @ i Twoją nazwę, chyba że to tam wyłączysz. Tematy z postami, których nie czytałeś, są oznaczone jako nowe.
 faq-messages-question = Jak działają prywatne wiadomości?
 faq-messages-answer = [i]Wiadomości[/i] u góry strony to Twoja skrzynka, z liczbą nieprzeczytanych wiadomości obok. Napiszesz do kogoś z jego profilu albo ze swojej skrzynki. Forum ustala, ile wiadomości mieści skrzynka.
 faq-ranks-question = Co to za tytuł pod moją nazwą?
@@ -1074,6 +1087,8 @@ bbcode-guide-you-type = Piszesz
 bbcode-guide-you-get = Wychodzi
 bbcode-guide-sample = Przykładowy tekst
 bbcode-guide-generic = Znacznik { $tag }.
+bbcode-guide-mentions = Wzmianki
+bbcode-guide-mentions-text = Napisz w poście @nazwa, żeby wspomnieć o użytkowniku, albo @"dwa słowa", jeśli nazwa ma spację. Nazwa prowadzi do profilu. Po wysłaniu posta ta osoba dostanie e-mail, jeśli może czytać temat i chce takie wiadomości. Nazwy w cytatach i w ukrytym tekście go nie wysyłają.
 bbcode-guide-b = Pogrubienie.
 bbcode-guide-b-sample = pogrubiony tekst
 bbcode-guide-i = Kursywa.

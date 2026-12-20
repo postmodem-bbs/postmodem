@@ -59,7 +59,7 @@ export interface Topic {
  * plus Przemo's, without uids or HTML escaping: @postmodem/markup converts legacy storage on import).
  * `html-remote` is sanitised federated content (ADR 0009).
  */
-export type MarkupFormat = "bbcode-phpbb2" | "markdown" | "html-remote" | (string & {});
+export type MarkupFormat = "bbcode-phpbb2" | "html-remote" | (string & {});
 
 export interface Post {
   id: Id;

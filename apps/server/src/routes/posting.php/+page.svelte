@@ -137,7 +137,7 @@
       bind:this={textarea}
       aria-describedby={form?.problem ? "posting-error source-hint" : "source-hint"}
     >{values.source}</textarea>
-    <p class="muted" id="source-hint">{t("posting-bbcode-hint")} <a href="/faq/bbcode" target="_blank">{t("posting-bbcode-guide")}</a></p>
+    <p class="muted" id="source-hint">{t("posting-bbcode-hint")} {t("posting-mention-hint")} <a href="/faq/bbcode" target="_blank">{t("posting-bbcode-guide")}</a></p>
 
 
     <div class="actions">

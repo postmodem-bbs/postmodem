@@ -292,6 +292,9 @@ describe.each(testEngines())("%s", (engine) => {
       });
       expect(remote.origin).toBe("mastodon.example");
       expect((await r.users.byUsername("Łukasz Żółć"))?.id).toBe(u.id); // local wins
+      const named = await r.users.byUsernames(["ŁUKASZ żółć", "Łukasz Żółć", "nobody"]);
+      expect([...named].map(([key, user]) => [key, user.id])).toEqual([["łukasz żółć", u.id]]);
+      expect((await r.users.byUsernames([])).size).toBe(0);
       expect((await r.users.getMany([u.id, remote.id, u.id])).size).toBe(2);
       expect(await r.users.count()).toBe(2);
       expect((await r.users.newest())?.id).toBe(u.id); // remote users aren't "newest member"

@@ -344,6 +344,9 @@ main:focus {
 .smiley {
   vertical-align: middle;
 }
+.bb-mention {
+  font-weight: 600;
+}
 .bb-hidden {
   margin: var(--pm-space-2) 0;
   padding: var(--pm-space-2) var(--pm-space-3);

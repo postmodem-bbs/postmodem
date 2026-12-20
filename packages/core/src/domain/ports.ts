@@ -209,6 +209,8 @@ export interface UserRepository {
   get(id: Id, options?: { forUpdate: boolean }): Promise<User | undefined>;
   getMany(ids: Id[]): Promise<Map<Id, User>>;
   byUsername(username: string): Promise<User | undefined>;
+  /** The local users with these names (in any case), by `nameKey()`. */
+  byUsernames(usernames: string[]): Promise<Map<string, User>>;
   bySlug(slug: string): Promise<User | undefined>;
   /** A local user whose name looks the same (same `skeleton()`), if any. */
   lookalike(username: string): Promise<User | undefined>;

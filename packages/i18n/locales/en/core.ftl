@@ -308,6 +308,7 @@ posting-tag-code = Code
 posting-tag-url = Link
 posting-tag-img = Image
 posting-bbcode-hint = BBCode works: [b]bold[/b], [quote]…[/quote], [url]https://…[/url]. Smilies too.
+posting-mention-hint = Mention a member with @name.
 posting-submit = Post
 posting-save = Save
 posting-preview = Preview
@@ -442,6 +443,17 @@ mail-digest-body =
 
     You get this digest once a day. To get e-mails right away, or none, change
     "E-mail about replies" in your settings: { $settings }
+mail-mention-subject = { $author } mentioned you in "{ $topic }"
+mail-mention-body =
+    Hello { $name },
+
+    { $author } mentioned you in "{ $topic }" on { $board }:
+
+    { $excerpt }
+
+    Read it: { $link }
+
+    You can switch these e-mails off under Notifications on your account page: { $settings }
 mail-reply-subject = New reply in "{ $topic }"
 mail-reply-body =
     Hello { $name },
@@ -539,6 +551,7 @@ pref-core-replyMail = E-mail about replies in watched topics
 pref-core-replyMail-instant = Right away (one e-mail per topic until I visit it)
 pref-core-replyMail-daily = Once a day, in one digest
 pref-core-replyMail-off = Never
+pref-core-mentionMail = E-mail when someone mentions me (@name)
 account-password = Change password
 account-password-current = Current password
 account-password-new = New password
@@ -1037,7 +1050,7 @@ faq-formatting-answer = Posts use BBCode: tags in square brackets around your te
 faq-editing-question = Can I edit or delete my posts?
 faq-editing-answer = Use [i]Edit[/i] on your own post. An edited post says so, and its earlier versions stay in the post's history. Whether you can delete a post yourself depends on the board's permissions; moderators still see deleted posts.
 faq-notifications-question = How do I hear about replies?
-faq-notifications-answer = Use [i]Watch this topic[/i] on a topic. Under [i]Notifications[/i] on your account page, choose whether replies reach you by e-mail right away, once a day in one digest, or never. Topics with posts you haven't read are marked as new.
+faq-notifications-answer = Use [i]Watch this topic[/i] on a topic. Under [i]Notifications[/i] on your account page, choose whether replies reach you by e-mail right away, once a day in one digest, or never. You also get an e-mail when someone mentions you with @ and your name, unless you switch that off there. Topics with posts you haven't read are marked as new.
 faq-messages-question = How do private messages work?
 faq-messages-answer = [i]Messages[/i] at the top of the page is your inbox, with the number of unread messages next to it. Write to a member from their profile or from your inbox. The board sets how many messages an inbox holds.
 faq-ranks-question = What is the title under my name?
@@ -1051,6 +1064,8 @@ bbcode-guide-you-type = You type
 bbcode-guide-you-get = You get
 bbcode-guide-sample = Sample text
 bbcode-guide-generic = The { $tag } tag.
+bbcode-guide-mentions = Mentions
+bbcode-guide-mentions-text = Write @name in a post to mention a member, or @"two words" if the name has a space. The name links to their profile. When you post, they get an e-mail about it, if they can read the topic and want to know. Names in quotes and hidden text don't send one.
 bbcode-guide-b = Bold text.
 bbcode-guide-b-sample = bold text
 bbcode-guide-i = Italic text.

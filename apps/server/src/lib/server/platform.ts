@@ -71,6 +71,15 @@ export const replyMail = definePreference({
   section: "notifications",
 });
 
+/** E-mail when a new post mentions the member (ADR 0032). Members only. */
+export const mentionMail = definePreference({
+  key: "core.mentionMail",
+  schema: z.boolean(),
+  default: true as boolean,
+  guest: "none",
+  section: "notifications",
+});
+
 /** New posts in a topic, for readers who may read its forum. */
 export const topicChannel = defineChannel({
   key: "core.topic",
@@ -190,6 +199,7 @@ export function createPlatform(opts: {
     language,
     dateFormat,
     replyMail,
+    mentionMail,
     ...MEMBER_PREFERENCES,
   ]);
   const fields = new Fields(db.platform.fields);

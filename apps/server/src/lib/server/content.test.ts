@@ -38,6 +38,44 @@ describe("post renderer", () => {
     );
     await db.close();
   });
+  it("links mentioned members, found with one query for the whole page (ADR 0032)", async () => {
+    const db = await openTestDatabase("sqlite");
+    try {
+      await db.migrate();
+      const r = db.repos;
+      const forum = await r.nodes.create({ parentId: null, kind: "forum", title: "F" });
+      const topic = await r.topics.create({ nodeId: forum.id, title: "T", authorId: null });
+      const ola = await r.users.create({ username: "Ola", email: null });
+      await r.users.create({ username: "Waiting", email: null, status: "pending" });
+      const create = (source: string) =>
+        r.posts.create({ topicId: topic.id, authorId: null, format: "bbcode-phpbb2", source });
+      const posts = [await create("@ola and @Waiting"), await create("@Nobody, @Ola"), await create("none")];
+      let queries = 0;
+      const users = {
+        ...r.users,
+        byUsernames(names: string[]) {
+          queries++;
+          return r.users.byUsernames(names);
+        },
+      };
+      const renderer = createRenderer({ ...r, users });
+      const html = await renderer.render(posts);
+      const link = (name: string) =>
+        `<a class="bb-mention" href="/profile.php?mode=viewprofile&#38;u=${ola.id}">@${name}</a>`;
+      expect(html.get(posts[0]!.id)).toBe(`${link("ola")} and @Waiting`);
+      expect(html.get(posts[1]!.id)).toBe(`@Nobody, ${link("Ola")}`);
+      expect(queries).toBe(1);
+      // Cached, or without names: nobody is looked up.
+      await renderer.render([(await r.posts.get(posts[0]!.id))!]);
+      await renderer.render([posts[2]!]);
+      expect(queries).toBe(1);
+      // Only posts have mentions; signatures and messages use the same preview.
+      expect(await renderer.preview("@Ola")).toBe("@Ola");
+      expect(await renderer.preview("@Ola", undefined, { mentions: true })).toBe(link("Ola"));
+    } finally {
+      await db.close();
+    }
+  });
   it("resolves nested hide fragments only for permitted topic readers", async () => {
     const db = await openTestDatabase("sqlite");
     try {

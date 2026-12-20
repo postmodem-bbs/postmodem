@@ -308,7 +308,7 @@ is shared, so other decorators (unread, helpful, ignore) keep working in every m
 ### 7.1 Pipeline
 
 ```
-source (BBCode/Markdown) ─parse─► AST ─transform (invariant)─► AST ─serialise─► HTML with holes ─resolve holes (per reader)─► HTML
+source (BBCode) ─parse─► AST ─transform (invariant)─► AST ─serialise─► HTML with holes ─resolve holes (per reader)─► HTML
                                                                         ▲ cached by (post id, content version, renderer version)
 ```
 
