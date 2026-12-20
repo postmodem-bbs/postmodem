@@ -9,6 +9,9 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Writing posts on a phone: an iPhone no longer zooms into form fields, typing `@` and a few
+  letters suggests members' names, a new topic's poll is folded under **Add a poll**, and the
+  formatting buttons are one row that stays in view (#223).
 - Mentions: `@name` in a post, or `@"two words"` for a name with a space, links to the member's
   profile and e-mails them about the new topic or reply, if they can read it. Members switch
   these e-mails off under **Notifications** on their account page (#218).
