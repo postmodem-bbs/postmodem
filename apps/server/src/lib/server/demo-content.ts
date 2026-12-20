@@ -329,7 +329,7 @@ export const TOUR_TOPICS: DemoTopic[] = [
     posts: [
       [
         "mika",
-        "Sign in to vote below: one vote each. [i]View results[/i] shows the count before you vote.\n\nTo start a poll, open [b]New topic[/b]: the poll's question, options and length are under the [i]Post[/i] button. You can change it until someone votes; moderators can change or end it at any time.",
+        "Sign in to vote below: one vote each. [i]View results[/i] shows the count before you vote.\n\nTo start a poll, open [b]New topic[/b]: [i]Add a poll[/i], below the [i]Post[/i] button, has its question, options and length. You can change it until someone votes; moderators can change or end it at any time.",
       ],
       ["tom", "Voted! The topic list marks topics with a poll, too."],
     ],
@@ -351,7 +351,7 @@ export const TOUR_TOPICS: DemoTopic[] = [
     posts: [
       [
         "tom",
-        '@Kasia, is the Amiga meet-up still on? And is @"Łukasz Żółć" coming?\n\nWrite @ and a name to mention a member: it links to their profile, and they get an e-mail about your post. Names with a space go in quotes.',
+        '@Kasia, is the Amiga meet-up still on? And is @"Łukasz Żółć" coming?\n\nWrite @ and a name to mention a member: it links to their profile, and they get an e-mail about your post. Names with a space go in quotes. Type the first letters after the @ and pick the name from the list: it adds the quotes for you.',
       ],
       ["kasia", "@Tom yes, Saturday at noon! :-)"],
     ],

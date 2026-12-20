@@ -972,6 +972,22 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
       return new Map(rows.map((r) => [r.usernameKey, toUser(r)]));
     },
+    async named(start, limit) {
+      const key = nameKey(start);
+      if (!key) return [];
+      const pattern = `${key.replace(/[\\%_]/g, "\\$&")}%`;
+      const rows = await db
+        .selectFrom("users")
+        .selectAll()
+        .where("origin", "=", "local")
+        .where("status", "=", "active")
+        .where(sql<boolean>`${sql.ref("usernameKey")} like ${pattern} escape '\\'`)
+        .orderBy("postCount", "desc")
+        .orderBy("usernameKey")
+        .limit(limit)
+        .execute();
+      return rows.map(toUser);
+    },
     async bySlug(slug) {
       const r = await db.selectFrom("users").selectAll().where("slug", "=", slug).executeTakeFirst();
       return r && toUser(r);

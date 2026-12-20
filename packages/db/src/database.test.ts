@@ -300,6 +300,26 @@ describe.each(testEngines())("%s", (engine) => {
       expect((await r.users.newest())?.id).toBe(u.id); // remote users aren't "newest member"
     });
 
+    it("finds members by the start of their names", async () => {
+      const add = (username: string, extra = {}) => r.users.create({ username, email: null, ...extra });
+      await add("Anna");
+      const andrzej = await add("Andrzej");
+      await add("an_a");
+      await add("Żaneta Ż");
+      await add("Anders", { origin: "mastodon.example" });
+      const gone = await add("Ania");
+      await r.users.update(gone.id, { status: "deleted" });
+      await r.users.adjustPostCount(andrzej.id, 5);
+      const names = async (start: string, limit = 9) =>
+        (await r.users.named(start, limit)).map((u) => u.username);
+      expect(await names("AN")).toEqual(["Andrzej", "an_a", "Anna"]);
+      expect(await names("an", 1)).toEqual(["Andrzej"]);
+      expect(await names("żaneta ż")).toEqual(["Żaneta Ż"]);
+      // Not wildcards.
+      for (const start of ["an_", "AN_A"]) expect(await names(start)).toEqual(["an_a"]);
+      for (const start of ["%", "_", "\\", "", "  ", "nna"]) expect(await names(start), start).toEqual([]);
+    });
+
     it("stores credentials, memberships, roles and scoped grants", async () => {
       const u = await r.users.create({ username: "bob", email: null });
       await r.credentials.set(u.id, "phpbb2-md5", "21232f297a57a5a743894a0e4a801fc3");

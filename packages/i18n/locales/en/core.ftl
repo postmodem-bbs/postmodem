@@ -309,6 +309,11 @@ posting-tag-url = Link
 posting-tag-img = Image
 posting-bbcode-hint = BBCode works: [b]bold[/b], [quote]…[/quote], [url]https://…[/url]. Smilies too.
 posting-mention-hint = Mention a member with @name.
+posting-mention-list = Members to mention
+posting-mention-count = { $count ->
+    [one] 1 member matches. Press the down arrow to choose.
+   *[other] { $count } members match. Press the down arrow to choose.
+}
 posting-submit = Post
 posting-save = Save
 posting-preview = Preview
@@ -329,6 +334,7 @@ posting-error-body-missing = Write a message.
 posting-error-body-long = The message is too long.
 posting-error-not-last-post = You can only delete your post while nobody has replied after it.
 posting-poll = Poll
+posting-poll-start = Add a poll
 posting-poll-intro = Optional: leave the question empty for a topic without a poll.
 posting-poll-question = Question
 posting-poll-option = Option { $n }
