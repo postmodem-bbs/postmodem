@@ -13,7 +13,7 @@
   },
   "scripts": {
     "dev": "POSTMODEM_DATA_DIR=${POSTMODEM_DATA_DIR:-../../var/data} vite dev --host 0.0.0.0 --port 5173",
-    "build": "vite build && node scripts/build-cli.mjs",
+    "build": "vite build",
     "start": "node build/postmodem.js run",
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
@@ -39,7 +39,6 @@
     "@types/css-tree": "3.2.0",
     "@types/nodemailer": "8.0.2",
     "@types/semver": "7.8.0",
-    "esbuild": "0.28.2",
     "svelte": "5.57.3",
     "svelte-check": "4.7.8",
     "vite": "8.3.8"

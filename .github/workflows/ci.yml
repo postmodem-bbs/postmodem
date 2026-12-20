@@ -92,7 +92,7 @@ jobs:
           node --test scripts/changelog.test.mjs scripts/build-version.test.mjs scripts/dco.test.mjs
           node scripts/changelog.mjs check
       - name: Build from source
-        run: pnpm build
+        run: pnpm build && pnpm check:build
       - name: CLI from source (README quickstart, #160)
         env: { POSTMODEM_DATA_DIR: "${{ runner.temp }}/cli-smoke" }
         run: |

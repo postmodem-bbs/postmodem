@@ -331,7 +331,7 @@ function banCache(db: Database) {
 }
 
 declare global {
-  // Shared between the CLI and the SvelteKit bundle (each bundles its own module copy).
+  // Set by the CLI, which starts the board before the pages' code loads.
   var __postmodem: Promise<AppContext> | undefined;
 }
 
