@@ -3,12 +3,18 @@
   import Slot from "#lib/components/Slot.svelte";
   import "../layers.css";
   import { LANGUAGE_NAMES, SUPPORTED, translator } from "@postmodem/i18n";
+  import { onMount } from "svelte";
+  import { browser } from "$app/env";
   import { invalidate } from "$app/navigation";
   import { page } from "$app/state";
   import { follow } from "#lib/live.ts";
+  import { keepTyped } from "#lib/typed.ts";
 
   let { data, children } = $props();
   const t = $derived(translator(data.locale));
+
+  // This runs just before the page the server sent is hydrated, and onMount just after.
+  if (browser) onMount(keepTyped());
 
   // Live header counts: a new private message, or a change in the reports queue (the server
   // drops subscriptions this reader may not have, so asking for the queue is harmless).
