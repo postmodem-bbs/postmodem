@@ -100,6 +100,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Fixed
 
+- Text typed while a page was still loading, such as a post on a slow connection, is no longer
+  erased when loading finishes (#222).
 - Pages with the avatar gallery no longer jump while its images load, which could make a click
   miss, for example on the form that deletes a member's account (#217).
 - Registering works without JavaScript again, and no longer fails with "The form was
