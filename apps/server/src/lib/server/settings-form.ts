@@ -40,9 +40,8 @@ export function postedValue(type: string, raw: FormDataEntryValue | null): unkno
 }
 
 /**
- * Saves a value if it differs from the stored one. The schema is asked first instead of catching
- * SettingValidationError: the built server has two copies of core (its entry point's and the
- * pages'), so `instanceof` never matches there. Any other error is a fault and is thrown.
+ * Saves a value if it differs from the stored one. The schema is asked first, so an invalid value
+ * is an answer for the form; any error thrown while saving is a fault.
  */
 export async function saveSetting(
   settings: Settings,
