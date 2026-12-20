@@ -636,8 +636,9 @@ test.describe("as the administrator", () => {
   test.describe("extension management without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
     test("a package's settings save with the plain form (#126)", async ({ page }) => {
+      // Not switched on here: vanilla.spec.ts checks that a vanilla board has no unread badges.
+      test.skip(!ESSENTIALS, "unread-tracking is a package (essentials profile)");
       await asAdmin(page, "/admin/packages");
-      await enablePackage(page, /^Unread tracking/);
       await page.goto("/admin/packages/unread-tracking");
       const days = page.getByLabel("Days a post can count as unread");
       const save = page.getByRole("button", { name: "Save" });
