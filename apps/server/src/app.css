@@ -67,6 +67,14 @@ input[type="radio"] {
   block-size: 1.25rem;
   margin: 0;
 }
+/* An iPhone zooms the page into any field with text under 16px, and stays zoomed. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(1em, 16px);
+  }
+}
 button {
   border: 1px solid var(--pm-color-header-bg);
   border-radius: var(--pm-radius);
@@ -792,6 +800,15 @@ ul.avatar-gallery {
   font-weight: 600;
   padding-inline: var(--pm-space-1);
 }
+.poll-fold {
+  margin-block-start: var(--pm-space-3);
+}
+.poll-fold > summary {
+  inline-size: fit-content;
+  padding-block: var(--pm-space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
 .poll-option-rows {
   margin: 0;
   padding: 0;
@@ -838,10 +855,52 @@ ul.avatar-gallery {
   margin-block-start: var(--pm-space-2);
   font-size: 0.9rem;
 }
-.toolbar {
+.editor {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--pm-space-1);
+}
+/* Inside, or the bar above would cover the outline's top edge. */
+.editor textarea {
+  outline-offset: -3px;
+}
+.editor-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--pm-color-surface);
+}
+/* One row that scrolls sideways where it doesn't fit. */
+.toolbar,
+.mention-list {
+  display: flex;
+  gap: var(--pm-space-1);
+  overflow-x: auto;
+}
+.toolbar button,
+.mention-list [role="option"] {
+  flex: none;
+  /* The scrolling row would cut an outline outside the button. */
+  outline-offset: -3px;
+}
+.mention-list {
+  position: absolute;
+  inset: 0;
+  background: var(--pm-color-surface);
+}
+.mention-list [role="option"] {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--pm-space-3);
+  border: 1px solid var(--pm-color-control-border);
+  border-radius: var(--pm-radius);
+  background: var(--pm-color-control-bg);
+  color: var(--pm-color-text);
+  cursor: pointer;
+}
+.mention-list [aria-selected="true"] {
+  outline: 3px solid var(--pm-color-focus);
 }
 .toolbar button {
   margin: 0;

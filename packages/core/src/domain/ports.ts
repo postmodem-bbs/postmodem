@@ -211,6 +211,8 @@ export interface UserRepository {
   byUsername(username: string): Promise<User | undefined>;
   /** The local users with these names (in any case), by `nameKey()`. */
   byUsernames(usernames: string[]): Promise<Map<string, User>>;
+  /** Active local members whose names start so (by `nameKey()`), the most active first. */
+  named(start: string, limit: number): Promise<User[]>;
   bySlug(slug: string): Promise<User | undefined>;
   /** A local user whose name looks the same (same `skeleton()`), if any. */
   lookalike(username: string): Promise<User | undefined>;

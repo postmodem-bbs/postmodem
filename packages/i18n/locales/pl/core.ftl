@@ -318,6 +318,12 @@ posting-tag-url = Link
 posting-tag-img = Obrazek
 posting-bbcode-hint = Działa BBCode: [b]pogrubienie[/b], [quote]…[/quote], [url]https://…[/url]. Emotikony też.
 posting-mention-hint = Aby wspomnieć o kimś, napisz @nazwa.
+posting-mention-list = Osoby, o których można wspomnieć
+posting-mention-count = { $count ->
+    [one] Pasuje 1 osoba. Aby ją wybrać, naciśnij strzałkę w dół.
+    [few] Pasują { $count } osoby. Aby wybrać, naciśnij strzałkę w dół.
+   *[many] Pasuje { $count } osób. Aby wybrać, naciśnij strzałkę w dół.
+}
 posting-submit = Wyślij
 posting-save = Zapisz
 posting-preview = Podgląd
@@ -338,6 +344,7 @@ posting-error-body-missing = Napisz wiadomość.
 posting-error-body-long = Wiadomość jest za długa.
 posting-error-not-last-post = Swój post możesz usunąć tylko, dopóki nikt na niego nie odpowiedział.
 posting-poll = Ankieta
+posting-poll-start = Dodaj ankietę
 posting-poll-intro = Opcjonalnie: zostaw pytanie puste, jeśli temat ma być bez ankiety.
 posting-poll-question = Pytanie
 posting-poll-option = Odpowiedź { $n }

@@ -46,6 +46,12 @@ changes. That would take an ADR of its own.
 - **Choice and limits.** Members switch these e-mails off under Notifications on their account
   page (`core.mentionMail`, on by default). One author can cause a few an hour to the same
   member, then fewer, as with e-mail sent through the board (#132).
+- **Suggestions.** With JavaScript, typing `@` and the first letters in the post editor offers up
+  to six active members whose names start so, the most active first, and choosing one writes the
+  mention with its quotes. The names come from `GET /mentions?q=`, open to whoever may see the
+  member list (`core.memberlist.guests` for guests). They show in place of the toolbar, so they
+  never cover the text on a phone. Nothing is chosen until an arrow key or a tap, so Enter still
+  starts a new line.
 - Private messages, signatures and the FAQ don't have mentions.
 
 ## Consequences
@@ -57,4 +63,3 @@ changes. That would take an ADR of its own.
   contain `@name` get links; nobody is e-mailed about them.
 - A name that becomes a member's after the post was rendered links only once the post is
   rendered again (an edit, or a new renderer version).
-- The editor doesn't suggest names while typing. That can come later, as an enhancement.

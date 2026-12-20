@@ -98,7 +98,8 @@ Use a normal window and a private window to be two people at once.
 3. **Looks and language.** At the bottom of any page, switch to Polish and to the dark theme.
    Narrow the window to phone width: everything still fits.
 4. **Posting.** Sign in as `Łukasz Żółć`, open "Hydepark" → **New topic**. Use the toolbar,
-   **Preview**, then **Post**. Reply with the quick-reply box under the posts; **Quote** a
+   type `@kas` and pick Kasia from the names that appear, **Preview**, then **Post**. **Add a
+   poll**, under the buttons, unfolds the poll's fields. Reply with the quick-reply box under the posts; **Quote** a
    post; **Edit** your own.
 5. **Unread.** In the private window, sign in as `retro_fan`: Łukasz's new topic shows a
    "new" badge, in the forum list and on the index. Open it; the badge goes.
