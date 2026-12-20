@@ -15,6 +15,9 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 - Mentions: `@name` in a post, or `@"two words"` for a name with a space, links to the member's
   profile and e-mails them about the new topic or reply, if they can read it. Members switch
   these e-mails off under **Notifications** on their account page (#218).
+- Packages' own settings are in the admin panel: **Admin** → **Extensions** links each enabled
+  package that has any to a form, such as the time limit for editing posts or the rules for
+  passwords. They are kept while a package is off (#220).
 - Polls: add one when starting a topic (a question, options and a length in days), vote once
   per member, and see the results at any time with **View results**. The author can change or
   delete the poll until someone votes; moderators can at any time, and can end it now, with
@@ -110,6 +113,7 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
   erased when loading finishes (#222).
 - In Safari, a post or other form sent at the moment the header's message count was updating could
   be lost. It is now always sent (#222).
+- **Board settings** refuses an emptied number field instead of saving it as 0 (#220).
 - Pages with the avatar gallery no longer jump while its images load, which could make a click
   miss, for example on the form that deletes a member's account (#217).
 - Registering works without JavaScript again, and no longer fails with "The form was

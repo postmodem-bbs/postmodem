@@ -204,6 +204,45 @@ test.describe("as the administrator", () => {
       await expect(page.getByText("This text should survive the trip.")).toBeVisible();
     });
 
+    test("an enabled package's settings are a form with their limits (#126)", async ({ page }) => {
+      await asAdmin(page, "/admin/packages");
+      await enablePackage(page, /^Edit policy/);
+      await page.goto("/admin/packages");
+      await page.getByRole("link", { name: "Settings: Edit policy" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings: Edit policy");
+      await expectNoAxeViolations(page);
+      const minutes = page.getByLabel(/^Minutes in which members can edit/);
+      const save = page.getByRole("button", { name: "Save" });
+
+      // An emptied field isn't 0, which would lift the limit.
+      for (const bad of ["", "525601"]) {
+        await minutes.fill(bad);
+        await save.click();
+        await expect(page.getByRole("alert")).toHaveText("Please correct the fields marked below.");
+        await expect(minutes).toHaveAccessibleDescription(/Enter a number from 0 to 525,600\./);
+        await expect(minutes).toHaveValue(bad);
+      }
+      await expectNoAxeViolations(page);
+
+      // A year: long enough not to get in the way of specs that edit posts.
+      try {
+        await minutes.fill("525600");
+        await save.click();
+        await expect(page.getByRole("status")).toHaveText("Saved.");
+        await page.goto(page.url());
+        await expect(minutes).toHaveValue("525600");
+        await page.goto("/admin/audit");
+        await expect(
+          page.getByRole("row", { name: /settings\.changed.*edit-policy\.windowMinutes/ }).first(),
+        ).toBeVisible();
+      } finally {
+        await page.goto("/admin/packages/edit-policy");
+        await minutes.fill("0");
+        await save.click();
+        await expect(page.getByRole("status")).toBeVisible();
+      }
+    });
+
     test("IP history records an enabled member sign-in and requires admin access", async ({
       page,
       browser,
@@ -597,6 +636,26 @@ test.describe("as the administrator", () => {
 
   test.describe("extension management without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
+    test("a package's settings save with the plain form (#126)", async ({ page }) => {
+      // Not switched on here: vanilla.spec.ts checks that a vanilla board has no unread badges.
+      test.skip(!ESSENTIALS, "unread-tracking is a package (essentials profile)");
+      await asAdmin(page, "/admin/packages");
+      await page.goto("/admin/packages/unread-tracking");
+      const days = page.getByLabel("Days a post can count as unread");
+      const save = page.getByRole("button", { name: "Save" });
+      await days.fill("");
+      await save.click();
+      await expect(page.getByRole("alert")).toHaveText("Please correct the fields marked below.");
+      // Longer than the default, so no spec's post stops counting as unread.
+      for (const value of ["60", "30"]) {
+        await days.fill(value);
+        await save.click();
+        await expect(page.getByRole("status")).toHaveText("Saved.");
+        await page.goto("/admin/packages/unread-tracking");
+        await expect(days).toHaveValue(value);
+      }
+    });
+
     test("lists built-in extensions and protects Classic", async ({ page }) => {
       await asAdmin(page, "/admin/packages");
       await expect(page.getByRole("row", { name: /^Classic/ })).toContainText("Built in");

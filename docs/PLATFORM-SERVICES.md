@@ -154,6 +154,11 @@ override. `dependencies` are always optional: no extension requires another one.
 - Scopes: `board` (default) or `node` (per forum, inherited down the tree).
 - The ACP renders the form automatically; the add-on can group fields
   (`"groups"`) and supply help text.
+- Built so far (#126): first-party packages declare settings with `defineSetting`, and
+  `/admin/packages/<key>` renders number, yes/no, choice and one-line text settings from the
+  schema. Labels and help are Fluent messages: `setting-<key>` and `setting-<key>-help`, with
+  dashes for the dots. Groups and `node` scope have no form yet.
+- A disabled package's settings are kept, and can be changed in the panel once it is on again.
 - Settings changes are audit-logged and emitted as `settings.changed`.
 - Settings may be referenced **inside other manifest declarations**
   (`"$setting": "maxLength"`) so limits are configured, not hard-coded.
