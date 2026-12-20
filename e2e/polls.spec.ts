@@ -14,13 +14,14 @@ const FORUM = "/viewforum.php?f=6";
 const MODROOM = "/viewforum.php?f=9";
 const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
-/** Opens the new-topic form and fills in the topic; the poll's fields are left to the caller. */
+/** Opens the new-topic form, fills in the topic and unfolds the poll; its fields are the caller's. */
 async function startTopic(page: Page, forum: string, title: string) {
   await page.goto(forum);
   await page.getByRole("link", { name: "New topic" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New topic");
   await page.getByLabel("Topic title").fill(title);
   await page.getByLabel("Message").fill("Głosujcie!");
+  await page.getByText("Add a poll", { exact: true }).click();
 }
 
 const poll = (page: Page) => page.locator(".panel.poll");

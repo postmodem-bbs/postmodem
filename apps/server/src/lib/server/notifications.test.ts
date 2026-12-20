@@ -132,4 +132,54 @@ describe("reply e-mail", () => {
     expect(await sendDigests(ctx, Date.now() + 25 * 3600_000)).toBe(0);
     expect(await mail()).toEqual([]);
   });
+
+  const mentions = (mail: { to: string; subject: string }[]) =>
+    mail.filter((m) => m.subject.includes("mentioned you")).map((m) => m.to);
+
+  it("e-mails mentioned members instead of a reply e-mail, not the author or quoted names", async () => {
+    const { alice, post, mail } = await board();
+    await post(alice, '@Bob @alice @nobody [quote="carol"]@carol[/quote] [hide]@carol[/hide]');
+    const sent = await mail();
+    expect(mentions(sent)).toEqual(["bob@example.org"]);
+    // Both watch the topic: Bob hears once, Carol gets the usual reply e-mail.
+    expect(sent.map((m) => m.to).sort()).toEqual(["bob@example.org", "carol@example.org"]);
+    expect(sent.find((m) => m.to === "bob@example.org")!.text).toContain(
+      'alice mentioned you in "Amiga 500"',
+    );
+  });
+
+  it("sends none to members who switched them off, or can't read the forum", async () => {
+    const { ctx, topic, alice, bob, post, mail } = await board();
+    await ctx.platform.preferences.set(bob.id, "core.mentionMail", false);
+    await topicVisited(ctx, bob, topic);
+    await post(alice, "@bob hello");
+    expect(mentions(await mail())).toEqual([]);
+    await ctx.platform.preferences.set(bob.id, "core.mentionMail", true);
+
+    // A forum hidden from everyone: a mention there must not leak that it exists.
+    const { repos } = ctx.db;
+    const staff = await repos.nodes.create({ parentId: null, kind: "forum", title: "Staff" });
+    const hiddenRole = (await repos.roles.byKey("core:hidden"))!;
+    await repos.grants.create(hiddenRole.id, { type: "everyone" }, staff.id);
+    const hidden = await repos.topics.create({ nodeId: staff.id, title: "Secret", authorId: alice.id });
+    const secret = await repos.posts.create({
+      topicId: hidden.id,
+      authorId: alice.id,
+      format: "bbcode-phpbb2",
+      source: "@bob secret",
+    });
+    await afterPost(ctx, urlsFor("numbered"), hidden, secret, alice);
+    expect(await mail()).toEqual([]);
+  });
+
+  it("limits the members told per post and the e-mails from one author to one member", async () => {
+    const { ctx, alice, post, mail } = await board();
+    const many = Array.from({ length: 12 }, (_, i) => `user${i}`);
+    for (const username of many)
+      await ctx.db.repos.users.create({ username, email: `${username}@example.org` });
+    await post(alice, many.map((name) => `@${name}`).join(" "));
+    expect(mentions(await mail())).toHaveLength(10);
+    for (let i = 0; i < 8; i++) await post(alice, "@bob again");
+    expect(mentions(await mail())).toHaveLength(5);
+  });
 });

@@ -125,7 +125,7 @@ demo board: stop it, then `pnpm cli demo --reset`.
 | `packages/core` | the framework-free domain: accounts, permissions, posting, settings |
 | `packages/db` | SQLite (`node:sqlite`) and Postgres, migrations |
 | `packages/modules` | the first-party packages (quick reply, reports, unread tracking…) |
-| `packages/markup` | BBCode and the other post formats |
+| `packages/markup` | BBCode and mentions, from a post's source to HTML |
 | `packages/importer` | the phpBB2 / Przemo importer |
 | `packages/i18n` | translations (Fluent): English, Polish |
 | `packages/ui` | theme tokens, contrast checks |

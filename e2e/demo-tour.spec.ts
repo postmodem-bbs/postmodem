@@ -344,3 +344,11 @@ test("the member list sorts by profile fields and lists the top posters (#144)",
   await expect(page.getByRole("columnheader", { name: "Posts" })).toHaveAttribute("aria-sort", "descending");
   await expectNoAxeViolations(page);
 });
+
+test("mentions link to the members' profiles (#40)", async ({ page }) => {
+  await openTopic(page, "English corner", "Mention someone by name");
+  await expect(page.getByRole("link", { name: "@Kasia", exact: true })).toBeVisible();
+  await expect(page.getByText("pick the name from the list")).toBeVisible();
+  await page.getByRole("link", { name: "@Łukasz Żółć", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Łukasz Żółć");
+});

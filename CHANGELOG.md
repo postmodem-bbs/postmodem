@@ -9,6 +9,12 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Writing posts on a phone: an iPhone no longer zooms into form fields, typing `@` and a few
+  letters suggests members' names, a new topic's poll is folded under **Add a poll**, and the
+  formatting buttons are one row that stays in view (#223).
+- Mentions: `@name` in a post, or `@"two words"` for a name with a space, links to the member's
+  profile and e-mails them about the new topic or reply, if they can read it. Members switch
+  these e-mails off under **Notifications** on their account page (#218).
 - Packages' own settings are in the admin panel: **Admin** → **Extensions** links each enabled
   package that has any to a form, such as the time limit for editing posts or the rules for
   passwords. They are kept while a package is off (#220).
@@ -103,6 +109,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Fixed
 
+- Text typed while a page was still loading, such as a post on a slow connection, is no longer
+  erased when loading finishes (#222).
+- In Safari, a post or other form sent at the moment the header's message count was updating could
+  be lost. It is now always sent (#222).
 - **Board settings** refuses an emptied number field instead of saving it as 0 (#220).
 - Pages with the avatar gallery no longer jump while its images load, which could make a click
   miss, for example on the form that deletes a member's account (#217).
@@ -117,6 +127,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Security
 
+- A long post made of dots or punctuation can't hold the server for seconds while it renders
+  (#218).
 - BBCode tag arguments are parsed in linear time, so a crafted post can't stall the
   board (#107).
 

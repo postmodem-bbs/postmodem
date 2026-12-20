@@ -98,7 +98,8 @@ Use a normal window and a private window to be two people at once.
 3. **Looks and language.** At the bottom of any page, switch to Polish and to the dark theme.
    Narrow the window to phone width: everything still fits.
 4. **Posting.** Sign in as `Łukasz Żółć`, open "Hydepark" → **New topic**. Use the toolbar,
-   **Preview**, then **Post**. Reply with the quick-reply box under the posts; **Quote** a
+   type `@kas` and pick Kasia from the names that appear, **Preview**, then **Post**. **Add a
+   poll**, under the buttons, unfolds the poll's fields. Reply with the quick-reply box under the posts; **Quote** a
    post; **Edit** your own.
 5. **Unread.** In the private window, sign in as `retro_fan`: Łukasz's new topic shows a
    "new" badge, in the forum list and on the index. Open it; the badge goes.
@@ -146,6 +147,9 @@ Use a normal window and a private window to be two people at once.
 15. **The member list.** **Members** sorts by name, joining date and posts, and by the
     profile fields shown in it that you may see: "From" and "Pierwszy komputer". Members who
     left a field empty come last. **Top posters** lists the ten with the most posts.
+16. **Mentions.** "English corner" → "Mention someone by name": `@Kasia` and `@"Łukasz Żółć"`
+    link to their profiles. Mention a member in a post of your own and they get an e-mail about
+    it, unless they switched that off under **Your account** → **Notifications**.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

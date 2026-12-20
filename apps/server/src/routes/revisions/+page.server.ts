@@ -22,7 +22,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const editors = await repos.users.getMany(versions.flatMap((v) => (v.editedBy ? [v.editedBy] : [])));
   const reader = readerOf(locals);
   return {
-    post: { id: post.id, subject: post.subject, html: await ctx.renderer.preview(post.source, reader) },
+    post: {
+      id: post.id,
+      subject: post.subject,
+      html: await ctx.renderer.preview(post.source, reader, { mentions: true }),
+    },
     topic: { ...topicRef(topic), title: topic.title },
     versions: await Promise.all(
       versions.map(async (v) => ({
@@ -30,7 +34,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         subject: v.subject,
         replacedAt: v.replacedAt,
         editor: (v.editedBy && editors.get(v.editedBy)?.username) || null,
-        html: await ctx.renderer.preview(v.body, reader),
+        html: await ctx.renderer.preview(v.body, reader, { mentions: true }),
       })),
     ),
   };
