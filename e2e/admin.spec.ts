@@ -6,7 +6,6 @@ import { isIP } from "node:net";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import {
-  clientStarted,
   ESSENTIALS,
   enablePackage,
   expectNoAxeViolations,
@@ -343,6 +342,32 @@ test.describe("as the administrator", () => {
     await expect(page.locator(".avatar-panel").getByText("You have no avatar.")).toBeVisible();
   });
 
+  test("avatar gallery: the page keeps its place while the images load (#214)", async ({ page }) => {
+    // Held back, not timed: the images have no size of their own until they are released.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/avatars/gallery/**", async (route) => {
+      await held;
+      await route.continue();
+    });
+    const image = page.locator(".avatar-gallery img").first();
+    try {
+      // Lazy images don't hold up the load event, so this returns while they wait.
+      await asAdmin(page, "/account");
+      await image.scrollIntoViewIfNeeded();
+      expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
+      const box = await image.boundingBox();
+      expect([box?.width, box?.height]).toEqual([80, 80]);
+    } finally {
+      release();
+    }
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const box = await image.boundingBox();
+    expect([box?.width, box?.height]).toEqual([80, 80]);
+  });
+
   test("bans and invites", async ({ page }) => {
     await asAdmin(page, "/admin/access");
     await expectNoAxeViolations(page);
@@ -433,7 +458,6 @@ test.describe("as the administrator", () => {
       // Deleting needs the box ticked, then the account is gone.
       await page.getByRole("button", { name: "Delete the account" }).click();
       await expect(page.getByRole("alert")).toHaveText("Tick the box to confirm.");
-      await clientStarted(page);
       await page.getByLabel(`Yes, delete ${renamed}'s account for good`).check();
       await page.getByRole("button", { name: "Delete the account" }).click();
       await expect(page.getByRole("status")).toHaveText(`The account of ${renamed} has been deleted.`);
