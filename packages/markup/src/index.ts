@@ -2,6 +2,7 @@
 export { type Node, parse, stripHidden, TAGS } from "./bbcode.ts";
 export { decodeEntities, escapeHtml } from "./entities.ts";
 export { type HoleContext, resolveHoles } from "./holes.ts";
+export { mentionsIn } from "./inline.ts";
 export { fromPhpbb2SmileyCode, fromPhpbb2Storage } from "./legacy.ts";
 export {
   colorClass,

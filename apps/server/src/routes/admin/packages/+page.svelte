@@ -26,6 +26,9 @@
             {#if p.personalData}
               <br />{t(p.personalData.purpose, p.personalData.retentionDays === undefined ? undefined : { days: p.personalData.retentionDays })}
             {/if}
+            {#if p.hasSettings}
+              <br />{#if p.on}<a href="/admin/packages/{p.key}">{t("admin-package-settings", { name: p.name })}</a>{:else}<span class="muted">{t("admin-package-settings-kept")}</span>{/if}
+            {/if}
             {#if p.privacyUnavailable}<br />{t("admin-packages-privacy-unavailable")}{/if}
           </th>
           <td>{t(`admin-extension-kind-${p.kind}`)}</td>

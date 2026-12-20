@@ -6,6 +6,8 @@ A board has two kinds of settings:
   container, never from the browser. Read at start-up.
 - **Board settings**: name, registration, posting limits, URL style, packages and the rest.
   Changed in the admin panel (**Admin** → Board settings) or with `postmodem settings`.
+  A package's own settings, such as the time limit for editing posts, are linked from its row
+  under **Admin** → **Extensions** while the package is enabled.
   Running servers pick changes up within a few seconds.
 
 ## Infrastructure

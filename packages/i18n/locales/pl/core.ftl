@@ -317,6 +317,13 @@ posting-tag-code = Kod
 posting-tag-url = Link
 posting-tag-img = Obrazek
 posting-bbcode-hint = Działa BBCode: [b]pogrubienie[/b], [quote]…[/quote], [url]https://…[/url]. Emotikony też.
+posting-mention-hint = Aby wspomnieć o kimś, napisz @nazwa.
+posting-mention-list = Osoby, o których można wspomnieć
+posting-mention-count = { $count ->
+    [one] Pasuje 1 osoba. Aby ją wybrać, naciśnij strzałkę w dół.
+    [few] Pasują { $count } osoby. Aby wybrać, naciśnij strzałkę w dół.
+   *[many] Pasuje { $count } osób. Aby wybrać, naciśnij strzałkę w dół.
+}
 posting-submit = Wyślij
 posting-save = Zapisz
 posting-preview = Podgląd
@@ -337,6 +344,7 @@ posting-error-body-missing = Napisz wiadomość.
 posting-error-body-long = Wiadomość jest za długa.
 posting-error-not-last-post = Swój post możesz usunąć tylko, dopóki nikt na niego nie odpowiedział.
 posting-poll = Ankieta
+posting-poll-start = Dodaj ankietę
 posting-poll-intro = Opcjonalnie: zostaw pytanie puste, jeśli temat ma być bez ankiety.
 posting-poll-question = Pytanie
 posting-poll-option = Odpowiedź { $n }
@@ -457,6 +465,17 @@ mail-digest-body =
 
     To podsumowanie dostajesz raz dziennie. Żeby dostawać e-maile od razu albo wcale,
     zmień „E-mail o odpowiedziach” w ustawieniach: { $settings }
+mail-mention-subject = { $author } wspomina o Tobie w temacie „{ $topic }”
+mail-mention-body =
+    Cześć { $name },
+
+    { $author } wspomina o Tobie w temacie „{ $topic }” na forum { $board }:
+
+    { $excerpt }
+
+    Przeczytaj: { $link }
+
+    Te e-maile możesz wyłączyć w sekcji Powiadomienia na stronie konta: { $settings }
 mail-reply-subject = Nowa odpowiedź w temacie „{ $topic }”
 mail-reply-body =
     Cześć { $name },
@@ -554,6 +573,7 @@ pref-core-replyMail = E-mail o odpowiedziach w obserwowanych tematach
 pref-core-replyMail-instant = Od razu (jeden e-mail na temat do mojej następnej wizyty)
 pref-core-replyMail-daily = Raz dziennie, w jednym podsumowaniu
 pref-core-replyMail-off = Nigdy
+pref-core-mentionMail = E-mail, gdy ktoś o mnie wspomni (@nazwa)
 account-password = Zmiana hasła
 account-password-current = Obecne hasło
 account-password-new = Nowe hasło
@@ -1060,7 +1080,7 @@ faq-formatting-answer = Posty używają BBCode: znaczników w nawiasach kwadrato
 faq-editing-question = Czy mogę edytować lub usuwać swoje posty?
 faq-editing-answer = Użyj [i]Edytuj[/i] przy swoim poście. Edytowany post jest tak oznaczony, a jego wcześniejsze wersje zostają w historii posta. To, czy możesz sam usunąć post, zależy od uprawnień na forum; moderatorzy nadal widzą usunięte posty.
 faq-notifications-question = Jak dowiedzieć się o odpowiedziach?
-faq-notifications-answer = Użyj [i]Obserwuj temat[/i] w temacie. W sekcji [i]Powiadomienia[/i] na stronie konta wybierz, czy odpowiedzi mają przychodzić e-mailem od razu, raz dziennie w jednym zestawieniu, czy wcale. Tematy z postami, których nie czytałeś, są oznaczone jako nowe.
+faq-notifications-answer = Użyj [i]Obserwuj temat[/i] w temacie. W sekcji [i]Powiadomienia[/i] na stronie konta wybierz, czy odpowiedzi mają przychodzić e-mailem od razu, raz dziennie w jednym zestawieniu, czy wcale. E-mail przyjdzie też, gdy ktoś wspomni o Tobie, pisząc @ i Twoją nazwę, chyba że to tam wyłączysz. Tematy z postami, których nie czytałeś, są oznaczone jako nowe.
 faq-messages-question = Jak działają prywatne wiadomości?
 faq-messages-answer = [i]Wiadomości[/i] u góry strony to Twoja skrzynka, z liczbą nieprzeczytanych wiadomości obok. Napiszesz do kogoś z jego profilu albo ze swojej skrzynki. Forum ustala, ile wiadomości mieści skrzynka.
 faq-ranks-question = Co to za tytuł pod moją nazwą?
@@ -1074,6 +1094,8 @@ bbcode-guide-you-type = Piszesz
 bbcode-guide-you-get = Wychodzi
 bbcode-guide-sample = Przykładowy tekst
 bbcode-guide-generic = Znacznik { $tag }.
+bbcode-guide-mentions = Wzmianki
+bbcode-guide-mentions-text = Napisz w poście @nazwa, żeby wspomnieć o użytkowniku, albo @"dwa słowa", jeśli nazwa ma spację. Nazwa prowadzi do profilu. Po wysłaniu posta ta osoba dostanie e-mail, jeśli może czytać temat i chce takie wiadomości. Nazwy w cytatach i w ukrytym tekście go nie wysyłają.
 bbcode-guide-b = Pogrubienie.
 bbcode-guide-b-sample = pogrubiony tekst
 bbcode-guide-i = Kursywa.
@@ -1139,3 +1161,27 @@ admin-faq-error-confirm = Zaznacz pole, aby potwierdzić.
 ## Skocz do działu (#147)
 jumpbox-label = Skocz do
 jumpbox-go = Idź
+
+## Package settings (#126)
+admin-package-settings = Ustawienia: { $name }
+admin-package-settings-back = Wróć do rozszerzeń
+admin-package-settings-kept = Włącz, żeby zmienić ustawienia; gdy jest wyłączone, pozostają zapisane.
+admin-invalid-number = Wpisz liczbę od { $min } do { $max }.
+setting-unread-days = Przez ile dni post może być nieprzeczytany
+setting-unread-days-help = Starsze posty są dla wszystkich przeczytane.
+setting-edit-policy-windowMinutes = Przez ile minut można edytować lub usunąć własny post
+setting-edit-policy-windowMinutes-help = 0: bez limitu. Moderatorzy mogą to robić zawsze.
+setting-edit-policy-protectAdminPosts = Posty administratorów mogą edytować i usuwać tylko administratorzy
+setting-revisions-keepDays = Przez ile dni przechowywać wcześniejsze wersje postów
+setting-revisions-keepDays-help = 0: na stałe. Przy każdej innej liczbie starsze wersje są usuwane i nie da się ich odzyskać.
+setting-revisions-authorsSee = Użytkownicy widzą wcześniejsze wersje własnych postów
+setting-revisions-authorsSee-help = Moderatorzy widzą je zawsze.
+setting-login-security-auth-maxFailures = Po ilu nieudanych logowaniach następuje przerwa
+setting-login-security-auth-maxFailures-help = Liczone osobno dla każdej pary: nazwa i adres IP. 0: ten pakiet nie wymusza przerwy; limity samego forum nadal działają.
+setting-login-security-auth-blockMinutes = Długość przerwy w minutach
+setting-login-security-auth-blockMinutes-help = 0: ten pakiet nie wymusza przerwy; limity samego forum nadal działają.
+setting-login-security-auth-minPasswordLength = Najkrótsze dozwolone hasło, w znakach
+setting-login-security-auth-minPasswordLength-help = Dotyczy nowych haseł. Dotychczasowe hasła pozostają ważne.
+setting-login-security-auth-requireLettersAndNumbers = Nowe hasło musi zawierać litery i cyfry
+setting-login-security-auth-bindSessionIp = Wylogowuj użytkowników po zmianie adresu IP
+setting-login-security-auth-bindSessionIp-help = Telefony często zmieniają adres, więc korzystające z nich osoby będą musiały logować się wciąż na nowo.

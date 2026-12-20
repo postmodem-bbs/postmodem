@@ -1,6 +1,7 @@
 # ADR 0014 — Post markup: one BBCode dialect, class-based output, holes for readers
 
-- Status: accepted · 2026-11-17 (M1 slice 2)
+- Status: accepted · 2026-11-17 (M1 slice 2) · mentions added by
+  [ADR 0032](0032-mentions-in-core-no-markdown.md), which also keeps BBCode the only dialect
 
 ## Context
 Imported boards carry phpBB2/Przemo storage: text HTML-escaped by `prepare_message`

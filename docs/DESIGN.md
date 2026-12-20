@@ -141,7 +141,7 @@ That's our niche.
 | Search | Built-in FTS (SQLite FTS5 / Postgres tsvector) behind a `SearchProvider` interface; Meilisearch adapter | |
 | Jobs | DB-backed queue (no Redis required) | Mail digests, pruning, federation delivery, thumbnails |
 | Realtime | SSE/WebSocket channel, optional | Live posts, shoutbox, presence |
-| Rich text | Markdown + BBCode compatibility layer → sanitised AST → HTML | Import old posts losslessly |
+| Rich text | BBCode → AST → allow-listed HTML; no Markdown in posts ([ADR 0032](adr/0032-mentions-in-core-no-markdown.md)) | Import old posts losslessly |
 | Packaging | Single multi-arch OCI image, roles by command; Compose stack in `deploy/` | See [CONTAINERS.md](CONTAINERS.md) |
 
 Alternatives considered: Go + templ/htmx, PHP (Symfony/Laravel), and Elixir/Phoenix.
@@ -293,7 +293,7 @@ These are what make tier 1 powerful without letting it run server code:
   (`post.created`…). The manifest can declare **outgoing webhooks** for
   server-side integrations, so a tier-1 add-on can still work with outside
   services.
-- **Markup**: declarative custom BBCode/Markdown tags (pattern → template),
+- **Markup**: declarative custom BBCode tags (pattern → template),
   sanitised by core.
 - **i18n**: Fluent message files per locale.
 
@@ -403,7 +403,7 @@ disabled, which is how we keep feature parity with Przemo.
 |---|---|---|
 | `core` | vanilla phpBB2: forums, topics, posts, users, groups, sessions, settings | Node tree, audit log, roles, typed settings |
 | `auth` | login, sessions_keys, autologin | Argon2id, passkeys/WebAuthn, TOTP 2FA, OIDC providers, legacy-hash rehash-on-login |
-| `editor` | posting, BBCode, smilies, quick reply | Markdown + BBCode, per-role tag toggles, `[hide]` until reply (enforced on the server), drafts autosave, preview, mentions, emoji + custom smilies |
+| `editor` | posting, BBCode, smilies, quick reply | BBCode, per-role tag toggles, `[hide]` until reply (enforced on the server), drafts autosave, preview, mentions, emoji + custom smilies |
 | `polls` | vote_* | Multiple choice, close date, results visibility rules |
 | `attachments` | Attachment Mod, quotas, extension groups | Content-type sniffing, image resize/strip EXIF, S3 storage |
 | `profiles` | custom fields, avatars, photos, signatures, gender | Field builder in core, privacy per field, alt text for images ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |

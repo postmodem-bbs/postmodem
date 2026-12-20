@@ -196,6 +196,7 @@ export function listExtensions(ctx: AppContext, locale = "en") {
         locked: false,
         privacyUnavailable: !!p.personalData && ctx.packages.privacyUnavailable(p.key),
         personalData: p.personalData,
+        hasSettings: !!p.settings?.length,
       };
     }),
     ...installedThemes(ctx).map(({ id: key, theme: _theme, names, ...entry }) => ({
@@ -208,6 +209,7 @@ export function listExtensions(ctx: AppContext, locale = "en") {
       locked: key === "classic",
       privacyUnavailable: false,
       personalData: undefined,
+      hasSettings: false,
     })),
   ];
 }
