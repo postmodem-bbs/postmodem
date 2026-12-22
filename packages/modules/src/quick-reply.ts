@@ -20,7 +20,7 @@ export const quickReply: PackageDefinition = {
             heading: "quick-reply-heading",
             action: `/posting.php?mode=reply&t=${topic.id}&/submit`,
             fields: [
-              { name: "source", label: "posting-body", type: "textarea", required: true },
+              { name: "source", label: "posting-body", type: "editor", required: true },
               { name: "intent", label: "", type: "hidden", value: "submit" },
             ],
             submit: "posting-submit",

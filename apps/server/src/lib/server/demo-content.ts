@@ -383,6 +383,21 @@ export const TOUR_TOPICS: DemoTopic[] = [
       ],
     ],
   },
+  // The one editor (#228): the lists, colours and sizes its buttons write.
+  {
+    forum: "english",
+    title: "New buttons over the message box",
+    posts: [
+      [
+        "tom",
+        "Lists, colours and sizes, without typing a single tag:\n[list=1]\n[*]select some lines\n[*]press [b]Numbered list[/b]\n[*][color=darkred]be[/color] [color=green]very[/color] [color=indigo][size=18]proud[/size][/color]\n[/list]",
+      ],
+      [
+        "kasia",
+        "The same buttons are in private messages, in the quick-reply box below and in your signature :-)",
+      ],
+    ],
+  },
 ];
 
 /** The demo board's word censor (#138): see "Oh fiddlesticks" above. */

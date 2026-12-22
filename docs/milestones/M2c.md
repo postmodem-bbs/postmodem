@@ -64,6 +64,7 @@ covers package data only).
 | [#137](https://github.com/postmodem-bbs/postmodem/issues/137) | Polls: create, vote, edit and close (blocks `polls-plus`, #54) |
 | [#138](https://github.com/postmodem-bbs/postmodem/issues/138) | Word censor with an admin page |
 | [#139](https://github.com/postmodem-bbs/postmodem/issues/139) | Smilies: picker in the editor and a smilies admin |
+| [#228](https://github.com/postmodem-bbs/postmodem/issues/228) | One editor for posts, private messages, quick reply and signatures, with phpBB2's remaining buttons |
 | [#140](https://github.com/postmodem-bbs/postmodem/issues/140) | Per-post options and topic review |
 
 ### Slice 3 — Community (~6 d)

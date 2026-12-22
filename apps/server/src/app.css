@@ -907,6 +907,23 @@ ul.avatar-gallery {
 .mention-list [aria-selected="true"] {
   outline: 3px solid var(--pm-color-focus);
 }
+.toolbar.choices {
+  margin-block-start: var(--pm-space-1);
+}
+@media (min-width: 40rem) {
+  .toolbar.choices {
+    flex-wrap: wrap;
+  }
+}
+/* The shade the post will have, beside the colour's name. */
+.swatch {
+  display: inline-block;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  margin-inline-end: 0.4em;
+  background: currentcolor;
+  border: 1px solid var(--pm-color-control-border);
+}
 .toolbar button {
   margin: 0;
   min-inline-size: 2.75rem;
@@ -983,8 +1000,10 @@ ul.avatar-gallery {
   display: flex;
   gap: var(--pm-space-1);
 }
-.posting textarea {
+.editor textarea {
   inline-size: 100%;
+}
+.posting textarea {
   min-block-size: 12rem;
 }
 .modcp {

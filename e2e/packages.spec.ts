@@ -21,7 +21,15 @@ test("quick reply posts from under the topic", async ({ page }) => {
   await page.getByRole("button", { name: "Post" }).click();
   const box = page.locator(".slot-quick-reply");
   await expect(box.getByRole("heading", { level: 2 })).toHaveText("Quick reply");
-  await box.getByLabel("Message").fill("Szybka odpowiedź.");
+  // The core's editor (#228), names after "@" included.
+  const reply = box.getByRole("textbox", { name: "Message" });
+  await expect(box.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
+  await expect(box.getByRole("toolbar", { name: "Smilies" })).toBeVisible();
+  await reply.pressSequentially("@kasi");
+  await box.getByRole("option", { name: "Kasia" }).click();
+  await expect(reply).toHaveValue("@Kasia ");
+  await expectNoAxeViolations(page);
+  await reply.fill("Szybka odpowiedź.");
   await box.getByRole("button", { name: "Post" }).click();
   // The reply redirects to the new post; wait for that, not for the old page.
   await page.waitForURL(/#p\d+$|[?&]p=\d+/);

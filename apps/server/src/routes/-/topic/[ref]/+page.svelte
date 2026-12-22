@@ -185,7 +185,7 @@
 </p>
 
 <Pagination total={data.total} perPage={data.perPage} start={data.start} href={(s) => urls.topic(data.topic, s)} {t} />
-{#if data.afterPosts.length}<Slot items={data.afterPosts} {t} />{/if}
+{#if data.afterPosts.length}<Slot items={data.afterPosts} smilies={data.smilies} {t} />{/if}
 <div class="topic-actions">
   {#if data.topic.canReply}<a class="button-link" href={urls.posting.reply(data.topic.id)}>{t("posting-reply")}</a>{:else if data.topic.locked}<p class="muted">{t("topic-locked-hint")}</p>{/if}
   {#if data.topic.canModerate}<a href={urls.modcp(data.topic.id)}>{t("modcp-link")}</a>{/if}

@@ -59,7 +59,8 @@ export type SlotItem =
       fields: {
         name: string;
         label: string;
-        type: "textarea" | "text" | "hidden";
+        /** "editor" is the core's post editor (#228), for the text of a post. */
+        type: "editor" | "textarea" | "text" | "hidden";
         value?: string;
         required?: boolean;
       }[];

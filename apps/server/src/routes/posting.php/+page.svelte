@@ -6,8 +6,7 @@
   import { browser } from "$app/env";
   import { page } from "$app/state";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
-  import MentionSuggestions from "#lib/components/MentionSuggestions.svelte";
-  import SmileyPicker from "#lib/components/SmileyPicker.svelte";
+  import Editor from "#lib/components/Editor.svelte";
   import { links } from "#lib/links.ts";
 
   let { data, form } = $props();
@@ -49,30 +48,9 @@
   // Named actions keep the mode and ids in the query string (?mode=…&t=…&/submit).
   const action = (name: string) => `${page.url.search}&/${name}`;
 
-  // BBCode toolbar: an enhancement, shown only once JavaScript runs.
+  // Set once JavaScript runs.
   let enhanced = $state(false);
-  let textarea: HTMLTextAreaElement | undefined = $state();
   onMount(() => (enhanced = true));
-  const TAGS = [
-    { tag: "b", label: "B" },
-    { tag: "i", label: "I" },
-    { tag: "u", label: "U" },
-    { tag: "quote", label: "„”" },
-    { tag: "code", label: "</>" },
-    // Words, not "URL"/"IMG": the visible text must match the accessible name (WCAG 2.5.3).
-    { tag: "url", label: null },
-    { tag: "img", label: null },
-  ];
-  function wrap(tag: string) {
-    const el = textarea;
-    if (!el) return;
-    const { selectionStart: a, selectionEnd: b, value } = el;
-    const open = `[${tag}]`;
-    const close = `[/${tag}]`;
-    el.setRangeText(`${open}${value.slice(a, b)}${close}`, a, b, "select");
-    el.setSelectionRange(a + open.length, b + open.length);
-    el.focus();
-  }
 </script>
 
 {#snippet pollFields(poll: NonNullable<typeof values.poll>)}
@@ -175,32 +153,17 @@
       </select>
     {/if}
 
-    <label for="source">{t("posting-body")}</label>
-    <div class="editor">
-      {#if enhanced}
-        <!-- It stays in view while a long post scrolls. Pressing a button leaves the cursor in the
-             text, so a phone's keyboard stays open. -->
-        <div class="editor-bar">
-          <div class="toolbar" role="toolbar" tabindex="-1" aria-label={t("posting-toolbar")} aria-controls="source" onmousedown={(e) => e.preventDefault()}>
-            {#each TAGS as b (b.tag)}
-              <button type="button" class="secondary" onclick={() => wrap(b.tag)} aria-label={b.label ? t(`posting-tag-${b.tag}`) : undefined}>{b.label ?? t(`posting-tag-${b.tag}`)}</button>
-            {/each}
-          </div>
-          <MentionSuggestions {textarea} {t} />
-        </div>
-      {/if}
-      <textarea
-        id="source"
-        name="source"
-        rows="14"
-        required
-        maxlength={data.maxLength}
-        bind:this={textarea}
-        aria-describedby={form?.problem ? "posting-error source-hint" : "source-hint"}
-      >{values.source}</textarea>
-    </div>
-    <SmileyPicker smilies={data.smilies} {textarea} {enhanced} {t} />
-    <p class="muted" id="source-hint">{t("posting-bbcode-hint")} {t("posting-mention-hint")} <a href="/faq/bbcode" target="_blank">{t("posting-bbcode-guide")}</a></p>
+    <Editor
+      label={t("posting-body")}
+      value={values.source}
+      rows={14}
+      maxlength={data.maxLength}
+      required
+      mentions
+      smilies={data.smilies}
+      errorId={form?.problem ? "posting-error" : undefined}
+      {t}
+    />
 
     <div class="actions">
       <button type="submit" name="intent" value="submit">{data.mode === "editpost" ? t("posting-save") : t("posting-submit")}</button>
