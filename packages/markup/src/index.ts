@@ -13,5 +13,6 @@ export {
   type Smiley,
   safeUrl,
   sizeClass,
+  smileyUrl,
 } from "./render.ts";
 export { excerpt, toPlainText } from "./text.ts";

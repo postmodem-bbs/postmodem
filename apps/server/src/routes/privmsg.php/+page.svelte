@@ -1,13 +1,18 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { translator } from "@postmodem/i18n";
+  import { onMount } from "svelte";
   import { page } from "$app/state";
   import Pagination from "#lib/components/Pagination.svelte";
+  import SmileyPicker from "#lib/components/SmileyPicker.svelte";
   import { formatDateTime, isoDate } from "#lib/format.ts";
 
   let { data, form } = $props();
   const t = $derived(translator(data.locale));
   const sent = $derived(page.url.searchParams.get("sent") === "1");
+  let textarea: HTMLTextAreaElement | undefined = $state();
+  let enhanced = $state(false);
+  onMount(() => (enhanced = true));
 </script>
 
 <svelte:head>
@@ -87,7 +92,8 @@
     <label for="subject">{t("pm-subject")}</label>
     <input id="subject" name="subject" maxlength="100" required autocomplete="off" defaultValue={form?.values?.subject ?? data.values.subject} />
     <label for="source">{t("posting-body")}</label>
-    <textarea id="source" name="source" rows="12" required maxlength={data.maxLength}>{form?.values?.source ?? data.values.source}</textarea>
+    <textarea id="source" name="source" rows="12" required maxlength={data.maxLength} bind:this={textarea}>{form?.values?.source ?? data.values.source}</textarea>
+    <SmileyPicker smilies={data.smilies} {textarea} {enhanced} {t} />
     <p class="muted">{t("posting-bbcode-hint")} <a href="/faq/bbcode" target="_blank">{t("posting-bbcode-guide")}</a></p>
     <div class="actions">
       <button type="submit" name="intent" value="submit">{t("pm-send")}</button>

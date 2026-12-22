@@ -371,3 +371,14 @@ test("the word censor: Tom's word is shown as asterisks, and search still finds 
   await page.reload();
   await expectNoAxeViolations(page);
 });
+
+test("smilies: in posts, under the message box, and all of them on their page (#139)", async ({ page }) => {
+  await signInAs(page, "Kasia");
+  await openTopic(page, "English corner", "All the smilies we have");
+  await expect(page.locator("article.post").first().locator(".post-body img.smiley")).toHaveCount(4);
+  await page.getByRole("link", { name: "Reply" }).first().click();
+  await expect(page.getByRole("toolbar", { name: "Smilies" }).getByRole("button")).toHaveCount(21);
+  await page.goto("/smilies");
+  await expect(page.locator("tbody tr").filter({ hasText: ":mrgreen:" })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

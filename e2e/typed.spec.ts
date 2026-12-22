@@ -45,7 +45,7 @@ test("a post typed before the script starts is kept, with the cursor", async ({ 
   await body.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 5));
   await start();
   // The toolbar is there only with the script.
-  await expect(page.getByRole("toolbar")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
   await expect(body).toHaveValue("Hello world");
   await expect(page.getByLabel("Topic title")).toHaveValue("Typed early");
   await page.keyboard.type(",");

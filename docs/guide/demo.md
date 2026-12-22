@@ -154,6 +154,9 @@ Use a normal window and a private window to be two people at once.
     where Tom wrote a ruder word. Search for `fiddlesticks`: it is found, and still shown as
     asterisks. As `Admin`, **Admin** → **Word censor**: delete the word and the topic reads as
     Tom wrote it, or add another, with `*` for any letters.
+18. **Smilies.** "English corner" → "All the smilies we have". Reply: the smilies are under the
+    message box, and **More smilies** shows the rest. As `Admin`, **Admin** → **Smilies**: change
+    their order, add your own, or import a phpBB2 pack.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

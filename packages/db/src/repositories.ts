@@ -2109,6 +2109,16 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         (r): Smiley => ({ id: r.id, code: r.code, image: r.image, emotion: r.emotion, position: r.position }),
       );
     },
+    async update(id, patch) {
+      if (Object.keys(patch).length)
+        await db.updateTable("smilies").set(patch).where("id", "=", id).execute();
+    },
+    async delete(id) {
+      await db.deleteFrom("smilies").where("id", "=", id).execute();
+    },
+    async deleteAll() {
+      await db.deleteFrom("smilies").execute();
+    },
   };
 
   const sessions: Repositories["sessions"] = {

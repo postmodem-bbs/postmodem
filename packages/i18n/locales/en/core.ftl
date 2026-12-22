@@ -1178,3 +1178,89 @@ setting-login-security-auth-minPasswordLength-help = Applies to new passwords. M
 setting-login-security-auth-requireLettersAndNumbers = New passwords need both letters and numbers
 setting-login-security-auth-bindSessionIp = Sign members out when their IP address changes
 setting-login-security-auth-bindSessionIp-help = Phones change address often, so members who use one will have to sign in again and again.
+
+## Smilies (#139)
+smilies-title = Smilies
+smilies-intro = Type a code in a post, a signature or a private message, and the picture is shown in its place. A code needs a space before and after it, or the start or end of the text.
+smilies-more = More smilies
+smilies-image = Image
+smilies-codes = Codes
+smilies-description = Description
+smilies-none = This board has no smilies.
+smiley-smile = Smile
+smiley-wink = Wink
+smiley-grin = Grin
+smiley-sad = Sad
+smiley-lol = Laughing
+smiley-cool = Cool
+smiley-razz = Tongue out
+smiley-surprised = Surprised
+smiley-shock = Shocked
+smiley-confused = Confused
+smiley-mad = Angry
+smiley-oops = Embarrassed
+smiley-cry = Crying
+smiley-evil = Evil
+smiley-twisted = Twisted
+smiley-roll = Rolling eyes
+smiley-neutral = Neutral
+smiley-mrgreen = Mr. Green
+smiley-exclaim = Exclamation mark
+smiley-question = Question mark
+smiley-idea = Idea
+smiley-arrow = Arrow
+admin-smilies = Smilies
+admin-smilies-intro = Codes that turn into pictures in posts, signatures and private messages. The first 20 pictures are shown next to the message box, in this order.
+admin-smilies-code = Code
+admin-smilies-code-hint = What members type, such as :beer:. Several codes may have the same image.
+admin-smilies-description-hint = What the picture shows, such as "Cheers". Screen readers read it out instead of the picture.
+admin-smilies-new-image = New image (empty: keep the current one)
+admin-smilies-image-hint = PNG, GIF, JPEG or WebP, up to 128 KB and 200 × 200 pixels.
+admin-smilies-place = Place in the list
+admin-smilies-edit = Edit
+admin-smilies-edit-named = Edit: { $code }
+admin-smilies-move-up-named = Move up: { $code }
+admin-smilies-move-down-named = Move down: { $code }
+admin-smilies-delete = Delete
+admin-smilies-delete-named = Delete: { $code }
+admin-smilies-create = Add a smiley
+admin-smilies-built-in = Built-in smilies
+admin-smilies-built-in-hint = { $count ->
+    [one] Adds 1 smiley that comes with Postmodem and isn't on the list.
+   *[other] Adds { $count } smilies that come with Postmodem and aren't on the list.
+}
+admin-smilies-built-in-submit = Add the built-in smilies
+admin-smilies-import = Import a pack
+admin-smilies-import-files = ZIP file, or the .pak file and its images
+admin-smilies-import-hint = A phpBB2 smiley pack, up to 512 KB at a time. Import a larger one in parts: the .pak file with some of the images each time. Images without a .pak file get their names as codes, so beer.gif becomes :beer:.
+admin-smilies-import-replace = Replace smilies that have the same code
+admin-smilies-import-submit = Import
+admin-smilies-imported = Added: { $added }. Replaced: { $replaced }. Already on the list and kept: { $kept }.
+admin-smilies-import-without-image = { $count ->
+    [one] 1 image is missing or can't be used, so its smilies were skipped: { $names }
+   *[other] { $count } images are missing or can't be used, so their smilies were skipped, among them: { $names }
+}
+admin-smilies-import-unreadable = { $count ->
+    [one] 1 line or code couldn't be read.
+   *[other] { $count } lines or codes couldn't be read.
+}
+admin-smilies-export = Export
+admin-smilies-export-hint = A ZIP file with smilies.pak and the images, for another Postmodem or phpBB2 board.
+admin-smilies-export-submit = Download smilies.zip
+admin-smilies-delete-all = Delete all smilies
+admin-smilies-delete-all-hint = Posts show the codes as text again. Export the smilies first if you may want them back.
+admin-smilies-delete-all-confirm = Yes, delete every smiley
+admin-smilies-error-code = Write a code of up to 50 characters, without "=+:".
+admin-smilies-error-duplicate = Another smiley has this code.
+admin-smilies-error-place = Write a place that is on the list.
+admin-smilies-error-full = The list holds up to 1,000 smilies. Delete one to add another.
+admin-smilies-error-missing = This smiley is no longer on the list. Reload the page.
+admin-smilies-error-confirm = Tick the box to delete every smiley.
+admin-smilies-error-image-empty = Choose an image.
+admin-smilies-error-image-large = The image is larger than 128 KB.
+admin-smilies-error-image-type = The image must be a PNG, GIF, JPEG or WebP file.
+admin-smilies-error-image-dimensions = The image is larger than 200 × 200 pixels.
+admin-smilies-error-empty = Choose a ZIP file, a .pak file or images.
+admin-smilies-error-pack-large = The pack is too large: up to 8 MB unpacked, with images up to 128 KB each.
+admin-smilies-error-pack-unreadable = The ZIP file couldn't be read.
+admin-smilies-error-pack-several = There is more than one .pak file. Import them one at a time.

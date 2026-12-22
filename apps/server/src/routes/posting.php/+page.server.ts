@@ -2,6 +2,7 @@
 // /posting.php — phpBB2's URL for every way of writing (M2 slice 1):
 //   ?mode=newtopic&f=ID   ?mode=reply&t=ID   ?mode=quote&p=ID   ?mode=editpost&p=ID
 //   ?mode=delete&p=ID (asks first; deleting is a POST)
+//   ?mode=smilies (phpBB2's "more smilies" window: the smilies' own page now, #139)
 // The rules live in @postmodem/core (posting.ts, polls.ts); this page only collects the form and
 // shows what the core says. Plain forms; the toolbar and preview are enhancements.
 // A topic's poll (#137) is part of the new-topic form and of the first post's edit form, as in
@@ -34,6 +35,7 @@ import { afterPost } from "#lib/server/notifications.ts";
 import { quoteSource } from "#lib/server/posting.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import { indexPosts, searchPlan } from "#lib/server/search.ts";
+import { editorSmilies } from "#lib/server/smilies.ts";
 import type { Actions, PageServerLoad, RequestEvent } from "./$types";
 
 type Mode = "newtopic" | "reply" | "quote" | "editpost" | "delete";
@@ -158,6 +160,7 @@ async function context(event: Pick<RequestEvent, "url" | "locals">) {
 }
 
 export const load: PageServerLoad = async (event) => {
+  if (event.url.searchParams.get("mode") === "smilies") redirect(301, "/smilies");
   const { mode, node, topic, post } = await context(event);
   const { repos } = event.locals.ctx.db;
   const classic =
@@ -211,6 +214,7 @@ export const load: PageServerLoad = async (event) => {
           ] as TopicType[])
         : [],
     values,
+    smilies: await editorSmilies(event.locals.ctx),
     maxLength: event.locals.ctx.settings.get(maxPostLength),
     poll: {
       editable: pollEditable,

@@ -51,6 +51,24 @@ replacement, for everyone.
   in a topic's own address when the board uses addresses with titles.
 - A change reaches every page within a few seconds, and is recorded in the audit log.
 
+## Smilies
+
+Under **Admin** → **Smilies** (`/admin/smilies`, for those who may change board settings) you
+add, change, order and delete smilies: a code such as `:beer:`, an image and a description,
+which screen readers read out. The first 20 images are under the message box, and `/smilies`
+lists them all.
+
+- **Images** are PNG, GIF, JPEG or WebP, up to 128 KB and 200 × 200 pixels, kept in
+  `/data/uploads/smilies`. Several codes may share an image.
+- **Import a pack** takes a phpBB2 smiley pack: a ZIP file, or the `.pak` file together with its
+  images. Codes the board already has are kept unless you choose to replace them. An image that
+  isn't in the pack is looked up among the board's own. Images without a `.pak` file get their
+  names as codes. One upload may be up to 512 KB, so import a larger pack in parts.
+- **Export** downloads the smilies in the same form: `smilies.pak` and the images in a ZIP file.
+- **Built-in smilies** adds the ones that come with Postmodem and aren't on the list.
+- A change reaches every page within a few seconds, older posts included, and is recorded in
+  the audit log.
+
 ## Backups
 
 **Solo (SQLite):** `postmodem backup` writes a consistent copy while the board runs (SQLite

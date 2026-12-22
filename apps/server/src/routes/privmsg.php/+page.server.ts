@@ -19,6 +19,7 @@ import { normaliseStart } from "#lib/pagination.ts";
 import { afterMessage } from "#lib/server/notifications.ts";
 import { quoteSource } from "#lib/server/posting.ts";
 import { readerOf } from "#lib/server/reader.ts";
+import { editorSmilies } from "#lib/server/smilies.ts";
 import type { Actions, PageServerLoad, RequestEvent } from "./$types";
 
 const PER_PAGE = 25;
@@ -75,7 +76,12 @@ export const load: PageServerLoad = async (event) => {
       };
     }
     if (!locals.perms.can("pm.send", null)) error(403, "Forbidden");
-    return { mode: "post" as const, values, maxLength: locals.ctx.settings.get(maxPostLength) };
+    return {
+      mode: "post" as const,
+      values,
+      smilies: await editorSmilies(locals.ctx),
+      maxLength: locals.ctx.settings.get(maxPostLength),
+    };
   }
 
   const folder = url.searchParams.get("folder") === "sent" ? "sent" : "inbox";

@@ -37,6 +37,7 @@ import {
 import { INSTALLED_PACKAGES, packagePermissions } from "./packages.ts";
 import { seedDefaultRanks } from "./ranks.ts";
 import { RELEASES, releaseBbcode } from "./release-notes.ts";
+import { addBuiltInSmilies } from "./smilies.ts";
 
 /**
  * Demo members (not Admin) can sign in with this password, to try what registered users and
@@ -75,16 +76,7 @@ export async function seedDemo(
       return t;
     };
 
-    const smilies: [string, string, string][] = [
-      [":-)", "smile.svg", "Uśmiech"],
-      [";-)", "wink.svg", "Mrugnięcie"],
-      [":-D", "grin.svg", "Szeroki uśmiech"],
-      [":-(", "sad.svg", "Smutek"],
-      [":lol:", "lol.svg", "Śmiech"],
-      ["8-)", "cool.svg", "Fajnie"],
-    ];
-    for (const [i, [code, image, emotion]] of smilies.entries())
-      await r.smilies.create({ code, image, emotion, position: i });
+    await addBuiltInSmilies(r, locale);
 
     const admin = await r.users.create({ username: "Admin", email: "admin@example.invalid", createdAt: t });
     const lukasz = await r.users.create({

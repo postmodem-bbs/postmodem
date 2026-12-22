@@ -13,7 +13,7 @@ async function openEditor(page: Page) {
   await signIn(page, "retro_fan", "postmodem-demo");
   await page.goto(NEW_TOPIC);
   // There only once the script runs.
-  await expect(page.getByRole("toolbar")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
   return page.getByRole("textbox", { name: "Message" });
 }
 
@@ -23,7 +23,7 @@ test.describe("on a phone", () => {
 
   test("the toolbar is one row and stays in view; the page doesn't scroll sideways", async ({ page }) => {
     const body = await openEditor(page);
-    const toolbar = page.getByRole("toolbar");
+    const toolbar = page.getByRole("toolbar", { name: "Formatting" });
     const tops = await toolbar
       .getByRole("button")
       .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().top));
@@ -102,9 +102,9 @@ test("a poll unfolded before the script starts stays unfolded", async ({ page })
   await expect(page.locator("footer.site-footer")).toBeVisible();
   await page.getByText("Add a poll", { exact: true }).click();
   await expect(page.getByLabel("Question")).toBeVisible();
-  await expect(page.getByRole("toolbar")).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: "Formatting" })).toHaveCount(0);
   release();
-  await expect(page.getByRole("toolbar")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
   await expect(page.getByLabel("Question")).toBeVisible();
 });
 

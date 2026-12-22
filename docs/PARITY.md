@@ -86,7 +86,7 @@ and everything above Core must be switchable off, as in Przemo.
 | FrEaK & l33t text buttons | Add-on `fun-bbcode` | Editor-side text transforms |
 | HTML in posts, allowed tags; HTML per role (admin/jr admin/mod) | Dropped → reworked | No HTML in posts. Custom BBCodes carry a capability for who may use them, so staff can have their own tags that render for everyone |
 | BBCode/smilies restricted for guests; max smilies per post | Setting | |
-| Smilies (+ ACP manager, path) | Module `editor` | Packs importable from the legacy `smilies` table |
+| Smilies (+ ACP manager, path) | Core | Picker in the editor, admin page, phpBB2 `.pak` packs with their images; the importer brings the `smilies` table |
 | Quick reply (last page only, hidden for guests, expiry option) | Core | Same editor, collapsed |
 | Word censor | Core | Words and replacements the admins edit, applied where text is shown; the stored text is kept |
 | Admins/mods see the censored original | Package `censor-bypass` | Capability `censor.bypass` |

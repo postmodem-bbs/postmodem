@@ -52,6 +52,7 @@ import {
 import { createPlatform, type Platform } from "./platform.ts";
 import { type BoardFields, boardFields } from "./profile-fields.ts";
 import { rebuildSearch, searchPlan } from "./search.ts";
+import { type BoardSmilies, boardSmilies } from "./smilies.ts";
 
 export interface AppContext {
   config: Config;
@@ -61,6 +62,8 @@ export interface AppContext {
   renderer: Renderer;
   /** The word censor (#138), for titles, subjects and other text the renderer doesn't see. */
   censor: BoardCensor;
+  /** The smilies (#139), reloaded with the settings. */
+  smilies: BoardSmilies;
   capabilities: CapabilityRegistry;
   /** Progressive delays, shared by every replica through the database (core throttle.ts). */
   throttles: {
@@ -230,13 +233,15 @@ export async function createContext(opts: {
   );
 
   const censor = boardCensor(settings);
+  const smilies = boardSmilies(db.repos);
   const ctx: AppContext = {
     config,
     loaded,
     db,
     settings,
-    renderer: createRenderer(db.repos, packages.renderTags, censor),
+    renderer: createRenderer(db.repos, packages.renderTags, censor, smilies),
     censor,
+    smilies,
     capabilities,
     throttles: {
       login: new Throttle(LOGIN_POLICY, db.repos.throttle, "login"),
@@ -286,6 +291,7 @@ export async function createContext(opts: {
         try {
           for (const p of await settings.reload()) log.warn(p);
           await profileFields.reload();
+          await smilies.reload();
           extensions.scan();
           const { version } = searchPlan(packages.searchContributions());
           if (await db.repos.search.scheduleRebuild(version)) worker.nudge();

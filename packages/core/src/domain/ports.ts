@@ -386,8 +386,13 @@ export interface RankRepository {
 }
 
 export interface SmileyRepository {
+  /** Refuses a code that is already taken. */
   create(smiley: WithOptionalId<Smiley>): Promise<Smiley>;
+  /** In the order the board shows them. */
   all(): Promise<Smiley[]>;
+  update(id: Id, patch: Partial<Omit<Smiley, "id">>): Promise<void>;
+  delete(id: Id): Promise<void>;
+  deleteAll(): Promise<void>;
 }
 
 export interface PollRepository {

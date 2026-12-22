@@ -1202,3 +1202,90 @@ setting-login-security-auth-minPasswordLength-help = Dotyczy nowych haseł. Doty
 setting-login-security-auth-requireLettersAndNumbers = Nowe hasło musi zawierać litery i cyfry
 setting-login-security-auth-bindSessionIp = Wylogowuj użytkowników po zmianie adresu IP
 setting-login-security-auth-bindSessionIp-help = Telefony często zmieniają adres, więc korzystające z nich osoby będą musiały logować się wciąż na nowo.
+
+## Emotikony (#139)
+smilies-title = Emotikony
+smilies-intro = Wpisz kod w poście, podpisie lub prywatnej wiadomości, a w jego miejscu pojawi się obrazek. Przed kodem i po nim musi być odstęp albo początek lub koniec tekstu.
+smilies-more = Więcej emotikon
+smilies-image = Obrazek
+smilies-codes = Kody
+smilies-description = Opis
+smilies-none = To forum nie ma emotikon.
+smiley-smile = Uśmiech
+smiley-wink = Mrugnięcie
+smiley-grin = Szeroki uśmiech
+smiley-sad = Smutek
+smiley-lol = Śmiech
+smiley-cool = Fajnie
+smiley-razz = Wystawiony język
+smiley-surprised = Zaskoczenie
+smiley-shock = Szok
+smiley-confused = Zmieszanie
+smiley-mad = Złość
+smiley-oops = Zawstydzenie
+smiley-cry = Płacz
+smiley-evil = Zły
+smiley-twisted = Diabelski uśmiech
+smiley-roll = Przewracanie oczami
+smiley-neutral = Obojętność
+smiley-mrgreen = Pan Zielony
+smiley-exclaim = Wykrzyknik
+smiley-question = Znak zapytania
+smiley-idea = Pomysł
+smiley-arrow = Strzałka
+admin-smilies = Emotikony
+admin-smilies-intro = Kody zamieniane na obrazki w postach, podpisach i prywatnych wiadomościach. Pierwsze 20 obrazków widać przy polu wiadomości, w tej kolejności.
+admin-smilies-code = Kod
+admin-smilies-code-hint = To, co wpisują użytkownicy, na przykład :piwo:. Kilka kodów może mieć ten sam obrazek.
+admin-smilies-description-hint = Co przedstawia obrazek, na przykład „Na zdrowie”. Czytniki ekranu odczytują to zamiast obrazka.
+admin-smilies-new-image = Nowy obrazek (puste: zostaje obecny)
+admin-smilies-image-hint = PNG, GIF, JPEG lub WebP, do 128 KB i 200 × 200 pikseli.
+admin-smilies-place = Miejsce na liście
+admin-smilies-edit = Edytuj
+admin-smilies-edit-named = Edytuj: { $code }
+admin-smilies-move-up-named = W górę: { $code }
+admin-smilies-move-down-named = W dół: { $code }
+admin-smilies-delete = Usuń
+admin-smilies-delete-named = Usuń: { $code }
+admin-smilies-create = Dodaj emotikonę
+admin-smilies-built-in = Wbudowane emotikony
+admin-smilies-built-in-hint = { $count ->
+    [one] Dodaje 1 emotikonę dołączoną do Postmodem, której nie ma na liście.
+    [few] Dodaje { $count } emotikony dołączone do Postmodem, których nie ma na liście.
+   *[other] Dodaje { $count } emotikon dołączonych do Postmodem, których nie ma na liście.
+}
+admin-smilies-built-in-submit = Dodaj wbudowane emotikony
+admin-smilies-import = Importuj paczkę
+admin-smilies-import-files = Plik ZIP albo plik .pak i jego obrazki
+admin-smilies-import-hint = Paczka emotikon z phpBB2, do 512 KB naraz. Większą importuj w częściach: za każdym razem plik .pak i część obrazków. Obrazki bez pliku .pak dostają kody od swoich nazw, więc piwo.gif to :piwo:.
+admin-smilies-import-replace = Zastąp emotikony o tym samym kodzie
+admin-smilies-import-submit = Importuj
+admin-smilies-imported = Dodane: { $added }. Zastąpione: { $replaced }. Już na liście i zachowane: { $kept }.
+admin-smilies-import-without-image = { $count ->
+    [one] Brakuje 1 obrazka lub nie można go użyć, więc jego emotikony pominięto: { $names }
+   *[other] Brakuje { $count } obrazków lub nie można ich użyć, więc ich emotikony pominięto, między innymi: { $names }
+}
+admin-smilies-import-unreadable = { $count ->
+    [one] Nie udało się odczytać 1 wiersza lub kodu.
+   *[other] Nie udało się odczytać { $count } wierszy lub kodów.
+}
+admin-smilies-export = Eksport
+admin-smilies-export-hint = Plik ZIP z plikiem smilies.pak i obrazkami, dla innego forum Postmodem lub phpBB2.
+admin-smilies-export-submit = Pobierz smilies.zip
+admin-smilies-delete-all = Usuń wszystkie emotikony
+admin-smilies-delete-all-hint = W postach znów będzie widać kody jako tekst. Jeśli emotikony mogą się jeszcze przydać, najpierw je wyeksportuj.
+admin-smilies-delete-all-confirm = Tak, usuń każdą emotikonę
+admin-smilies-error-code = Wpisz kod do 50 znaków, bez „=+:”.
+admin-smilies-error-duplicate = Inna emotikona ma ten kod.
+admin-smilies-error-place = Wpisz miejsce, które jest na liście.
+admin-smilies-error-full = Lista mieści do 1000 emotikon. Usuń jedną, aby dodać kolejną.
+admin-smilies-error-missing = Tej emotikony nie ma już na liście. Odśwież stronę.
+admin-smilies-error-confirm = Zaznacz pole, aby usunąć wszystkie emotikony.
+admin-smilies-error-image-empty = Wybierz obrazek.
+admin-smilies-error-image-large = Obrazek ma ponad 128 KB.
+admin-smilies-error-image-type = Obrazek musi być plikiem PNG, GIF, JPEG lub WebP.
+admin-smilies-error-image-dimensions = Obrazek jest większy niż 200 × 200 pikseli.
+admin-smilies-error-empty = Wybierz plik ZIP, plik .pak lub obrazki.
+admin-smilies-error-pack-large = Paczka jest za duża: do 8 MB po rozpakowaniu, a każdy obrazek do 128 KB.
+admin-smilies-error-pack-unreadable = Nie udało się odczytać pliku ZIP.
+admin-smilies-error-pack-several = Jest więcej niż jeden plik .pak. Importuj je pojedynczo.
