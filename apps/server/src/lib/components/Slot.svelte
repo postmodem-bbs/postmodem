@@ -4,8 +4,21 @@
 <script lang="ts">
   import type { SlotItem } from "@postmodem/core";
   import type { Translate } from "@postmodem/i18n";
+  import type { EditorSmilies } from "#lib/smilies.ts";
+  import Editor from "./Editor.svelte";
 
-  let { items, t, inline = false }: { items: SlotItem[]; t: Translate; inline?: boolean } = $props();
+  let {
+    items,
+    t,
+    inline = false,
+    smilies = null,
+  }: {
+    items: SlotItem[];
+    t: Translate;
+    inline?: boolean;
+    /** For "editor" fields. */
+    smilies?: EditorSmilies | null;
+  } = $props();
 </script>
 
 {#each items as item (item.key)}
@@ -19,6 +32,8 @@
       {#each item.fields as field (field.name)}
         {#if field.type === "hidden"}
           <input type="hidden" name={field.name} value={field.value ?? ""} />
+        {:else if field.type === "editor"}
+          <Editor id={`${item.key}-${field.name}`} name={field.name} label={t(field.label)} value={field.value ?? ""} rows={5} required={field.required} mentions {smilies} {t} />
         {:else}
           <label for={`${item.key}-${field.name}`}>{t(field.label)}</label>
           {#if field.type === "textarea"}

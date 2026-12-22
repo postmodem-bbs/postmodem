@@ -9,6 +9,9 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- One editor for posts, private messages, quick reply and signatures. All of them have the
+  formatting buttons and smilies, and quick reply suggests names after `@`. New buttons: list,
+  numbered list, text colour and text size (#229).
 - Smilies are under the message box of posts and private messages: pick one and its code is
   written where you were typing. `/smilies` lists them all. Administrators add, order and delete
   them under **Admin** → **Smilies**, and import or export phpBB2 packs (`.pak` with its images).

@@ -2,6 +2,7 @@
 // A member's profile, preferences and account deletion, shared by /account (the member's own)
 // and /admin/users/[id] (an admin editing someone else's, #136), so both pages check and save
 // them the same way.
+
 import {
   boardDateFormat,
   boardTimeZone,
@@ -24,6 +25,7 @@ import { dateFormat, language } from "./platform.ts";
 import { fieldInputs, monthNames, readFieldInputs, writeFieldInputs } from "./profile-fields.ts";
 import { readerOf } from "./reader.ts";
 import { signatureProblem, signatureRules } from "./signatures.ts";
+import { editorSmilies } from "./smilies.ts";
 
 type Ctx = App.Locals["ctx"];
 
@@ -59,6 +61,7 @@ export async function profileSection(locals: App.Locals, user: User) {
     // With signatures off (#135) the member's is kept, but neither shown nor editable.
     signatures: signatures.shown,
     signatureMax: signatures.max,
+    smilies: signatures.shown ? await editorSmilies(ctx) : null,
     signatureHtml:
       user.signatureSource && signatures.shown
         ? await ctx.renderer.preview(user.signatureSource, readerOf(locals))

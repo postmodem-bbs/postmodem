@@ -403,7 +403,7 @@ disabled, which is how we keep feature parity with Przemo.
 |---|---|---|
 | `core` | vanilla phpBB2: forums, topics, posts, users, groups, sessions, settings | Node tree, audit log, roles, typed settings |
 | `auth` | login, sessions_keys, autologin | Argon2id, passkeys/WebAuthn, TOTP 2FA, OIDC providers, legacy-hash rehash-on-login |
-| `editor` | posting, BBCode, smilies, quick reply | BBCode, per-role tag toggles, `[hide]` until reply (enforced on the server), drafts autosave, preview, mentions, emoji + custom smilies |
+| `editor` | BBCode extras | Per-role tag toggles, `[hide]` until reply (enforced on the server), drafts autosave. The editor itself is core, one for posts, private messages, quick reply and signatures: vanilla BBCode, smilies, preview, mentions ([PACKAGES.md §0.1](PACKAGES.md), [ADR 0032](adr/0032-mentions-in-core-no-markdown.md)) |
 | `polls` | vote_* | Multiple choice, close date, results visibility rules |
 | `attachments` | Attachment Mod, quotas, extension groups | Content-type sniffing, image resize/strip EXIF, S3 storage |
 | `profiles` | custom fields, avatars, photos, signatures, gender | Field builder in core, privacy per field, alt text for images ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |

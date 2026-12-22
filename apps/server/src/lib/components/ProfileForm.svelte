@@ -4,6 +4,7 @@
 <script lang="ts">
   import type { Translate } from "@postmodem/i18n";
   import type { ProfileSection } from "#lib/server/members.ts";
+  import Editor from "./Editor.svelte";
   import FieldInputs from "./FieldInputs.svelte";
 
   interface FormResult {
@@ -23,15 +24,18 @@
   {#if form?.section === "profile" && form.saved}<p class="notice" role="status">{t("account-saved")}</p>{/if}
   <FieldInputs fields={profile.fields} months={profile.months} {errors} {typed} {t} />
   {#if profile.signatures}
-    <label for="signature">{t("account-signature")}</label>
-    <textarea
+    <Editor
       id="signature"
       name="signature"
-      rows="4"
+      label={t("account-signature")}
+      value={v.signature}
+      rows={4}
       maxlength={profile.signatureMax}
-      aria-invalid={errors.signature ? "true" : undefined}
-      aria-describedby={errors.signature ? "signature-error signature-hint" : "signature-hint"}>{v.signature}</textarea>
-    <p class="muted" id="signature-hint">{t("posting-bbcode-hint")}</p>
+      smilies={profile.smilies}
+      invalid={Boolean(errors.signature)}
+      errorId={errors.signature ? "signature-error" : undefined}
+      {t}
+    />
     {#if errors.signature}<p class="field-error" id="signature-error">{t("account-error-signature", { max: profile.signatureMax })}</p>{/if}
     {#if profile.signatureHtml}
       <div class="signature-preview">

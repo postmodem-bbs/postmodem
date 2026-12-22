@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A topic, in any URL style (ADR 0012): /viewtopic.php?t=ID&start=N, /t/ID-slug?page=N or
 // /topic/slug?page=N all land here (hooks.ts) and are redirected to the canonical one.
+
 import { endPoll, type User, votePoll } from "@postmodem/core";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { loadTopic, POSTS_PER_PAGE, topicRef } from "#lib/server/board.ts";
@@ -13,6 +14,7 @@ import { TOPIC_VIEWS } from "#lib/server/platform.ts";
 import { shownFields } from "#lib/server/profile-fields.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import { signatureRules } from "#lib/server/signatures.ts";
+import { editorSmilies } from "#lib/server/smilies.ts";
 import { requestedStart } from "#lib/urls.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -106,6 +108,10 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
       html: locals.ctx.renderer.forReader(p.html, locals.user?.username ?? null, messages),
     })),
     afterPosts,
+    // Only for a page that has an editor on it (quick reply).
+    smilies: afterPosts.some((i) => i.kind === "form" && i.fields.some((f) => f.type === "editor"))
+      ? await editorSmilies(locals.ctx)
+      : null,
     watching,
   };
 };

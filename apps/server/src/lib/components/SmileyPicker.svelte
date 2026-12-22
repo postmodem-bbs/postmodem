@@ -4,7 +4,9 @@
      arrow keys inside (a toolbar), so the way from the text to "Post" stays short. -->
 <script lang="ts">
   import type { Translate } from "@postmodem/i18n";
+  import { tick } from "svelte";
   import { preloadData } from "$app/navigation";
+  import { roving } from "#lib/roving.ts";
   import { type EditorSmilies, type ShownSmiley, spacedSmiley } from "#lib/smilies.ts";
 
   let {
@@ -17,8 +19,6 @@
   /** Every smiley, once "More smilies" has fetched them. */
   let all = $state<ShownSmiley[] | null>(null);
   let bar: HTMLElement | undefined = $state();
-  /** The button that Tab reaches. */
-  let current = $state(0);
   const shown = $derived(all ?? smilies.first);
 
   function insert(code: string) {
@@ -35,7 +35,8 @@
       if (page.type === "loaded" && page.status === 200) {
         all = (page.data as { smilies: ShownSmiley[] }).smilies;
         // "More" is gone: the first of what it brought takes its place.
-        focus(smilies.first.length);
+        await tick();
+        bar?.querySelectorAll("button")[smilies.first.length]?.focus();
         return;
       }
     } catch {
@@ -44,19 +45,6 @@
     window.open("/smilies", "_blank", "noopener");
   }
 
-  function focus(index: number) {
-    current = index;
-    // After the new buttons are there.
-    requestAnimationFrame(() => bar?.querySelectorAll("button")[index]?.focus());
-  }
-
-  function onkeydown(e: KeyboardEvent) {
-    const last = shown.length - 1 + (smilies.more && !all ? 1 : 0);
-    const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: last }[e.key];
-    if (next === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
-    e.preventDefault();
-    focus(next > last ? 0 : next < 0 ? last : next);
-  }
 </script>
 
 {#if smilies.first.length}
@@ -68,16 +56,16 @@
       role="toolbar"
       tabindex="-1"
       aria-label={t("smilies-title")}
-      aria-controls="source"
+      aria-controls={textarea?.id}
       bind:this={bar}
-      {onkeydown}
       onmousedown={(e) => e.preventDefault()}
+      {@attach roving}
     >
-      {#each shown as s, i (s.url)}
-        <button type="button" class="secondary" tabindex={i === current ? 0 : -1} title={s.codes[0]} onfocus={() => (current = i)} onclick={() => insert(s.codes[0]!)}><img src={s.url} alt={s.description} loading="lazy" /></button>
+      {#each shown as s (s.url)}
+        <button type="button" class="secondary" title={s.codes[0]} onclick={() => insert(s.codes[0]!)}><img src={s.url} alt={s.description} loading="lazy" /></button>
       {/each}
       {#if smilies.more && !all}
-        <button type="button" class="secondary" tabindex={current === shown.length ? 0 : -1} onfocus={() => (current = shown.length)} onclick={showAll}>{t("smilies-more")}</button>
+        <button type="button" class="secondary" onclick={showAll}>{t("smilies-more")}</button>
       {/if}
     </div>
   {:else}

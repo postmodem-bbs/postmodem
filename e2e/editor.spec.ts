@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The post editor on a phone (#40): no zooming in, one toolbar row that stays in view, the poll
-// folded away, and names suggested after "@" (ADR 0032). Nothing is posted.
+// folded away, and names suggested after "@" (ADR 0032). And the one editor (#228): its buttons,
+// and that private messages, quick reply and signatures have it too. Nothing is posted.
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations, guardCsp, signIn } from "./helpers.ts";
 
@@ -82,6 +83,82 @@ test.describe("on a phone", () => {
     await expect(page.locator(".preview")).toContainText("Hello");
     await expect(question).toHaveValue("Which drive?");
     await expect(question).toBeVisible();
+  });
+});
+
+test.describe("the one editor (#228)", () => {
+  const formatting = (page: Page) => page.getByRole("toolbar", { name: "Formatting" });
+
+  test("lists, colours and sizes are written around the selection", async ({ page }) => {
+    const body = await openEditor(page);
+    await body.fill("one\ntwo");
+    await body.selectText();
+    await formatting(page).getByRole("button", { name: "Numbered list" }).click();
+    await expect(body).toHaveValue("[list=1]\n[*]one\n[*]two\n[/list]");
+
+    await body.fill("");
+    await formatting(page).getByRole("button", { name: "List", exact: true }).click();
+    await page.keyboard.type("milk");
+    await expect(body).toHaveValue("[list]\n[*]milk\n[/list]");
+
+    await body.fill("warm");
+    await body.selectText();
+    const colour = formatting(page).getByRole("button", { name: "Colour" });
+    await colour.click();
+    await expect(colour).toHaveAttribute("aria-expanded", "true");
+    const colours = page.getByRole("toolbar", { name: "Colour" });
+    await expect(colours.getByRole("button")).toHaveCount(14);
+    await expectNoAxeViolations(page);
+    await colours.getByRole("button", { name: "Dark red" }).click();
+    await expect(body).toHaveValue("[color=darkred]warm[/color]");
+    await expect(body).toBeFocused();
+    await expect(colours).toHaveCount(0);
+
+    // The words are still selected, so the next button adds to them.
+    await formatting(page).getByRole("button", { name: "Size" }).click();
+    await page.getByRole("toolbar", { name: "Size" }).getByRole("button", { name: "Large" }).click();
+    await expect(body).toHaveValue("[color=darkred][size=18]warm[/size][/color]");
+    await page.getByRole("button", { name: "Preview" }).click();
+    await expect(page.locator(".preview .bb-color-darkred .bb-size-l")).toHaveText("warm");
+  });
+
+  test("the buttons are one Tab stop with arrow keys, and Escape closes the colours", async ({ page }) => {
+    const body = await openEditor(page);
+    await body.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(formatting(page).getByRole("button", { name: "Bold" })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(formatting(page).getByRole("button", { name: "Italic" })).toBeFocused();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    const colour = formatting(page).getByRole("button", { name: "Colour" });
+    await expect(colour).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Dark red" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("toolbar", { name: "Colour" })).toHaveCount(0);
+    await expect(colour).toBeFocused();
+  });
+
+  test("private messages and signatures have it, without names after @", async ({ page }) => {
+    await signIn(page, "retro_fan", "postmodem-demo");
+    for (const [path, label] of [
+      ["/privmsg.php?mode=post", "Message"],
+      ["/account", "Signature"],
+    ] as const) {
+      await page.goto(path);
+      const box = page.getByRole("textbox", { name: label, exact: true });
+      await expect(formatting(page)).toBeVisible();
+      await box.fill("hello");
+      await box.selectText();
+      await formatting(page).getByRole("button", { name: "Bold" }).click();
+      await expect(box).toHaveValue("[b]hello[/b]");
+      await page.getByRole("toolbar", { name: "Smilies" }).getByRole("button").first().click();
+      await expect(box).toHaveValue("[b]hello :-) [/b]");
+      await expect(box).not.toHaveAttribute("aria-autocomplete");
+      await expectNoAxeViolations(page);
+    }
   });
 });
 

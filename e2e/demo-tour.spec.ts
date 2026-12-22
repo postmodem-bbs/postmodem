@@ -382,3 +382,14 @@ test("smilies: in posts, under the message box, and all of them on their page (#
   await expect(page.locator("tbody tr").filter({ hasText: ":mrgreen:" })).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+test("the one editor: lists and colours in a post, the buttons in quick reply (#228)", async ({ page }) => {
+  await signInAs(page, "Kasia");
+  await openTopic(page, "English corner", "New buttons over the message box");
+  const post = page.locator("article.post").first();
+  await expect(post.locator("ol.bb-list > li")).toHaveCount(3);
+  await expect(post.locator(".bb-color-indigo .bb-size-l")).toHaveText("proud");
+  const box = page.locator(".slot-quick-reply");
+  await expect(box.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

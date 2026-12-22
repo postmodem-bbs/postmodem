@@ -157,6 +157,9 @@ Use a normal window and a private window to be two people at once.
 18. **Smilies.** "English corner" → "All the smilies we have". Reply: the smilies are under the
     message box, and **More smilies** shows the rest. As `Admin`, **Admin** → **Smilies**: change
     their order, add your own, or import a phpBB2 pack.
+19. **One editor.** "English corner" → "New buttons over the message box": select a few lines in
+    the quick-reply box and press **List**, or pick a **Colour**. A new private message and the
+    signature (**Account**) have the same buttons. Arrow keys move between them.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f
