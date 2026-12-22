@@ -38,6 +38,7 @@ import { IP_LOG_RETENTION_DAYS, ipLogStore, loginSecuritySettings } from "@postm
 import { backup, restore } from "../lib/server/backup.ts";
 import { type AppContext, createContext, readConfig } from "../lib/server/bootstrap.ts";
 import { DEMO_PASSWORD, seedDemo, seedLongTopic } from "../lib/server/demo.ts";
+import { TOUR_CENSOR } from "../lib/server/demo-content.ts";
 import { demoAccountsTable, demoFiles, isDemoBoard, setupDemo } from "../lib/server/demo-setup.ts";
 import { availableThemes } from "../lib/server/extensions.ts";
 import { sendDigests } from "../lib/server/notifications.ts";
@@ -783,8 +784,11 @@ async function main(argv: string[]): Promise<number> {
         ctx.settings.get(defaultLocale),
         demoFiles(ctx),
       );
-      if (result.created)
+      if (result.created) {
         await rebuildSearch(ctx.db.repos, undefined, searchPlan(ctx.packages.searchContributions()));
+        // As `postmodem demo` does on a new board: the tour's censored word is content.
+        await ctx.settings.set(censorWords, TOUR_CENSOR);
+      }
       if (result.created)
         ctx.log.info("demo board created", {
           ...result,
