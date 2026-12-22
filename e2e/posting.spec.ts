@@ -119,6 +119,96 @@ test("members can't edit someone else's post", async ({ page, request }) => {
   expect((await request.get("/posting.php?mode=bogus")).status()).toBe(404);
 });
 
+test("a post's options: BBCode and smilies off, and the topic review under a reply (#140)", async ({
+  page,
+}) => {
+  await signIn(page, "retro_fan", PASSWORD);
+  const title = `Options ${unique()}`;
+  await newTopic(page, title, "First [b]bold[/b] :-)");
+  await page.getByRole("link", { name: "Reply" }).first().click();
+  const review = page.getByRole("region", { name: "Topic review" });
+  await expect(review.getByRole("article")).toHaveCount(1);
+  await expect(review.locator("strong", { hasText: "bold" })).toBeVisible();
+
+  const noBbcode = page.getByLabel("Disable BBCode in this post");
+  const noSmilies = page.getByLabel("Disable smilies in this post");
+  await expect(noBbcode).not.toBeChecked();
+  await page.getByLabel("Message").fill("Second [b]plain[/b] :-)");
+  await noBbcode.check();
+  await noSmilies.check();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.locator(".preview")).toContainText("Second [b]plain[/b] :-)");
+  await expect(noBbcode).toBeChecked();
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  const post = page.locator("article.post").last();
+  await expect(post.locator(".post-body")).toHaveText("Second [b]plain[/b] :-)");
+
+  // An edit starts from the post's own switches.
+  await post.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByRole("region", { name: "Topic review" })).toHaveCount(0);
+  await expect(noSmilies).toBeChecked();
+  await noBbcode.uncheck();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(post.locator(".post-body strong")).toHaveText("plain");
+  await expect(post.locator("img.smiley")).toHaveCount(0);
+
+  // The newest is on top.
+  await page.getByRole("link", { name: "Reply" }).first().click();
+  await expect(review.getByRole("article")).toHaveCount(2);
+  await expect(review.getByRole("article").first()).toContainText("Second");
+});
+
+test("the signature is attached or not, as the member's preference or the post says (#140)", async ({
+  page,
+}) => {
+  // Tom writes nothing in the other specs, and gets his profile back at the end.
+  await signIn(page, "Tom", PASSWORD);
+  await page.goto("/account");
+  const signature = page.getByRole("textbox", { name: "Signature" });
+  const was = await signature.inputValue();
+  await signature.fill("My [i]sig[/i]");
+  await page.getByLabel("Always attach my signature").uncheck();
+  await page.getByLabel("Always allow smilies in my posts").uncheck();
+  await page.locator("form#profile").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").first()).toHaveText("Saved.");
+  await expect(page.getByLabel("Always attach my signature")).not.toBeChecked();
+
+  await page.goto(FORUM);
+  await page.getByRole("link", { name: "New topic" }).first().click();
+  const attach = page.getByLabel("Attach the author's signature");
+  await expect(attach).not.toBeChecked();
+  await expect(page.getByLabel("Disable smilies in this post")).toBeChecked();
+  await page.getByLabel("Topic title").fill(`Signature ${unique()}`);
+  await page.getByLabel("Message").fill("No signature here :-)");
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  const post = page.locator("article.post").first();
+  await expect(post.locator(".post-body")).toHaveText("No signature here :-)");
+  await expect(post.locator(".post-signature")).toHaveCount(0);
+  // Quick reply has no boxes: the preferences decide.
+  if (ESSENTIALS) {
+    const quick = page.locator(".slot-quick-reply");
+    await quick.getByRole("textbox", { name: "Message" }).fill("Quick :-)");
+    await quick.getByRole("button", { name: "Post" }).click();
+    await expect(page.locator("article.post")).toHaveCount(2);
+    await expect(page.locator("article.post").last().locator("img.smiley, .post-signature")).toHaveCount(0);
+  }
+
+  await post.getByRole("link", { name: "Edit" }).click();
+  await attach.check();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.locator(".preview .post-signature em")).toHaveText("sig");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(post.locator(".post-signature em")).toHaveText("sig");
+
+  await page.goto("/account");
+  await signature.fill(was);
+  await page.getByLabel("Always attach my signature").check();
+  await page.getByLabel("Always allow smilies in my posts").check();
+  await page.locator("form#profile").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").first()).toHaveText("Saved.");
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -132,5 +222,11 @@ test.describe("without JavaScript", () => {
     await page.getByLabel("Message").fill("Działa bez JavaScriptu.");
     await page.getByRole("button", { name: "Post" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await page.getByRole("link", { name: "Reply" }).first().click();
+    await expect(page.getByRole("region", { name: "Topic review" })).toContainText("Działa bez JavaScriptu.");
+    await page.getByLabel("Message").fill("[b]dosłownie[/b]");
+    await page.getByLabel("Disable BBCode in this post").check();
+    await page.getByRole("button", { name: "Post", exact: true }).click();
+    await expect(page.locator("article.post").last().locator(".post-body")).toHaveText("[b]dosłownie[/b]");
   });
 });

@@ -9,6 +9,9 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Post options, as in phpBB2: switch BBCode or smilies off for one post, and attach your
+  signature or not. **Account** → **Posting** sets what the boxes start with. The reply form
+  shows the topic's latest posts below it. Imported boards keep each post's options (#230).
 - One editor for posts, private messages, quick reply and signatures. All of them have the
   formatting buttons and smilies, and quick reply suggests names after `@`. New buttons: list,
   numbered list, text colour and text size (#229).

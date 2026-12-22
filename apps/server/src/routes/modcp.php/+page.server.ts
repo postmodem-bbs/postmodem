@@ -70,7 +70,7 @@ export const load: PageServerLoad = async (event) => {
       first: i === 0,
       author: (p.authorId && users.get(p.authorId)?.username) || p.authorName,
       at: p.createdAt,
-      text: excerpt(p.source, 120, undefined, censor),
+      text: excerpt(p, 120, undefined, censor),
     })),
   };
 };

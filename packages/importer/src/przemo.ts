@@ -81,7 +81,6 @@ export type IssueKind =
   | "renamed-user"
   | "unknown-password-hash"
   | "duplicate-smiley"
-  | "bbcode-disabled"
   | "flattened-category"
   | "missing-parent"
   | "remote-avatar-dropped"
@@ -217,6 +216,8 @@ const USED: Record<string, string[]> = {
     "post_time",
     "post_username",
     "enable_bbcode",
+    "enable_smilies",
+    "enable_sig",
     "post_edit_time",
     "post_edit_count",
   ],
@@ -1003,11 +1004,12 @@ export async function importPrzemo(
           if (authors.has(poster)) authorId = poster;
           else if (poster > 0) issue("dangling-poster", "posts", id, `user ${poster} does not exist`);
           else issue("guest-poster", "posts", id, "posted as a guest");
-          if (num(p.enable_bbcode) === 0)
-            issue("bbcode-disabled", "posts", id, "BBCode was off for this post");
+          // phpBB2's per-post switches (#140); a dump without the column had them on.
+          const on = (v: unknown) => v === undefined || v === null || num(v) !== 0;
+          const bbcode = on(p.enable_bbcode);
           const t = texts.get(id);
           const body = fromPhpbb2Storage(text(t?.post_text, "posts_text", id), plain(t?.bbcode_uid));
-          if (/\[hide(?:[=\]])/i.test(body) && hasHide(parse(body))) {
+          if (bbcode && /\[hide(?:[=\]])/i.test(body) && hasHide(parse(body))) {
             count("hide-until-reply", "read");
             count("hide-until-reply", "imported");
           }
@@ -1023,6 +1025,9 @@ export async function importPrzemo(
             createdAt: ms(p.post_time) ?? Date.now(),
             editedAt: ms(p.post_edit_time),
             editCount: num(p.post_edit_count),
+            bbcode,
+            smilies: on(p.enable_smilies),
+            signature: on(p.enable_sig),
           });
           count("posts", "imported");
         }

@@ -393,3 +393,15 @@ test("the one editor: lists and colours in a post, the buttons in quick reply (#
   await expect(box.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+test("per-post options and the topic review (#140)", async ({ page }) => {
+  await signInAs(page, "Kasia");
+  await openTopic(page, "English corner", "How do I show BBCode without it turning into something?");
+  const post = page.locator("article.post").nth(1);
+  await expect(post.locator(".post-body")).toContainText("Tick [b]Disable BBCode in this post[/b]");
+  await expect(post.locator("img.smiley, .post-signature")).toHaveCount(0);
+  await page.getByRole("link", { name: "Reply" }).first().click();
+  await expect(page.getByLabel("Disable BBCode in this post")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Topic review" }).getByRole("article")).toHaveCount(3);
+  await expectNoAxeViolations(page);
+});

@@ -66,7 +66,8 @@ and everything above Core must be switchable off, as in Przemo.
 | "Edited by" / show self-edit / edits by others / hide admin edits | Core | One "edit notice" policy setting |
 | **Moderation action notices** (show who locked/unlocked/moved/expired; mods may delete the notices) | Module `moderation` | Rendered as inline timeline events in the topic |
 | Notify author on delete/move (method: PM/email; mods may skip) | Module `moderation` | Via `notifications`; "silent" option needs a capability |
-| Topic review on reply, topic preview | Core | |
+| Topic review on reply, topic preview | Core | Topic review: the latest 15 posts under the reply form (#140) |
+| Per post: disable BBCode, disable smilies, attach signature | Core | The boxes start from the member's preferences; the importer carries them over (#140) |
 | Post preview on hover (overlib "cloud") | Theme | Accessible popover with the first N chars; keyboard/focus triggered; off on touch |
 | Who viewed this topic (all / admins & mods only) | Module `read-tracking` | Off by default; names only, no times; ignores hide both ways. GDPR note in the privacy policy |
 | Browser and OS icons on posts (`cagent`) | Add-on `post-user-agent` | A coarse label (mobile or desktop, OS, browser), hidden unless the member shows it. The full string is kept for one month, for staff with a capability |

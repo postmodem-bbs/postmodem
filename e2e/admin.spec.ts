@@ -104,7 +104,11 @@ test.describe("as the administrator", () => {
         // The stack board's other web process reads settings every few seconds.
         await expect(async () => {
           await page.goto("/account");
-          await expect(page.getByLabel("Signature")).toHaveAttribute("maxlength", "1234", { timeout: 1_000 });
+          await expect(page.getByRole("textbox", { name: "Signature" })).toHaveAttribute(
+            "maxlength",
+            "1234",
+            { timeout: 1_000 },
+          );
         }).toPass({ timeout: 20_000 });
       } finally {
         await setLimit("1000");

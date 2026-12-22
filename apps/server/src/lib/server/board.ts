@@ -571,8 +571,8 @@ export async function loadTopic(
     })(),
     summary: first
       ? {
-          text: excerpt(first.source, 1000, undefined, censor),
-          description: excerpt(first.source, undefined, undefined, censor),
+          text: excerpt(first, 1000, undefined, censor),
+          description: excerpt(first, undefined, undefined, censor),
           author: posts[0]!,
         }
       : null,

@@ -184,6 +184,9 @@ export interface PostsTable {
   createdAt: number;
   editedAt: number | null;
   editCount: number;
+  bbcode: Generated<Bool>;
+  smilies: Generated<Bool>;
+  signature: Generated<Bool>;
 }
 
 export interface RanksTable {

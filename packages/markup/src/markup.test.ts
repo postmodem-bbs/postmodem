@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, expect, it } from "vitest";
 import { mapSourceText } from "./bbcode.ts";
 import { decodeEntities } from "./entities.ts";
 import { resolveHoles } from "./holes.ts";
+import { mentionsIn } from "./inline.ts";
 import { fromPhpbb2SmileyCode, fromPhpbb2Storage } from "./legacy.ts";
 import { colorClass, RENDER_VERSION, renderHtml, safeUrl, sizeClass } from "./render.ts";
 import { excerpt, toPlainText } from "./text.ts";
@@ -367,5 +369,24 @@ describe("the word censor", () => {
       '[b]x x[/b] [url=http://darn.example]x[/url] [x] [quote="x"]',
     );
     expect(mapSourceText('[quote="darn"]', () => "a]b")).toBe("a]b[quote=ab]a]b");
+  });
+});
+
+describe("a post with BBCode off (#140)", () => {
+  const post = { source: "[b]x[/b] [hide]y[/hide] <i> www.example.org @Ola", bbcode: false };
+  it("shows its tags as text, escaped, and still links addresses and names", () => {
+    const html = renderHtml(post, { mention: () => "/u" });
+    expect(html).toContain("[b]x[/b] [hide]y[/hide] &#60;i&#62;");
+    expect(html).toContain('href="http://www.example.org/"');
+    expect(html).toContain('<a class="bb-mention" href="/u">@Ola</a>');
+    expect(html).not.toMatch(/<strong>|<i>|pm-hole/);
+  });
+  it("is the same text in excerpts, search and mentions", () => {
+    expect(toPlainText(post, new Set(["b"]))).toBe(post.source);
+    expect(excerpt({ source: "[quote]a[/quote]b", bbcode: false })).toBe("[quote]a[/quote]b");
+    expect(mentionsIn({ source: "[quote]@Ola[/quote]", bbcode: false }, 5, { addressed: true })).toEqual([
+      "Ola",
+    ]);
+    expect(renderHtml({ source: "[b]x[/b]" })).toBe("<strong>x</strong>");
   });
 });

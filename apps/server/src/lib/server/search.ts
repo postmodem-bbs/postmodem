@@ -11,7 +11,7 @@ import {
   type Repositories,
   type SearchDocument,
 } from "@postmodem/core";
-import { excerpt, toPlainText } from "@postmodem/markup";
+import { excerpt, type SourceText, toPlainText } from "@postmodem/markup";
 
 type Contributions = readonly (readonly [string, PackageSearch])[];
 
@@ -23,7 +23,7 @@ export function searchPlan(contributions: Contributions) {
     parts: contributions.map(([, part]) => part),
     filters: (params: URLSearchParams) => contributions.flatMap(([, part]) => part.filters?.(params) ?? []),
     /** What a result shows: censored (#138), while the index matches the original text. */
-    excerpt: (source: string, max: number, censor?: (text: string) => string) =>
+    excerpt: (source: SourceText, max: number, censor?: (text: string) => string) =>
       excerpt(source, max, omit, censor),
   };
 }
@@ -59,7 +59,7 @@ export function searchDocuments(
         createdAt: post.createdAt,
         // The topic title belongs to its first post; the post's own subject to the post.
         title: foldForSearch(`${topic.firstPostId === post.id ? topic.title : ""} ${post.subject}`),
-        body: foldForSearch(toPlainText(post.source, omit)),
+        body: foldForSearch(toPlainText(post, omit)),
       },
     ];
   });

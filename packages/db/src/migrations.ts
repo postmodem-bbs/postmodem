@@ -759,5 +759,16 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
           (select max(position) from poll_options where poll_options.poll_id = polls.id), 0)`.execute(db);
       },
     },
+    "0024_post_options": {
+      // phpBB2's per-post switches (#140): enable_bbcode, enable_smilies and enable_sig. On for
+      // every post there is, which is how they were shown until now.
+      async up(db: Db) {
+        for (const column of ["bbcode", "smilies", "signature"])
+          await db.schema
+            .alterTable("posts")
+            .addColumn(column, "integer", (c) => c.notNull().defaultTo(1))
+            .execute();
+      },
+    },
   };
 }

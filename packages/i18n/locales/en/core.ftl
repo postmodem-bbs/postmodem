@@ -337,6 +337,11 @@ posting-mention-count = { $count ->
     [one] 1 member matches. Press the down arrow to choose.
    *[other] { $count } members match. Press the down arrow to choose.
 }
+posting-options = Options
+posting-disable-bbcode = Disable BBCode in this post
+posting-disable-smilies = Disable smilies in this post
+posting-attach-signature = Attach the author's signature
+posting-review = Topic review
 posting-submit = Post
 posting-save = Save
 posting-preview = Preview
@@ -566,6 +571,10 @@ account-notifications = Notifications
 account-notify-pm = E-mail me when I get a private message
 account-auto-watch = Watch the topics I start or reply to
 account-allow-email = Let members e-mail me through the board (they never see my address)
+account-posting = Posting
+account-attach-signature = Always attach my signature
+account-allow-bbcode = Always allow BBCode in my posts
+account-allow-smilies = Always allow smilies in my posts
 account-privacy = Privacy
 account-hide-online = Hide my online status (other members won't see when I'm on the board)
 account-regional = Time and language

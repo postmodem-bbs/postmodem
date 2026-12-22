@@ -117,6 +117,55 @@ it("imports Przemo hide tags using the post's own BBCode UID", async () => {
   }
 });
 
+it("carries the per-post switches over (#140)", async () => {
+  const db = await openTestDatabase("sqlite");
+  try {
+    await db.migrate();
+    const posts = [
+      { post_id: 1, topic_id: 1, enable_bbcode: 0, enable_smilies: 1, enable_sig: 1 },
+      { post_id: 2, topic_id: 1, enable_bbcode: 1, enable_smilies: "0", enable_sig: 0 },
+      // An old dump without the columns.
+      { post_id: 3, topic_id: 1 },
+    ];
+    const source: LegacySource = {
+      prefix: "phpbb_",
+      tables: async () => [
+        "phpbb_categories",
+        "phpbb_forums",
+        "phpbb_topics",
+        "phpbb_posts",
+        "phpbb_posts_text",
+      ],
+      columns: async () => [],
+      all: async (table) => {
+        if (table === "forums") return [{ forum_id: 1, forum_name: "Source", cat_id: 1 }];
+        if (table === "categories") return [{ cat_id: 1, cat_title: "Legacy" }];
+        return [];
+      },
+      batch: async (table, _key, after) => {
+        if (after) return [];
+        if (table === "topics") return [{ topic_id: 1, forum_id: 1, topic_title: "Imported" }];
+        return table === "posts" ? posts : [];
+      },
+      query: async (sql) =>
+        sql.includes("{p}posts_text")
+          ? posts.map((p) => ({ post_id: p.post_id, bbcode_uid: "", post_text: "[hide]x[/hide]" }))
+          : [],
+      close: async () => {},
+    };
+    const report = await importPrzemo(db.repos, source);
+    const got = await db.repos.posts.getMany([1, 2, 3]);
+    const on = { bbcode: true, smilies: true, signature: true };
+    expect(got.get(1)).toMatchObject({ ...on, bbcode: false });
+    expect(got.get(2)).toMatchObject({ ...on, smilies: false, signature: false });
+    expect(got.get(3)).toMatchObject(on);
+    // With BBCode off, [hide] never hid anything.
+    expect(report.counts["hide-until-reply"]?.imported).toBe(2);
+  } finally {
+    await db.close();
+  }
+});
+
 it("imports phpBB2's word censor as a board setting (#138)", async () => {
   const db = await openTestDatabase("sqlite");
   try {

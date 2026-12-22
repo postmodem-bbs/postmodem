@@ -61,13 +61,13 @@ test("boxes, choices and lists changed before the script starts are kept", async
   await hidden.setChecked(!before);
   await form.getByLabel("Time zone").selectOption("Asia/Tokyo");
   await form.locator("input[name=dateFormat][value=iso]").check();
-  await page.getByLabel("Signature").fill("Typed early");
+  await page.getByRole("textbox", { name: "Signature" }).fill("Typed early");
   await start();
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
   expect(await hidden.isChecked()).toBe(!before);
   await expect(form.getByLabel("Time zone")).toHaveValue("Asia/Tokyo");
   await expect(form.locator("input[name=dateFormat][value=iso]")).toBeChecked();
-  await expect(page.getByLabel("Signature")).toHaveValue("Typed early");
+  await expect(page.getByRole("textbox", { name: "Signature" })).toHaveValue("Typed early");
 });
 
 test("typing over a selected number replaces it, not adds to it", async ({ page }) => {

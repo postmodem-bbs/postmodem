@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-export { mapSourceText, type Node, parse, stripHidden, TAGS } from "./bbcode.ts";
+export { mapSourceText, type Node, parse, type SourceText, stripHidden, TAGS } from "./bbcode.ts";
 export { decodeEntities, escapeHtml } from "./entities.ts";
 export { type HoleContext, resolveHoles } from "./holes.ts";
 export { AUTOLINK_RE, mentionsIn } from "./inline.ts";

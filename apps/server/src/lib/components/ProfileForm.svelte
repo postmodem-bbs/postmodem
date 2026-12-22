@@ -66,6 +66,14 @@
     {/each}
   </fieldset>
   <fieldset>
+    <legend>{t("account-posting")}</legend>
+    {#if profile.signatures}
+      <label class="check"><input type="checkbox" name="attachSignature" checked={v.attachSignature} /> {t("account-attach-signature")}</label>
+    {/if}
+    <label class="check"><input type="checkbox" name="allowBbcode" checked={v.allowBbcode} /> {t("account-allow-bbcode")}</label>
+    <label class="check"><input type="checkbox" name="allowSmilies" checked={v.allowSmilies} /> {t("account-allow-smilies")}</label>
+  </fieldset>
+  <fieldset>
     <legend>{t("account-privacy")}</legend>
     <label class="check"><input type="checkbox" name="hideOnline" checked={v.hideOnline} /> {t("account-hide-online")}</label>
   </fieldset>

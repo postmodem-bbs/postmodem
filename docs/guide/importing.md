@@ -53,7 +53,8 @@ again: it continues where it stopped. A board of 200,000 posts takes a few minut
 
 Users (with their passwords: old MD5 and phpass hashes are upgraded at first sign-in, and
 their avatars), groups and memberships, ranks, smilies, categories and forums including
-Przemo sub-forums, forum permissions, topics, posts (with their subjects) and polls with
+Przemo sub-forums, forum permissions, topics, posts (with their
+subjects, and BBCode, smilies or the signature switched off where the author did) and polls with
 their original numbers and who voted in them (so nobody votes twice), the board name,
 description and default language, and its avatar, signature and poll settings, and the
 list of censored words (HTML in their replacements is dropped).

@@ -4,6 +4,9 @@
 // them the same way.
 
 import {
+  allowBbcode,
+  allowSmilies,
+  attachSignature,
   boardDateFormat,
   boardTimeZone,
   DATE_FORMATS,
@@ -46,6 +49,7 @@ async function notificationChoices(ctx: Ctx, userId: Id) {
 export async function profileSection(locals: App.Locals, user: User) {
   const { ctx } = locals;
   const signatures = signatureRules(ctx.settings);
+  const prefs = await ctx.platform.preferences.forReader(user.id, undefined);
   return {
     fields: await fieldInputs(locals, user.id),
     months: monthNames(locals.locale),
@@ -54,7 +58,11 @@ export async function profileSection(locals: App.Locals, user: User) {
       notifyPm: user.notifyPm,
       autoWatch: user.autoWatch,
       allowEmail: user.allowEmail,
-      hideOnline: (await ctx.platform.preferences.forReader(user.id, undefined)).get(hideOnline),
+      hideOnline: prefs.get(hideOnline),
+      // What the posting form's switches start with (#140).
+      attachSignature: prefs.get(attachSignature),
+      allowBbcode: prefs.get(allowBbcode),
+      allowSmilies: prefs.get(allowSmilies),
     },
     memberEmail: ctx.settings.get(memberEmail),
     notifications: await notificationChoices(ctx, user.id),
@@ -91,7 +99,9 @@ export async function saveProfile(locals: App.Locals, user: User, form: FormData
   for (const { def, value } of chosen) if (!def.schema.safeParse(value).success) errors[def.key] = "invalid";
   if (Object.keys(errors).length) return { errors, values };
   for (const { def, value } of chosen) await preferences.set(user.id, def.key, value);
-  await preferences.set(user.id, hideOnline.key, form.get("hideOnline") === "on");
+  // The signature's box is missing while the board has signatures off (#135): keep the choice.
+  for (const def of [hideOnline, allowBbcode, allowSmilies, ...(editSignature ? [attachSignature] : [])])
+    await preferences.set(user.id, def.key, form.get(def.key.replace("core.", "")) === "on");
   await writeFieldInputs(locals, user.id, fields.changes);
   await ctx.db.repos.users.update(user.id, {
     ...(editSignature ? { signatureSource: signature } : {}),
