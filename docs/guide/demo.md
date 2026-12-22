@@ -150,6 +150,10 @@ Use a normal window and a private window to be two people at once.
 16. **Mentions.** "English corner" → "Mention someone by name": `@Kasia` and `@"Łukasz Żółć"`
     link to their profiles. Mention a member in a post of your own and they get an e-mail about
     it, unless they switched that off under **Your account** → **Notifications**.
+17. **The word censor.** "English corner" → "Oh \*\*\*\*, my floppy drive died" shows asterisks
+    where Tom wrote a ruder word. Search for `fiddlesticks`: it is found, and still shown as
+    asterisks. As `Admin`, **Admin** → **Word censor**: delete the word and the topic reads as
+    Tom wrote it, or add another, with `*` for any letters.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

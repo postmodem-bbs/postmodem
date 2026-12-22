@@ -9,6 +9,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- A word censor: administrators list words and their replacements under **Admin** → **Word
+  censor**, with `*` for any letters. Titles, posts, polls, signatures, private messages and
+  e-mails show the replacement; the text itself is kept, search still finds it, and deleting a
+  word brings it back. An import brings phpBB2's list (#219).
 - Writing posts on a phone: an iPhone no longer zooms into form fields, typing `@` and a few
   letters suggests members' names, a new topic's poll is folded under **Add a poll**, and the
   formatting buttons are one row that stays in view (#223).

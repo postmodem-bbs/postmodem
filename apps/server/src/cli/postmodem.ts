@@ -15,6 +15,7 @@ import {
   boardDescription,
   boardName,
   ConfigError,
+  censorWords,
   cleanUsername,
   defaultLocale,
   demoBoard,
@@ -362,6 +363,8 @@ async function importBoard(args: string[]): Promise<number> {
         await ctx.settings.set(signatureMaxLength, s.signatures.maxLength);
       // phpBB2's poll option limit (#137).
       if (s.maxPollOptions !== undefined) await ctx.settings.set(maxPollOptions, s.maxPollOptions);
+      // phpBB2's word censor (#138).
+      if (s.censorWords) await ctx.settings.set(censorWords, s.censorWords);
       if (s.loginSecurity) {
         for (const key of [
           "maxFailures",

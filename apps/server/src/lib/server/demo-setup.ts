@@ -4,6 +4,7 @@
 // and the settings that make a demo pleasant to click through. The sign-in page then offers
 // the accounts (core.demo.enabled).
 import {
+  censorWords,
   defaultLocale,
   demoBoard,
   floodSeconds,
@@ -19,6 +20,7 @@ import {
 import { avatarLimits } from "./avatars.ts";
 import type { AppContext } from "./bootstrap.ts";
 import { DEMO_PASSWORD, type SeedResult, seedDemo } from "./demo.ts";
+import { TOUR_CENSOR } from "./demo-content.ts";
 import { rebuildSearch, searchPlan } from "./search.ts";
 
 /** Who you can be on the demo board, in the order the sign-in page offers them. */
@@ -74,6 +76,8 @@ export async function setupDemo(
     const seed = await seedDemo(repos, now, ctx.settings.get(defaultLocale), demoFiles(ctx));
     await rebuildSearch(repos, undefined, searchPlan(ctx.packages.searchContributions()));
     await ctx.externalSearch?.rebuild();
+    // Content, not a demo setting: refreshing the demo leaves the words its admin chose.
+    await ctx.settings.set(censorWords, TOUR_CENSOR);
     result = { outcome: "created", seed };
   } else if (await isDemoBoard(ctx)) result = { outcome: "refreshed" };
   else return { outcome: "not-a-demo" };

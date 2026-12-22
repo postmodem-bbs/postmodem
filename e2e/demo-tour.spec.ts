@@ -352,3 +352,22 @@ test("mentions link to the members' profiles (#40)", async ({ page }) => {
   await page.getByRole("link", { name: "@Łukasz Żółć", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Łukasz Żółć");
 });
+
+test("the word censor: Tom's word is shown as asterisks, and search still finds it (#138)", async ({
+  page,
+}) => {
+  await openTopic(page, "English corner", "Oh ****, my floppy drive died");
+  await expect(page.locator("article.post").first().locator(".post-body")).toContainText(
+    "It just clicks. ****!",
+  );
+  await expect(page.locator("main")).not.toContainText(/fiddlestick/i);
+
+  await page.goto("/search.php?search_keywords=fiddlesticks");
+  await expect(page.locator("main")).toContainText("Oh ****, my floppy drive died");
+
+  await signInAs(page, "Admin");
+  await page.goto("/admin/censor");
+  await expect(page.getByRole("heading", { name: "fiddlestick* → ****" })).toBeVisible();
+  await page.reload();
+  await expectNoAxeViolations(page);
+});

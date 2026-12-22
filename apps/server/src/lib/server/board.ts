@@ -105,10 +105,15 @@ export function visibleTree(perms: Permissions, all: Node[]): Node[] {
   return all.filter(ok);
 }
 
+/** The word censor (#138): titles, subjects and polls are plain text the renderer doesn't see. */
+type Censor = (text: string) => string;
+const uncensored: Censor = (text) => text;
+
 async function lastPosts(
   repos: Repositories,
   postIds: (Id | null)[],
   readable: (nodeId: Id) => boolean,
+  censor: Censor,
 ): Promise<Map<Id, LastPost>> {
   const posts = await repos.posts.getMany(postIds.filter((x): x is Id => x !== null));
   const topics = await repos.topics.getMany([...posts.values()].map((p) => p.topicId));
@@ -126,7 +131,7 @@ async function lastPosts(
     out.set(p.id, {
       postId: p.id,
       topic: topicRef(topics.get(p.topicId)!),
-      topicTitle: topics.get(p.topicId)?.title ?? "",
+      topicTitle: censor(topics.get(p.topicId)?.title ?? ""),
       at: p.createdAt,
       author: (p.authorId && users.get(p.authorId)?.username) || p.authorName,
     });
@@ -139,7 +144,8 @@ async function forumRows(
   perms: Permissions,
   forums: Node[],
   all: Node[],
-  decorate?: Decorate,
+  decorate: Decorate | undefined,
+  censor: Censor,
 ): Promise<ForumRow[]> {
   const decorations =
     (await decorate?.forums?.(forums.filter((f) => perms.can("node.read", f)))) ?? new Map();
@@ -152,6 +158,7 @@ async function forumRows(
     repos,
     forums.map((f) => (readable(f.id) ? f.lastPostId : null)),
     readable,
+    censor,
   );
   return forums.map((f) => ({
     id: f.id,
@@ -181,6 +188,7 @@ export async function loadIndex(
     categoryId?: Id;
     classic?: ClassicIds;
     decorate?: Decorate;
+    censor?: Censor;
     /** Which of these members hide their online status (#134); without it, none do. */
     hiddenOnline?: (ids: Id[]) => Promise<Set<Id>>;
   } = {},
@@ -220,7 +228,7 @@ export async function loadIndex(
         id: g.id,
         ref: g.ref,
         title: g.title,
-        forums: await forumRows(repos, perms, g.nodes, all, opts.decorate),
+        forums: await forumRows(repos, perms, g.nodes, all, opts.decorate, opts.censor ?? uncensored),
       })),
   );
   const readable = all.filter((n) => perms.can("node.read", n));
@@ -289,13 +297,14 @@ export async function loadForum(
   startParam: unknown,
   classic?: ClassicIds,
   decorate?: Decorate,
+  censor: Censor = uncensored,
 ) {
   if (node.kind === "link") return deny(404);
   const all = visibleTree(perms, await repos.nodes.tree());
   const allowed = all.some((n) => n.id === node.id) ? access(perms, node) : 404;
   if (allowed !== "ok") return deny(allowed);
   const children = all.filter((n) => n.parentId === node.id && n.kind !== "category");
-  const subforums = await forumRows(repos, perms, children, all, decorate);
+  const subforums = await forumRows(repos, perms, children, all, decorate, censor);
   // One query for the requested page; a second only when the request was past the end.
   const fetch = (start: number) =>
     repos.topics.listByNode(node.id, { page: start / TOPICS_PER_PAGE + 1, perPage: TOPICS_PER_PAGE });
@@ -307,6 +316,7 @@ export async function loadForum(
     repos,
     page.items.map((t) => t.lastPostId),
     () => true,
+    censor,
   );
   const authors = await repos.users.getMany(page.items.flatMap((t) => (t.authorId ? [t.authorId] : [])));
   const moved = await repos.topics.getMany(
@@ -317,7 +327,7 @@ export async function loadForum(
   const topics: TopicRow[] = page.items.map((t) => ({
     id: t.id,
     ref: topicRef(t),
-    title: t.title,
+    title: censor(t.title),
     extras: flatten(decorations.get(t.id)),
     type: t.type,
     locked: t.locked,
@@ -390,6 +400,7 @@ export function pollView(
   poll: Poll | undefined,
   context: { perms: Permissions; node: Node; topic: Topic; voted: boolean },
   now = Date.now(),
+  censor: Censor = uncensored,
 ): PollView | null {
   if (!poll) return null;
   const { perms, node, topic, voted } = context;
@@ -397,14 +408,14 @@ export function pollView(
   const showResults = !poll.hideResults || ended;
   const totalVotes = poll.options.reduce((s, o) => s + o.votes, 0);
   return {
-    question: poll.question,
+    question: censor(poll.question),
     endsAt: poll.endsAt,
     ended,
     showResults,
     totalVotes: showResults ? totalVotes : 0,
     options: poll.options.map((o) => ({
       position: o.position,
-      text: o.text,
+      text: censor(o.text),
       votes: showResults ? o.votes : 0,
       percent: showResults && totalVotes ? Math.round((o.votes / totalVotes) * 100) : 0,
     })),
@@ -500,6 +511,7 @@ export async function loadTopic(
   hooks?: ContentHooks,
   /** The reader's language: default ranks' titles and badges follow it (#130). */
   locale: SupportedLocale = "en",
+  censor: Censor = uncensored,
 ) {
   if (topic.visibility !== "core:public") return null;
   const node = await repos.nodes.get(topic.nodeId);
@@ -541,7 +553,7 @@ export async function loadTopic(
       authorJoined: u ? u.createdAt : null,
       authorAvatar: avatarUrl(u?.avatar ?? null),
       authorRank: u ? rankView(ranks, u, locale) : null,
-      subject: p.subject,
+      subject: censor(p.subject),
       canEdit: may.edit(perms, node, topic, p, perms.viewer.userId) && packagesAllow("post.edit", p),
       canDelete: may.delete(perms, node, topic, p, perms.viewer.userId) && packagesAllow("post.delete", p),
       html: html.get(p.id) ?? "",
@@ -555,14 +567,18 @@ export async function loadTopic(
       const poll = await repos.polls.forTopic(topic.id);
       const userId = perms.viewer.userId;
       const voted = !!poll && userId !== null && (await repos.polls.hasVoted(poll.id, userId));
-      return pollView(poll, { perms, node, topic, voted }, now);
+      return pollView(poll, { perms, node, topic, voted }, now, censor);
     })(),
     summary: first
-      ? { text: excerpt(first.source, 1000), description: excerpt(first.source), author: posts[0]! }
+      ? {
+          text: excerpt(first.source, 1000, undefined, censor),
+          description: excerpt(first.source, undefined, undefined, censor),
+          author: posts[0]!,
+        }
       : null,
     topic: {
       ...topicRef(topic),
-      title: topic.title,
+      title: censor(topic.title),
       type: topic.type,
       locked: topic.locked,
       createdAt: topic.createdAt,

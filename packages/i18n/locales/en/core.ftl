@@ -1134,6 +1134,23 @@ admin-faq-error-full = The FAQ holds up to 100 questions. Delete one to add anot
 admin-faq-error-missing = This question no longer exists. Reload the page.
 admin-faq-error-confirm = Tick the box to confirm.
 
+# The word censor (#138).
+admin-censor = Word censor
+admin-censor-intro = Words to replace wherever members' text is shown: topic titles, posts, polls, signatures, private messages and e-mails. The text itself is kept as written, so deleting a word here brings it back.
+admin-censor-word = Word
+admin-censor-word-hint = Whole words only, in upper or lower case. * stands for any letters or digits: "spam*" also covers "spammer". A phrase works too.
+admin-censor-replacement = Replacement
+admin-censor-create = Add a word
+admin-censor-edit = Edit
+admin-censor-delete = Delete
+admin-censor-delete-named = Delete: { $word }
+admin-censor-empty = No words are censored.
+admin-censor-error-word = Write a word with at least one letter or digit, up to 100 characters.
+admin-censor-error-replacement = Write a replacement, up to 100 characters.
+admin-censor-error-duplicate = This word is already on the list.
+admin-censor-error-full = The list holds up to 1,000 words. Delete one to add another.
+admin-censor-error-missing = This word is no longer on the list. Reload the page.
+
 ## Jump to forum (#147)
 jumpbox-label = Jump to
 jumpbox-go = Go

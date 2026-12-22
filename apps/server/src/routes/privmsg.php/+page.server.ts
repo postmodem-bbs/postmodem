@@ -12,6 +12,7 @@ import {
   newMemberPosts,
   openMessage,
   sendMessage,
+  TITLE_MAX,
 } from "@postmodem/core";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { normaliseStart } from "#lib/pagination.ts";
@@ -31,6 +32,7 @@ export const load: PageServerLoad = async (event) => {
   const user = signedIn(event);
   const { url, locals } = event;
   const { repos } = locals.ctx.db;
+  const censor = locals.ctx.censor.text;
   const mode = url.searchParams.get("mode");
   const names = async (ids: (number | null)[]) => {
     const people = await repos.users.getMany(ids.filter((i): i is number => i !== null));
@@ -46,7 +48,7 @@ export const load: PageServerLoad = async (event) => {
       mode: "read" as const,
       message: {
         id: m.id,
-        subject: m.subject,
+        subject: censor(m.subject),
         from: name(m.senderId),
         to: name(m.recipientId),
         at: m.createdAt,
@@ -64,10 +66,12 @@ export const load: PageServerLoad = async (event) => {
       const m = await openMessage(repos, user, replyTo);
       if (!m || m.recipientId !== user.id || m.senderId === null) error(404, "Not found");
       const from = (await repos.users.get(m.senderId))?.username ?? "";
+      const subject = censor(m.subject);
       values = {
         to: from,
-        subject: m.subject.startsWith("Re: ") ? m.subject : `Re: ${m.subject}`,
-        source: quoteSource(from, m.source),
+        // A long replacement can make the subject longer than a message may have.
+        subject: (subject.startsWith("Re: ") ? subject : `Re: ${subject}`).slice(0, TITLE_MAX),
+        source: quoteSource(from, m.source, censor),
       };
     }
     if (!locals.perms.can("pm.send", null)) error(403, "Forbidden");
@@ -86,7 +90,7 @@ export const load: PageServerLoad = async (event) => {
     total: page.total,
     messages: page.items.map((m) => ({
       id: m.id,
-      subject: m.subject,
+      subject: censor(m.subject),
       other: folder === "inbox" ? name(m.senderId) : name(m.recipientId),
       at: m.createdAt,
       unread: m.readAt === null,

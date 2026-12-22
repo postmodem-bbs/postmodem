@@ -3,7 +3,14 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { boardTimeZone, createTopic, type Repositories, reply, type User } from "@postmodem/core";
+import {
+  boardTimeZone,
+  censorWords,
+  createTopic,
+  type Repositories,
+  reply,
+  type User,
+} from "@postmodem/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { type AppContext, createContext } from "./bootstrap.ts";
 import { urlsFor } from "./links.ts";
@@ -146,6 +153,19 @@ describe("reply e-mail", () => {
     expect(sent.find((m) => m.to === "bob@example.org")!.text).toContain(
       'alice mentioned you in "Amiga 500"',
     );
+  });
+
+  it("applies the word censor to the topic's title and the excerpt (#138)", async () => {
+    const { ctx, alice, post, mail } = await board();
+    await ctx.settings.set(censorWords, [
+      { word: "amiga", replacement: "Atari" },
+      { word: "darn", replacement: "****" },
+    ]);
+    await post(alice, "@bob where is my darn disk?");
+    const sent = (await mail()).find((m) => m.to === "bob@example.org")!;
+    expect(sent.text).toContain('alice mentioned you in "Atari 500"');
+    expect(sent.text).toContain("where is my **** disk?");
+    expect(sent.subject + sent.text).not.toMatch(/amiga|darn/i);
   });
 
   it("sends none to members who switched them off, or can't read the forum", async () => {

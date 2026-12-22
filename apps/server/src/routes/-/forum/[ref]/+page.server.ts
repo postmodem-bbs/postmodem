@@ -30,6 +30,7 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     requestedStart(url.searchParams, TOPICS_PER_PAGE),
     classic,
     forRequest(locals).decorate,
+    locals.ctx.censor.text,
   );
   if ("denied" in data) error(data.denied, data.denied === 403 ? "Forbidden" : "Not found");
   ensureCanonical(url, urls.forum(data.forum, data.start));

@@ -173,7 +173,7 @@ export const load: PageServerLoad = async (event) => {
   };
   if (post && mode === "quote") {
     const author = post.authorId ? (await repos.users.get(post.authorId))?.username : post.authorName;
-    values = { ...values, source: quoteSource(author ?? "", post.source) };
+    values = { ...values, source: quoteSource(author ?? "", post.source, event.locals.ctx.censor.text) };
   }
   if (post && mode === "editpost")
     values = {
@@ -199,7 +199,7 @@ export const load: PageServerLoad = async (event) => {
   return {
     mode,
     forum: { ...nodeRef(node, classic), title: node.title },
-    topic: topic ? { ...topicRef(topic), title: topic.title } : null,
+    topic: topic ? { ...topicRef(topic), title: event.locals.ctx.censor.text(topic.title) } : null,
     postId: post?.id ?? null,
     editsTitle: mode === "newtopic" || (mode === "editpost" && topic?.firstPostId === post?.id),
     types:

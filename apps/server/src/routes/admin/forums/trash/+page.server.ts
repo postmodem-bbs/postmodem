@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return {
     forum: { id: forum.id, title: forum.title },
     forums: forums.map(({ id, title }) => ({ id, title })),
-    trash: trash.items.map(({ id, title }) => ({ id, title })),
+    trash: trash.items.map(({ id, title }) => ({ id, title: locals.ctx.censor.text(title) })),
     page,
     hasNext: page * 30 < trash.total,
   };

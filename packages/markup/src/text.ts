@@ -3,9 +3,11 @@
 // snippets, e-mail. Quotes and hidden content are left out; reader-dependent tags vanish.
 import { type Node, parse } from "./bbcode.ts";
 
-function collect(nodes: Node[], out: string[], omit?: ReadonlySet<string>) {
+type Censor = (text: string) => string;
+
+function collect(nodes: Node[], out: string[], omit?: ReadonlySet<string>, censor: Censor = (s) => s) {
   for (const n of nodes) {
-    if (n.type === "text") out.push(n.value);
+    if (n.type === "text") out.push(censor(n.value));
     else if (
       n.name === "quote" ||
       n.name === "hide" ||
@@ -16,23 +18,24 @@ function collect(nodes: Node[], out: string[], omit?: ReadonlySet<string>) {
       out.push(" ");
     else if (n.name === "*") {
       out.push(" ");
-      collect(n.children, out, omit);
+      collect(n.children, out, omit, censor);
     } else {
-      collect(n.children, out, omit);
+      collect(n.children, out, omit, censor);
       if (n.name === "code" || n.name === "list" || n.name === "center" || n.name === "scroll") out.push(" ");
     }
   }
 }
 
-export function toPlainText(source: string, omit?: ReadonlySet<string>): string {
+/** `censor` is the board's word censor; the search index leaves it out and keeps the original. */
+export function toPlainText(source: string, omit?: ReadonlySet<string>, censor?: Censor): string {
   const out: string[] = [];
-  collect(parse(source), out, omit);
+  collect(parse(source), out, omit, censor);
   return out.join("").replace(/\s+/g, " ").trim();
 }
 
 /** A short plain-text summary, cut at a word boundary with an ellipsis. */
-export function excerpt(source: string, max = 160, omit?: ReadonlySet<string>): string {
-  const text = toPlainText(source, omit);
+export function excerpt(source: string, max = 160, omit?: ReadonlySet<string>, censor?: Censor): string {
+  const text = toPlainText(source, omit, censor);
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
   const space = cut.lastIndexOf(" ");

@@ -356,7 +356,22 @@ export const TOUR_TOPICS: DemoTopic[] = [
       ["kasia", "@Tom yes, Saturday at noon! :-)"],
     ],
   },
+  // The word censor (#138): TOUR_CENSOR replaces "fiddlesticks" in the title and the posts.
+  {
+    forum: "english",
+    title: "Oh fiddlesticks, my floppy drive died",
+    posts: [
+      ["tom", "It just clicks. Fiddlesticks! Does anyone have a spare 3.5 inch drive?"],
+      [
+        "admin",
+        "I may have one. And mind your language, Tom: the board shows that word as asterisks. The list is in Admin → Word censor. Your text is kept as you wrote it: press [b]Edit[/b] on your own post and it's there.",
+      ],
+    ],
+  },
 ];
+
+/** The demo board's word censor (#138): see "Oh fiddlesticks" above. */
+export const TOUR_CENSOR = [{ word: "fiddlestick*", replacement: "****" }];
 
 /** Private messages. Unread ones show as a count in the recipient's header. */
 export interface DemoMessage {

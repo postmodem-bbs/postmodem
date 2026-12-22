@@ -100,11 +100,11 @@ export const load: PageServerLoad = async ({ url, locals, getClientAddress, setH
     return [
       {
         postId: p.id,
-        topic: { ...topicRef(t), title: t.title },
+        topic: { ...topicRef(t), title: locals.ctx.censor.text(t.title) },
         forum: { ...nodeRef(n), title: n.title },
         author: (p.authorId && users.get(p.authorId)?.username) || p.authorName,
         at: p.createdAt,
-        excerpt: plan.excerpt(p.source, 240),
+        excerpt: plan.excerpt(p.source, 240, locals.ctx.censor.text),
       },
     ];
   });

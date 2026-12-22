@@ -1158,6 +1158,23 @@ admin-faq-error-full = FAQ mieści do 100 pytań. Usuń jedno, aby dodać kolejn
 admin-faq-error-missing = Tego pytania już nie ma. Odśwież stronę.
 admin-faq-error-confirm = Zaznacz pole, aby potwierdzić.
 
+# The word censor (#138).
+admin-censor = Cenzura słów
+admin-censor-intro = Słowa zastępowane wszędzie, gdzie widać teksty użytkowników: w tytułach tematów, postach, ankietach, podpisach, prywatnych wiadomościach i e-mailach. Sam tekst zostaje bez zmian, więc po usunięciu słowa stąd znów będzie widoczne.
+admin-censor-word = Słowo
+admin-censor-word-hint = Tylko całe słowa, bez względu na wielkość liter. * zastępuje dowolne litery i cyfry: „spam*” obejmuje też „spamer”. Może to być również kilka słów.
+admin-censor-replacement = Zamiennik
+admin-censor-create = Dodaj słowo
+admin-censor-edit = Edytuj
+admin-censor-delete = Usuń
+admin-censor-delete-named = Usuń: { $word }
+admin-censor-empty = Żadne słowo nie jest cenzurowane.
+admin-censor-error-word = Wpisz słowo z co najmniej jedną literą lub cyfrą, do 100 znaków.
+admin-censor-error-replacement = Wpisz zamiennik, do 100 znaków.
+admin-censor-error-duplicate = To słowo jest już na liście.
+admin-censor-error-full = Lista mieści do 1000 słów. Usuń jedno, aby dodać kolejne.
+admin-censor-error-missing = Tego słowa nie ma już na liście. Odśwież stronę.
+
 ## Skocz do działu (#147)
 jumpbox-label = Skocz do
 jumpbox-go = Idź

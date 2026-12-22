@@ -35,6 +35,7 @@ import {
   viewerFor,
 } from "@postmodem/core";
 import { type Database, openDatabase } from "@postmodem/db";
+import { type BoardCensor, boardCensor } from "./censor.ts";
 import { createRenderer, type Renderer } from "./content.ts";
 import { extensionsDir } from "./extension-files.ts";
 import { createExtensions, type Extensions } from "./extension-registry.ts";
@@ -58,6 +59,8 @@ export interface AppContext {
   db: Database;
   settings: Settings;
   renderer: Renderer;
+  /** The word censor (#138), for titles, subjects and other text the renderer doesn't see. */
+  censor: BoardCensor;
   capabilities: CapabilityRegistry;
   /** Progressive delays, shared by every replica through the database (core throttle.ts). */
   throttles: {
@@ -226,12 +229,14 @@ export async function createContext(opts: {
     log,
   );
 
+  const censor = boardCensor(settings);
   const ctx: AppContext = {
     config,
     loaded,
     db,
     settings,
-    renderer: createRenderer(db.repos, packages.renderTags),
+    renderer: createRenderer(db.repos, packages.renderTags, censor),
+    censor,
     capabilities,
     throttles: {
       login: new Throttle(LOGIN_POLICY, db.repos.throttle, "login"),

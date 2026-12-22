@@ -31,6 +31,7 @@ async function reportable({ locals, url }: Pick<RequestEvent, "locals" | "url">,
 export const load: PageServerLoad = async (event) => {
   const { user, store } = guard(event);
   const { repos } = event.locals.ctx.db;
+  const censor = event.locals.ctx.censor.text;
   if (event.url.searchParams.get("mode") === "queue") {
     const open = await reportsFor(store, repos, event.locals.perms);
     if (
@@ -51,10 +52,10 @@ export const load: PageServerLoad = async (event) => {
         reporter: people.get(report.reporterId)?.username ?? "",
         postId: post.id,
         author: (post.authorId && people.get(post.authorId)?.username) || post.authorName,
-        excerpt: excerpt(post.source, 200),
+        excerpt: excerpt(post.source, 200, undefined, censor),
         forum: node.title,
         topic: topics.get(post.topicId)
-          ? { ...topicRef(topics.get(post.topicId)!), title: topics.get(post.topicId)!.title }
+          ? { ...topicRef(topics.get(post.topicId)!), title: censor(topics.get(post.topicId)!.title) }
           : null,
       })),
     };
@@ -63,8 +64,8 @@ export const load: PageServerLoad = async (event) => {
   return {
     mode: "report" as const,
     already: !!(await store.openBy(post.id, user.id)),
-    post: { id: post.id, excerpt: excerpt(post.source, 300) },
-    topic: { ...topicRef(topic), title: topic.title },
+    post: { id: post.id, excerpt: excerpt(post.source, 300, undefined, censor) },
+    topic: { ...topicRef(topic), title: censor(topic.title) },
   };
 };
 

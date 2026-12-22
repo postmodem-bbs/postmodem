@@ -44,11 +44,12 @@ export const load: PageServerLoad = async (event) => {
   const { topic, node } = await context(event);
   const { repos } = event.locals.ctx.db;
   const perms = event.locals.perms;
+  const censor = event.locals.ctx.censor.text;
   const posts = (await repos.posts.allInTopic(topic.id)).filter((p) => p.visibility === "core:public");
   const users = await repos.users.getMany(posts.flatMap((p) => (p.authorId ? [p.authorId] : [])));
   const forums = (await repos.nodes.tree()).filter((n) => n.kind === "forum" && perms.can("node.read", n));
   return {
-    topic: { ...topicRef(topic), title: topic.title, type: topic.type, locked: topic.locked },
+    topic: { ...topicRef(topic), title: censor(topic.title), type: topic.type, locked: topic.locked },
     forum: { ...nodeRef(node), title: node.title },
     can: {
       lock: perms.can("moderate.lock", node),
@@ -69,7 +70,7 @@ export const load: PageServerLoad = async (event) => {
       first: i === 0,
       author: (p.authorId && users.get(p.authorId)?.username) || p.authorName,
       at: p.createdAt,
-      text: excerpt(p.source, 120),
+      text: excerpt(p.source, 120, undefined, censor),
     })),
   };
 };

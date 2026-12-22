@@ -24,14 +24,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return {
     post: {
       id: post.id,
-      subject: post.subject,
+      subject: ctx.censor.text(post.subject),
       html: await ctx.renderer.preview(post.source, reader, { mentions: true }),
     },
-    topic: { ...topicRef(topic), title: topic.title },
+    topic: { ...topicRef(topic), title: ctx.censor.text(topic.title) },
     versions: await Promise.all(
       versions.map(async (v) => ({
         id: v.id,
-        subject: v.subject,
+        subject: ctx.censor.text(v.subject),
         replacedAt: v.replacedAt,
         editor: (v.editedBy && editors.get(v.editedBy)?.username) || null,
         html: await ctx.renderer.preview(v.body, reader, { mentions: true }),

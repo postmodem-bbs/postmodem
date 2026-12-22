@@ -117,6 +117,36 @@ it("imports Przemo hide tags using the post's own BBCode UID", async () => {
   }
 });
 
+it("imports phpBB2's word censor as a board setting (#138)", async () => {
+  const db = await openTestDatabase("sqlite");
+  try {
+    await db.migrate();
+    const words = [
+      { word_id: 1, word: "spam*", replacement: "ham" },
+      { word_id: 2, word: "SPAM*", replacement: "eggs" },
+      { word_id: 3, word: "*", replacement: "x" },
+    ];
+    const source: LegacySource = {
+      prefix: "phpbb_",
+      tables: async () => ["phpbb_words"],
+      columns: async (table) => (table === "words" ? Object.keys(words[0]!) : []),
+      all: async (table) => (table === "words" ? words : []),
+      batch: async () => [],
+      query: async () => [],
+      close: async () => {},
+    };
+    const report = await importPrzemo(db.repos, source);
+    expect(report.settings.censorWords).toEqual([{ word: "spam*", replacement: "ham" }]);
+    expect(report.counts.words).toEqual({ read: 3, imported: 1, skipped: 2 });
+    expect(report.issues["unusable-censor-word"]?.examples.map((e) => e.id)).toEqual([2, 3]);
+    expect(report.notImported.tables).not.toContain("phpbb_words");
+    // The anonymised bundle says how many words there were, not which.
+    expect(JSON.stringify(anonymise(report))).not.toContain("spam");
+  } finally {
+    await db.close();
+  }
+});
+
 interface Manifest {
   counts: Record<string, number>;
   accounts: { userId: number; username: string; password: string; level: string }[];

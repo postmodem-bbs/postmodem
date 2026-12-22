@@ -41,11 +41,55 @@ interface Frame {
   children: Node[];
 }
 
-// An argument runs up to the first "]" or line break. Quotes in it are ordinary characters
-// here (unquote() strips a surrounding pair). An earlier `(?:"…"|[^\]\n])*` matched the same
-// strings, but its alternatives overlapped on '"': an unclosed tag full of quotes backtracked
-// exponentially, and one post could stall the server (CodeQL js/redos).
-const TAG_RE = /\[(\/?)(\*|[a-z]+)(?:=([^\]\n]*))?\]/gi;
+const TAG_START = /\[(\/?)(\*|[a-z]+)/iy;
+
+interface Tag {
+  index: number;
+  /** The whole tag as typed, brackets included. */
+  raw: string;
+  slash: boolean;
+  /** Lower case; not necessarily one of TAGS. */
+  name: string;
+  arg: string | undefined;
+}
+
+/**
+ * Everything shaped like a tag: `[name]`, `[/name]` or `[name=argument]`. An argument runs up to
+ * the first "]" and can't span lines; quotes in it are ordinary characters here (unquote() strips
+ * a surrounding pair). Not one regular expression: an unclosed "[*=" made it read on to the end
+ * of the line, once for every such tag on it, so one post could stall the server (CodeQL
+ * js/polynomial-redos). Here the end of an argument is looked up once for all tags before it.
+ */
+function* tagsIn(text: string): Generator<Tag> {
+  let argEnd = -1; // the next "]" or line break, as last looked up
+  for (let index = text.indexOf("["); index >= 0; index = text.indexOf("[", index)) {
+    TAG_START.lastIndex = index;
+    const start = TAG_START.exec(text);
+    index++;
+    if (!start) continue;
+    const from = index - 1;
+    let end = from + start[0].length;
+    let arg: string | undefined;
+    if (text[end] === "=") {
+      const argStart = end + 1;
+      if (argEnd < argStart) {
+        argEnd = argStart;
+        while (argEnd < text.length && text[argEnd] !== "]" && text[argEnd] !== "\n") argEnd++;
+      }
+      arg = text.slice(argStart, argEnd);
+      end = argEnd;
+    }
+    if (text[end] !== "]") continue;
+    index = end + 1;
+    yield {
+      index: from,
+      raw: text.slice(from, index),
+      slash: start[1] === "/",
+      name: start[2]!.toLowerCase(),
+      arg,
+    };
+  }
+}
 
 function pushText(into: Node[], value: string) {
   if (!value) return;
@@ -79,6 +123,26 @@ export function stripHidden(source: string): string {
   }
   visible.push(text.slice(cursor));
   return visible.join("");
+}
+
+/**
+ * Changes the text between the tags of a post's source, and the name in [quote="…"], leaving
+ * the tags themselves alone: quoting a post applies the word censor this way (phpBB2 did too).
+ */
+export function mapSourceText(source: string, change: (text: string) => string): string {
+  let out = "";
+  let pos = 0;
+  for (const tag of tagsIn(source)) {
+    // Anything else in brackets is text to the parser, so it is text here.
+    if (!isTag(tag.name)) continue;
+    out += change(source.slice(pos, tag.index));
+    pos = tag.index + tag.raw.length;
+    out +=
+      tag.name === "quote" && !tag.slash && tag.arg !== undefined
+        ? `${tag.raw.slice(0, tag.raw.indexOf("=") + 1)}${change(tag.arg).replace(/[\]\n]/g, "")}]`
+        : tag.raw;
+  }
+  return out + change(source.slice(pos));
 }
 
 function parseSource(text: string, onHide?: (start: number, end: number) => void): Node[] {
@@ -116,24 +180,21 @@ function parseSource(text: string, onHide?: (start: number, end: number) => void
   };
 
   let pos = 0;
-  TAG_RE.lastIndex = 0;
-  for (let m = TAG_RE.exec(text); m; m = TAG_RE.exec(text)) {
-    const [raw, slash, rawName, rawArg] = m;
-    const name = rawName!.toLowerCase();
+  for (const { index, raw, slash, name, arg } of tagsIn(text)) {
     const current = top();
 
     // Inside raw tags (code, img, email) only the matching close tag is special.
     if (current.name !== "#root" && TAGS[current.name] === "raw") {
       if (slash && name === current.name) {
-        pushText(current.children, text.slice(pos, m.index));
-        pos = m.index + raw.length;
+        pushText(current.children, text.slice(pos, index));
+        pos = index + raw.length;
         closeTo(stack.length - 1, true);
       }
       continue;
     }
 
-    pushText(current.children, text.slice(pos, m.index));
-    pos = m.index + raw.length;
+    pushText(current.children, text.slice(pos, index));
+    pos = index + raw.length;
 
     if (!isTag(name)) {
       pushText(current.children, raw);
@@ -170,7 +231,7 @@ function parseSource(text: string, onHide?: (start: number, end: number) => void
       pushText(current.children, raw);
       continue;
     }
-    stack.push({ name, arg: unquote(rawArg), start: m.index, raw, children: [] });
+    stack.push({ name, arg: unquote(arg), start: index, raw, children: [] });
   }
   pushText(top().children, text.slice(pos));
   // Close open list items at the end of their list; everything else left open degrades.

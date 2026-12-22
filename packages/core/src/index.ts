@@ -8,6 +8,7 @@ export * from "./auth/member-admin.ts";
 export * from "./auth/passwords.ts";
 export * from "./auth/throttle.ts";
 export * from "./auth/usernames.ts";
+export * from "./censor.ts";
 export * from "./config.ts";
 export * from "./core-settings.ts";
 export * from "./domain/core-permissions.ts";
