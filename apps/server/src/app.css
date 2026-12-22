@@ -54,6 +54,11 @@ textarea {
   border-radius: var(--pm-radius);
   padding: var(--pm-space-1) var(--pm-space-2);
 }
+/* Its own width, a button and a file name, may be more than a phone has; max-inline-size alone
+   leaves that as the least width of everything around it. */
+input[type="file"] {
+  inline-size: 100%;
+}
 input[aria-invalid="true"],
 select[aria-invalid="true"],
 textarea[aria-invalid="true"] {
