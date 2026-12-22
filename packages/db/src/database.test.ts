@@ -433,7 +433,15 @@ describe.each(testEngines())("%s", (engine) => {
       await expect(
         r.smilies.create({ code: ":-)", image: "x.gif", emotion: "", position: 2 }),
       ).rejects.toThrow();
-      expect(await r.smilies.all()).toHaveLength(1);
+      const [smile] = await r.smilies.all();
+      const wink = await r.smilies.create({ code: ";-)", image: "wink.gif", emotion: "", position: 2 });
+      await r.smilies.update(smile!.id, { position: 3, emotion: "Happy" });
+      await r.smilies.update(wink.id, {});
+      expect(await r.smilies.all()).toEqual([wink, { ...smile, position: 3, emotion: "Happy" }]);
+      await r.smilies.delete(wink.id);
+      expect((await r.smilies.all()).map((s) => s.code)).toEqual([":-)"]);
+      await r.smilies.deleteAll();
+      expect(await r.smilies.all()).toEqual([]);
     });
 
     it("gives renamed forums, topics and users new slugs and keeps the old ones resolving", async () => {

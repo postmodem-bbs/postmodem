@@ -8,7 +8,7 @@ import { escapeHtml } from "./entities.ts";
 import { AUTOLINK_RE, MENTION_RE } from "./inline.ts";
 
 /** Bump whenever output changes, so cached posts.rendered is refreshed. */
-export const RENDER_VERSION = 4;
+export const RENDER_VERSION = 5;
 
 export interface Smiley {
   code: string;
@@ -107,6 +107,10 @@ function linkAttrs(href: string) {
   return `href="${escapeHtml(href)}" rel="ugc nofollow noopener"`;
 }
 
+/** Where a smiley's image is served. Its path came from a form, a pack or an old board. */
+export const smileyUrl = (image: string, base = "/smilies/") =>
+  base + image.toWellFormed().split("/").map(encodeURIComponent).join("/");
+
 function smileyRegex(smilies: Smiley[]): RegExp | null {
   if (!smilies.length) return null;
   const codes = [...smilies]
@@ -150,7 +154,9 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
               .map((piece, i) => {
                 if (i % 2 === 0) return textOf(piece);
                 const sm = byCode.get(piece)!;
-                return `<img class="smiley" src="${escapeHtml(smileBase + sm.image)}" alt="${escapeHtml(sm.code)}" title="${escapeHtml(sm.emotion)}">`;
+                // Read out as what it shows ("Smile"), not as its punctuation (DESIGN §8).
+                const alt = escapeHtml(sm.emotion || sm.code);
+                return `<img class="smiley" src="${escapeHtml(smileyUrl(sm.image, smileBase))}" alt="${alt}" title="${alt}">`;
               })
               .join("")
           : textOf(s);

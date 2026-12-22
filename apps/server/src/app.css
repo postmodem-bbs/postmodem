@@ -907,6 +907,77 @@ ul.avatar-gallery {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
 }
+/* Smilies under the message box (#139), each in a box the size of a toolbar button, so a wide
+   image doesn't push the others around while it loads. */
+.smilies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-1);
+  margin: var(--pm-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.smilies.all {
+  max-block-size: 16rem;
+  overflow-y: auto;
+}
+.smilies button {
+  flex: none;
+  margin: 0;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  outline-offset: -3px;
+}
+.smilies button:has(img) {
+  padding: var(--pm-space-1);
+}
+.smilies li {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-1);
+  padding-inline-end: var(--pm-space-2);
+}
+.smilies img,
+.smiley-table img {
+  display: block;
+  max-inline-size: 6rem;
+  max-block-size: 2.25rem;
+}
+.smilies button img {
+  margin-inline: auto;
+}
+@media (max-width: 40rem) {
+  .smilies[role="toolbar"]:not(.all) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
+.smiley-admin {
+  list-style: none;
+}
+.smiley-admin li {
+  display: grid;
+  /* A long code breaks instead of pushing the page wider than a phone. */
+  grid-template-columns: minmax(2.5rem, max-content) minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+  align-items: center;
+  gap: var(--pm-space-1) var(--pm-space-3);
+  padding-block: var(--pm-space-2);
+}
+.smiley-admin li + li {
+  border-block-start: 1px solid var(--pm-color-border);
+}
+.smiley-admin img {
+  max-inline-size: 6rem;
+  max-block-size: 3rem;
+}
+.smiley-admin details {
+  grid-column: 1 / -1;
+}
+.smiley-actions {
+  display: flex;
+  gap: var(--pm-space-1);
+}
 .posting textarea {
   inline-size: 100%;
   min-block-size: 12rem;

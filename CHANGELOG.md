@@ -9,6 +9,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Smilies are under the message box of posts and private messages: pick one and its code is
+  written where you were typing. `/smilies` lists them all. Administrators add, order and delete
+  them under **Admin** → **Smilies**, and import or export phpBB2 packs (`.pak` with its images).
+  16 more built-in smilies, and screen readers now read a smiley's description, not its code
+  (#227).
 - A word censor: administrators list words and their replacements under **Admin** → **Word
   censor**, with `*` for any letters. Titles, posts, polls, signatures, private messages and
   e-mails show the replacement; the text itself is kept, search still finds it, and deleting a

@@ -109,10 +109,21 @@ describe("rendering", () => {
     expect(renderHtml(long)).toContain(`>${long.slice(0, 39)}…${long.slice(-10)}</a>`);
   });
 
+  it("names a smiley by its description, or by its code, and encodes its image's path (#139)", () => {
+    const one = (image: string, emotion: string) =>
+      renderHtml(":x:", { smilies: [{ code: ":x:", image, emotion }] });
+    expect(one("a/b c#1?.gif", "")).toBe(
+      '<img class="smiley" src="/smilies/a/b%20c%231%3F.gif" alt=":x:" title=":x:">',
+    );
+    expect(one('"><script>.gif', '"onload="x')).toBe(
+      '<img class="smiley" src="/smilies/%22%3E%3Cscript%3E.gif" alt="&#34;onload=&#34;x" title="&#34;onload=&#34;x">',
+    );
+  });
+
   it("replaces smilies only when they stand on their own, never inside links or code", () => {
     const html = renderHtml("Hi :-) and hi:-) :lol: :-> [code]:-)[/code] http://x.org/:-)", { smilies });
     expect(html.match(/class="smiley"/g)).toHaveLength(3);
-    expect(html).toContain('<img class="smiley" src="/smilies/icon_smile2.gif" alt=":-&#62;" title="Happy">');
+    expect(html).toContain('<img class="smiley" src="/smilies/icon_smile2.gif" alt="Happy" title="Happy">');
     expect(html).toContain("<code>:-)</code>");
   });
 

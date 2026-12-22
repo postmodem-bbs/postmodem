@@ -115,7 +115,7 @@ test.describe("browsing", () => {
     await expect(post.locator("strong", { hasText: "Postmodem" })).toBeVisible();
     await expect(post.locator("blockquote cite")).toHaveText("Przemo");
     await expect(post.locator("pre code")).toContainText("[b]bez[/b]");
-    await expect(post.getByRole("img", { name: ":-D" })).toBeVisible();
+    await expect(post.getByRole("img", { name: "Grin", exact: true })).toBeVisible();
     await expect(post).toContainText("This content is hidden.");
     await expect(post).not.toContainText("ten jest ukryty");
     await expect(post.getByRole("link", { name: "www.example.org" })).toHaveAttribute(

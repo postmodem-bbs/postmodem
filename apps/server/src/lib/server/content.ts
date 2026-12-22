@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Post rendering with a per-post cache (posts.rendered + render_version) and per-reader holes.
 import { type Id, nameKey, type Post, type Repositories, type User } from "@postmodem/core";
-import {
-  escapeHtml,
-  mentionsIn,
-  RENDER_VERSION,
-  renderHtml,
-  resolveHoles,
-  type Smiley,
-} from "@postmodem/markup";
+import { escapeHtml, mentionsIn, RENDER_VERSION, renderHtml, resolveHoles } from "@postmodem/markup";
 import { makeUrls } from "../urls.ts";
 import type { BoardCensor } from "./censor.ts";
+import { type BoardSmilies, boardSmilies } from "./smilies.ts";
 
 export interface Renderer {
   /** Render stale posts, then include only the private fragments this reader may see. */
@@ -34,8 +28,6 @@ export interface Renderer {
     /** Link mentioned members: for posts only (ADR 0032). */
     options?: { mentions: boolean },
   ): Promise<string>;
-  /** Call after smilies change, so the next render picks them up. */
-  invalidateSmilies(): void;
 }
 
 /** At most this many names in a post become links (ADR 0032). */
@@ -78,24 +70,25 @@ export function createRenderer(
   repos: Repositories,
   tags: ReadonlyMap<string, string> = new Map(),
   censor: BoardCensor = { text: (text) => text, version: () => "" },
+  smilies: BoardSmilies = boardSmilies(repos),
 ): Renderer {
-  let smilies: Promise<Smiley[]> | undefined;
-  const loadSmilies = () => (smilies ??= repos.smilies.all());
   const tagKey = JSON.stringify([...tags].sort());
-  // What the stored HTML depends on besides the post: packages' tags and the censor's list
-  // (#138). Each reader's page checks it, so a changed list needs no sweep over the posts and
-  // every replica follows with its settings refresh. Plain HTML means neither applies.
+  // What the stored HTML depends on besides the post: packages' tags, the censor's list
+  // (#138) and the smilies (#139). Each reader's page checks it, so a changed list needs no
+  // sweep over the posts and every replica follows with its settings refresh. Plain HTML means
+  // none of them applies.
   const cachePrefix = () => {
     const words = censor.version();
-    return tags.size || words ? `${cacheMarker}${tagKey}${words}\n` : "";
+    const sm = smilies.version;
+    return tags.size || words || sm ? `${cacheMarker}${tagKey}${words}/${sm}\n` : "";
   };
 
-  const prepare = (post: Post, sm: Smiley[], mention?: (name: string) => string | null): CachedPost => {
+  const prepare = (post: Post, mention?: (name: string) => string | null): CachedPost => {
     const fragments: Fragment[] = [];
     const html =
       post.format === BBCODE
         ? renderHtml(post.source, {
-            smilies: sm,
+            smilies: [...smilies.list],
             censor: censor.text,
             mention,
             captureHole(tag, render) {
@@ -128,6 +121,7 @@ export function createRenderer(
 
   return {
     async render(posts, visibleHoles) {
+      await smilies.ready();
       const prepared = new Map<Id, CachedPost>();
       const keys = new Set<string>();
       const prefixNow = cachePrefix();
@@ -140,10 +134,9 @@ export function createRenderer(
       for (const post of posts) {
         let entry = cached.get(post.id);
         if (!entry) {
-          const sm = await loadSmilies();
-          // The list can change during a wait: the prefix and the HTML must be of one moment.
+          // The lists can change during a wait: the prefix and the HTML must be of one moment.
           const prefix = cachePrefix();
-          entry = prepare(post, sm, mentions(post.source));
+          entry = prepare(post, mentions(post.source));
           const stored = prefix ? prefix + JSON.stringify(entry) : entry.html;
           await repos.posts.setRendered(post.id, stored, RENDER_VERSION, post.source);
         }
@@ -167,11 +160,9 @@ export function createRenderer(
     forReader: (html, viewerName, messages) => resolveHoles(html, { viewerName, messages }),
     preview: async (source, reader, options) => {
       const mention = options?.mentions ? (await mentionLinks(repos, [source]))(source) : undefined;
-      const html = renderHtml(source, { smilies: await loadSmilies(), censor: censor.text, mention });
+      await smilies.ready();
+      const html = renderHtml(source, { smilies: [...smilies.list], censor: censor.text, mention });
       return reader ? resolveHoles(html, { viewerName: reader.name, messages: reader.messages }) : html;
-    },
-    invalidateSmilies() {
-      smilies = undefined;
     },
   };
 }

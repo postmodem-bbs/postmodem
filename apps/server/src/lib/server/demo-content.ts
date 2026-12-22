@@ -368,6 +368,21 @@ export const TOUR_TOPICS: DemoTopic[] = [
       ],
     ],
   },
+  // Smilies (#139): the built-in ones, in a post and under the message box.
+  {
+    forum: "english",
+    title: "All the smilies we have",
+    posts: [
+      [
+        "kasia",
+        "They are under the message box now :idea: Pick one and its code lands where you were typing. My favourites: :mrgreen: :twisted: :roll:",
+      ],
+      [
+        "admin",
+        ":arrow: [b]More smilies[/b] shows the rest. I can add our own in Admin → Smilies, or a whole phpBB2 pack at once 8-)",
+      ],
+    ],
+  },
 ];
 
 /** The demo board's word censor (#138): see "Oh fiddlesticks" above. */

@@ -7,6 +7,7 @@
   import { page } from "$app/state";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
   import MentionSuggestions from "#lib/components/MentionSuggestions.svelte";
+  import SmileyPicker from "#lib/components/SmileyPicker.svelte";
   import { links } from "#lib/links.ts";
 
   let { data, form } = $props();
@@ -198,6 +199,7 @@
         aria-describedby={form?.problem ? "posting-error source-hint" : "source-hint"}
       >{values.source}</textarea>
     </div>
+    <SmileyPicker smilies={data.smilies} {textarea} {enhanced} {t} />
     <p class="muted" id="source-hint">{t("posting-bbcode-hint")} {t("posting-mention-hint")} <a href="/faq/bbcode" target="_blank">{t("posting-bbcode-guide")}</a></p>
 
     <div class="actions">

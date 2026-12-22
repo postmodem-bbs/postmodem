@@ -5,6 +5,7 @@ import { RENDER_VERSION } from "@postmodem/markup";
 import { describe, expect, it } from "vitest";
 import { boardCensor } from "./censor.ts";
 import { createRenderer } from "./content.ts";
+import { boardSmilies } from "./smilies.ts";
 
 describe("post renderer", () => {
   it("renders stale posts once, caches them, and fills holes per reader", async () => {
@@ -28,10 +29,11 @@ describe("post renderer", () => {
     expect(html).not.toContain("tajne");
 
     const cached = (await r.posts.get(post.id))!;
-    expect(cached).toMatchObject({ rendered: html, renderVersion: RENDER_VERSION });
-    // A cached post is returned as stored, without touching smilies or the database.
-    await r.smilies.create({ code: ":lol:", image: "icon_lol.gif", emotion: "Laughing", position: 2 });
-    expect((await renderer.render([cached])).get(post.id)).toBe(html);
+    expect(cached.renderVersion).toBe(RENDER_VERSION);
+    // A cached post is returned as stored.
+    const stored = cached.rendered!.replace("Cześć", "Cached");
+    const again = await renderer.render([{ ...cached, rendered: stored }]);
+    expect(again.get(post.id)).toBe(html.replace("Cześć", "Cached"));
 
     const messages = { guest: "gość", hiddenContent: "Ta treść jest ukryta." };
     expect(renderer.forReader(html, "Ala", messages)).toContain('<span class="bb-you">Ala</span>');
@@ -118,6 +120,45 @@ describe("post renderer", () => {
       expect(locked).toBe("outside <!--pm-hole:hide-->");
       expect((await createRenderer(r).render([cached])).get(first.id)).toBe(locked);
       expect(await renderer.preview(first.source)).toBe(locked);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("renders again when the smilies change, but not when they only move (#139)", async () => {
+    const db = await openTestDatabase("sqlite");
+    try {
+      await db.migrate();
+      const r = db.repos;
+      const forum = await r.nodes.create({ parentId: null, kind: "forum", title: "F" });
+      const topic = await r.topics.create({ nodeId: forum.id, title: "T", authorId: null });
+      const { id } = await r.posts.create({
+        topicId: topic.id,
+        authorId: null,
+        format: "bbcode-phpbb2",
+        source: "hi :x:",
+      });
+      const smilies = boardSmilies(r);
+      const renderer = createRenderer(r, undefined, undefined, smilies);
+      const read = async () => (await renderer.render([(await r.posts.get(id))!])).get(id)!;
+      const img = (alt: string) => `hi <img class="smiley" src="/smilies/x.gif" alt="${alt}" title="${alt}">`;
+      expect(await read()).toBe("hi :x:");
+      const x = await r.smilies.create({ code: ":x:", image: "x.gif", emotion: "Kiss", position: 0 });
+      await r.smilies.create({ code: ":y:", image: "y.gif", emotion: "", position: 1 });
+      await smilies.reload();
+      expect(await read()).toBe(img("Kiss"));
+      const cached = (await r.posts.get(id))!.rendered;
+      await r.smilies.update(x.id, { position: 2 });
+      await smilies.reload();
+      expect(smilies.list.map((s) => s.code)).toEqual([":y:", ":x:"]);
+      expect(await read()).toBe(img("Kiss"));
+      expect((await r.posts.get(id))!.rendered).toBe(cached);
+      await r.smilies.update(x.id, { emotion: "Angry" });
+      await smilies.reload();
+      expect(await read()).toBe(img("Angry"));
+      await r.smilies.deleteAll();
+      await smilies.reload();
+      expect(await read()).toBe("hi :x:");
     } finally {
       await db.close();
     }
