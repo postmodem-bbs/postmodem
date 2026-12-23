@@ -247,6 +247,13 @@ describe.skipIf(!URL || !MANIFEST).each(testEngines())("Przemo fixture import (%
     );
   });
 
+  it("closes phpBB2's open groups, where a moderator let people in (#141)", async () => {
+    const kind = async (name: string) => (await r.groups.byName(name))?.kind;
+    expect(await kind("Klub Retro")).toBe("closed");
+    expect(await kind("Moderatorzy")).toBe("closed");
+    expect(await kind("Ukryta ekipa")).toBe("hidden");
+  });
+
   it("repairs Windows-1250 and UTF-8 text and undoes phpBB2's escaping", async () => {
     const pangram = "Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.";
     const ids = [...planted("cp1250-in-latin2"), ...planted("utf8-in-latin2")];

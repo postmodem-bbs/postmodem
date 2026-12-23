@@ -9,6 +9,12 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Groups for members, as in phpBB2: **Groups** in the header lists them, and you can join an open
+  group, ask to join a closed one, or leave. Group moderators answer requests and add or remove
+  members without admin access, and e-mails tell them about requests and members about answers.
+  Hidden groups are seen only by their members and administrators. **Existing open groups become
+  closed** with this update, because anyone can now join an open group and get its permissions:
+  open them again under **Admin** → **Groups** (#232).
 - Post options, as in phpBB2: switch BBCode or smilies off for one post, and attach your
   signature or not. **Account** → **Posting** sets what the boxes start with. The reply form
   shows the topic's latest posts below it. Imported boards keep each post's options (#230).

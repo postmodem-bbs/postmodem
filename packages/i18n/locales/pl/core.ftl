@@ -1321,3 +1321,94 @@ admin-smilies-error-empty = Wybierz plik ZIP, plik .pak lub obrazki.
 admin-smilies-error-pack-large = Paczka jest za duża: do 8 MB po rozpakowaniu, a każdy obrazek do 128 KB.
 admin-smilies-error-pack-unreadable = Nie udało się odczytać pliku ZIP.
 admin-smilies-error-pack-several = Jest więcej niż jeden plik .pak. Importuj je pojedynczo.
+
+nav-groups = Grupy
+groups-title = Grupy
+groups-none = Nie ma grup do pokazania.
+groups-name = Grupa
+groups-kind = Rodzaj
+groups-you = Ty
+groups-members = Członkowie
+groups-moderators = Moderatorzy grupy
+groups-kind-open = Grupa otwarta: może dołączyć każdy zalogowany.
+groups-kind-closed = Grupa zamknięta: poproś o przyjęcie, a odpowie moderator grupy.
+groups-kind-hidden = Grupa ukryta: widzą ją tylko jej członkowie i administratorzy.
+groups-status-member = członek
+groups-status-moderator = moderator
+groups-status-pending = czeka na odpowiedź
+groups-waiting = { $count ->
+    [one] { $count } prośba do rozpatrzenia
+    [few] { $count } prośby do rozpatrzenia
+    [many] { $count } próśb do rozpatrzenia
+   *[other] { $count } prośby do rozpatrzenia
+}
+groups-mine-member = Należysz do tej grupy.
+groups-mine-moderator = Moderujesz tę grupę.
+groups-mine-pending = Prośba o przyjęcie czeka na odpowiedź moderatora grupy.
+groups-join = Dołącz do grupy
+groups-request = Poproś o przyjęcie
+groups-leave = Opuść grupę
+groups-withdraw = Wycofaj prośbę
+groups-sign-in = Zaloguj się, aby dołączyć
+groups-requests = Prośby o przyjęcie
+groups-no-requests = Brak próśb.
+groups-more-requests = { $count ->
+    [one] Jeszcze { $count } prośba: pojawi się po rozpatrzeniu powyższych.
+    [few] Jeszcze { $count } prośby: pojawią się po rozpatrzeniu powyższych.
+    [many] Jeszcze { $count } próśb: pojawią się po rozpatrzeniu powyższych.
+   *[other] Jeszcze { $count } prośby: pojawią się po rozpatrzeniu powyższych.
+}
+groups-accept = Przyjmij
+groups-accept-name = Przyjmij: { $name }
+groups-refuse = Odmów
+groups-refuse-name = Odmów: { $name }
+groups-remove = Usuń
+groups-remove-name = Usuń z grupy: { $name }
+groups-no-moderators = Brak moderatorów.
+groups-no-members = Brak członków.
+groups-add = Dodaj członka (nazwa użytkownika)
+groups-add-button = Dodaj
+groups-done-joined = Należysz już do grupy.
+groups-done-requested = Prośba została wysłana.
+groups-done-left = Nie należysz już do grupy.
+groups-done-withdrawn = Prośba została wycofana.
+groups-done-accepted = { $name } należy już do grupy.
+groups-done-refused = Odmówiono przyjęcia: { $name }.
+groups-done-added = { $name } należy już do grupy.
+groups-done-removed = { $name } nie należy już do grupy.
+groups-error-forbidden = Nie możesz tego zrobić w tej grupie.
+groups-error-already = Ta osoba już należy do grupy albo czeka na odpowiedź.
+groups-error-not-member = Tego członkostwa lub prośby już nie ma.
+groups-error-user = Nie ma aktywnego użytkownika o takiej nazwie.
+groups-error-last-admin = Forum zostałoby bez administratora.
+mail-group-request-subject = { $member } prosi o przyjęcie do grupy „{ $group }”
+mail-group-request-body =
+    Cześć { $name },
+
+    { $member } prosi o przyjęcie do grupy „{ $group }” na forum { $board }.
+
+    Przyjmij lub odmów: { $link }
+mail-group-accepted-subject = Należysz już do grupy „{ $group }”
+mail-group-accepted-body =
+    Cześć { $name },
+
+    Twoja prośba o przyjęcie do grupy „{ $group }” na forum { $board } została przyjęta.
+
+    Strona grupy: { $link }
+mail-group-refused-subject = Twoja prośba o przyjęcie do grupy „{ $group }”
+mail-group-refused-body =
+    Cześć { $name },
+
+    Twoja prośba o przyjęcie do grupy „{ $group }” na forum { $board } została odrzucona.
+
+    Strona grupy: { $link }
+mail-group-added-subject = Należysz już do grupy „{ $group }”
+mail-group-added-body =
+    Cześć { $name },
+
+    Dodano Cię do grupy „{ $group }” na forum { $board }.
+
+    Strona grupy: { $link }
+admin-group-page = Strona grupy: członkowie i prośby
+admin-groups-kinds = Do grupy otwartej może dołączyć każdy zalogowany i dostaje wszystko, do czego grupa ma dostęp. O przyjęcie do zamkniętej trzeba poprosić, a odpowiada moderator grupy. Ukrytą widzą tylko jej członkowie i administratorzy.
+admin-groups-error-last-admin = Forum zostałoby bez administratora.

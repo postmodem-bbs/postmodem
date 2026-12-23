@@ -59,6 +59,10 @@ their original numbers and who voted in them (so nobody votes twice), the board 
 description and default language, and its avatar, signature and poll settings, and the
 list of censored words (HTML in their replacements is dropped).
 
+A phpBB2 group of the "open" type becomes a **closed** one: in phpBB2 its moderator approved every
+request, which is what closed means here. In an open Postmodem group anyone joins at once
+([Groups](administer.md#groups)).
+
 Smiley and avatar images live in the old board's files, not its database. Point the import
 at a copy of the old board's directory and it copies them too:
 

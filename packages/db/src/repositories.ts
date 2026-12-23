@@ -52,6 +52,7 @@ export const SEARCH_RESULTS_MAX = 1000;
 import { fieldStore } from "./platform.ts";
 import type {
   JobsTable,
+  MembershipsTable,
   NodesTable,
   PostsTable,
   RanksTable,
@@ -222,6 +223,13 @@ const toTopic = (r: Selectable<TopicsTable>): Topic => ({
   visibility: r.visibility,
   createdAt: n(r.createdAt),
   updatedAt: n(r.updatedAt),
+});
+
+const toMembership = (r: Selectable<MembershipsTable>): Membership => ({
+  groupId: r.groupId,
+  userId: r.userId,
+  role: r.role as Membership["role"],
+  pending: r.pending === 1,
 });
 
 /** The post switches that were given, as columns (#140). */
@@ -1234,11 +1242,88 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .onConflict((oc) => oc.columns(["groupId", "userId"]).doUpdateSet(values))
         .execute();
     },
-    async removeMember(groupId, userId) {
-      await db
-        .deleteFrom("memberships")
+    async addNew(m) {
+      const r = await db
+        .insertInto("memberships")
+        .values({ groupId: m.groupId, userId: m.userId, role: m.role, pending: m.pending ? 1 : 0 })
+        .onConflict((oc) => oc.columns(["groupId", "userId"]).doNothing())
+        .executeTakeFirst();
+      return n(r.numInsertedOrUpdatedRows ?? 0) > 0;
+    },
+    async approve(groupId, userId) {
+      const r = await db
+        .updateTable("memberships")
+        .set({ pending: 0 })
         .where("groupId", "=", groupId)
         .where("userId", "=", userId)
+        .where("pending", "=", 1)
+        .executeTakeFirst();
+      return n(r.numUpdatedRows) > 0;
+    },
+    async removeMember(groupId, userId, only) {
+      let query = db.deleteFrom("memberships").where("groupId", "=", groupId).where("userId", "=", userId);
+      if (only) query = query.where("role", "=", only.role).where("pending", "=", only.pending ? 1 : 0);
+      return n((await query.executeTakeFirst()).numDeletedRows) > 0;
+    },
+    async membership(groupId, userId) {
+      const r = await db
+        .selectFrom("memberships")
+        .selectAll()
+        .where("groupId", "=", groupId)
+        .where("userId", "=", userId)
+        .executeTakeFirst();
+      return r && toMembership(r);
+    },
+    async membershipsOf(userId) {
+      const rows = await db.selectFrom("memberships").selectAll().where("userId", "=", userId).execute();
+      return rows.map(toMembership);
+    },
+    async counts() {
+      const rows = await db
+        .selectFrom("memberships")
+        .select((eb) => ["groupId", "pending", eb.fn.countAll().as("c")])
+        .groupBy(["groupId", "pending"])
+        .execute();
+      const out = new Map<Id, { members: number; pending: number }>();
+      for (const r of rows) {
+        const at = out.get(r.groupId) ?? { members: 0, pending: 0 };
+        at[r.pending === 1 ? "pending" : "members"] = n(r.c);
+        out.set(r.groupId, at);
+      }
+      return out;
+    },
+    async roster(groupId, of, page) {
+      let base = db
+        .selectFrom("memberships")
+        .innerJoin("users", "users.id", "memberships.userId")
+        .where("memberships.groupId", "=", groupId)
+        .where("memberships.pending", "=", of.pending ? 1 : 0);
+      if (of.role) base = base.where("memberships.role", "=", of.role);
+      const total = await base.select((eb) => eb.fn.countAll().as("c")).executeTakeFirstOrThrow();
+      const rows = await base
+        .selectAll("users")
+        .select("memberships.role as groupRole")
+        .orderBy("users.usernameKey")
+        .orderBy("users.id")
+        .limit(page.perPage)
+        .offset(offset(page))
+        .execute();
+      return paginate(
+        rows.map((r) => ({ user: toUser(r), role: r.groupRole as Membership["role"] })),
+        n(total.c),
+        page,
+      );
+    },
+    async update(id, patch) {
+      const { kind, description } = patch;
+      if (kind === undefined && description === undefined) return;
+      await db
+        .updateTable("groups")
+        .set({
+          ...(kind !== undefined ? { kind } : {}),
+          ...(description !== undefined ? { description } : {}),
+        })
+        .where("id", "=", id)
         .execute();
     },
     async members(groupId) {
@@ -1248,14 +1333,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .where("groupId", "=", groupId)
         .orderBy("userId")
         .execute();
-      return rows.map(
-        (r): Membership => ({
-          groupId: r.groupId,
-          userId: r.userId,
-          role: r.role as Membership["role"],
-          pending: r.pending === 1,
-        }),
-      );
+      return rows.map(toMembership);
     },
     async removeAllFor(userId) {
       await db.deleteFrom("memberships").where("userId", "=", userId).execute();

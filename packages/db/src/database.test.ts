@@ -358,6 +358,40 @@ describe.each(testEngines())("%s", (engine) => {
       for (const start of ["%", "_", "\\", "", "  ", "nna"]) expect(await names(start), start).toEqual([]);
     });
 
+    it("runs groups: requests, answers, counts and rosters (#141)", async () => {
+      const [ann, ben, cyd] = await Promise.all(
+        ["group_ann", "group_ben", "group_cyd"].map((username) => r.users.create({ username, email: null })),
+      );
+      const g = await r.groups.create({ name: "Translators", description: "", kind: "closed" });
+      const as = (userId: number, role: "member" | "moderator", pending: boolean) => ({
+        groupId: g.id,
+        userId,
+        role,
+        pending,
+      });
+      expect(await r.groups.addNew(as(ann!.id, "moderator", false))).toBe(true);
+      expect(await r.groups.addNew(as(ben!.id, "member", true))).toBe(true);
+      expect(await r.groups.addNew(as(cyd!.id, "member", true))).toBe(true);
+      // Never over what is there.
+      expect(await r.groups.addNew(as(ann!.id, "member", true))).toBe(false);
+      expect(await r.groups.membership(g.id, ann!.id)).toEqual(as(ann!.id, "moderator", false));
+      expect((await r.groups.counts()).get(g.id)).toEqual({ members: 1, pending: 2 });
+
+      expect(await r.groups.approve(g.id, ben!.id)).toBe(true);
+      expect(await r.groups.approve(g.id, ben!.id)).toBe(false);
+      // A refusal that comes after the acceptance takes nobody out.
+      expect(await r.groups.removeMember(g.id, ben!.id, { role: "member", pending: true })).toBe(false);
+      expect(await r.groups.removeMember(g.id, cyd!.id, { role: "member", pending: true })).toBe(true);
+      expect(await r.groups.membershipsOf(ben!.id)).toEqual([as(ben!.id, "member", false)]);
+
+      const roster = await r.groups.roster(g.id, { pending: false }, { page: 2, perPage: 1 });
+      expect(roster.total).toBe(2);
+      expect(roster.items.map((m) => [m.user.username, m.role])).toEqual([["group_ben", "member"]]);
+
+      await r.groups.update(g.id, { kind: "hidden" });
+      expect(await r.groups.get(g.id)).toMatchObject({ kind: "hidden", name: "Translators" });
+    });
+
     it("stores credentials, memberships, roles and scoped grants", async () => {
       const u = await r.users.create({ username: "bob", email: null });
       await r.credentials.set(u.id, "phpbb2-md5", "21232f297a57a5a743894a0e4a801fc3");

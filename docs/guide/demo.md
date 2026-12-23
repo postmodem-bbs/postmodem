@@ -164,6 +164,10 @@ Use a normal window and a private window to be two people at once.
     something?": Tom's post has BBCode, smilies and his signature switched off. **Reply**: the
     boxes are under the message, and the topic's latest posts under the form. **Account** →
     **Posting** sets what the boxes start with.
+21. **Groups.** **Groups** in the header. As `Tom`, join or leave "Klub 8-bit · 8-bit club" at
+    once, and see that "Tłumacze · Translators" is still waiting for an answer. As `Kasia`, open
+    that group and accept or refuse Tom. She also sees "Organizatorzy zlotu", a hidden group;
+    Tom doesn't.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

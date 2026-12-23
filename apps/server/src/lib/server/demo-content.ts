@@ -6,7 +6,7 @@
 //   Its order and IDs must not change: specs open t=3, f=6 and count Hydepark's pages.
 // - the feature tour, appended after it: one place per visible feature. A pull request that
 //   adds something visible adds it here (CONTRIBUTING.md, "Demo board").
-import type { PostOptions } from "@postmodem/core";
+import type { GroupKind, PostOptions } from "@postmodem/core";
 
 // ── base board ────────────────────────────────────────────────────────────────────────────
 
@@ -417,6 +417,44 @@ export const TOUR_TOPICS: DemoTopic[] = [
 
 /** The demo board's word censor (#138): see "Oh fiddlesticks" above. */
 export const TOUR_CENSOR = [{ word: "fiddlestick*", replacement: "****" }];
+
+/**
+ * Groups (#141), one of each kind. Kasia moderates the closed one, where Tom is waiting for an
+ * answer; only its members and Admin see the hidden one.
+ */
+export const TOUR_GROUPS: {
+  name: string;
+  description: string;
+  kind: GroupKind;
+  moderators: string[];
+  members: string[];
+  asking: string[];
+}[] = [
+  {
+    name: "Klub 8-bit · 8-bit club",
+    description: "Dla każdego, kto ma w domu coś z ośmioma bitami. Anyone can join.",
+    kind: "open",
+    moderators: ["kasia"],
+    members: ["fan", "tom"],
+    asking: [],
+  },
+  {
+    name: "Tłumacze · Translators",
+    description: "Tłumaczymy instrukcje do starych gier. Ask to join, and Kasia will answer.",
+    kind: "closed",
+    moderators: ["kasia"],
+    members: ["lukasz"],
+    asking: ["tom"],
+  },
+  {
+    name: "Organizatorzy zlotu · Meet-up organisers",
+    description: "Zlot to niespodzianka: tej grupy nie widać na liście.",
+    kind: "hidden",
+    moderators: ["ola"],
+    members: ["kasia"],
+    asking: [],
+  },
+];
 
 /** Private messages. Unread ones show as a count in the recipient's header. */
 export interface DemoMessage {

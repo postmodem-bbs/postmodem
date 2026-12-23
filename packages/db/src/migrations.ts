@@ -770,5 +770,14 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
             .execute();
       },
     },
+    "0025_group_kinds": {
+      // A group's kind had no effect until now (#141). From here on anyone may walk into an open
+      // group, and so into whatever it gives access to. Imported "open" groups were phpBB2's,
+      // where a moderator approves each request: that is "closed" here. An administrator opens
+      // a group on purpose, on the groups page.
+      async up(db: Db) {
+        await sql`update groups set kind = 'closed' where kind = 'open'`.execute(db);
+      },
+    },
   };
 }
