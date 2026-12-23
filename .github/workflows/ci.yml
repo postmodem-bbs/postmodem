@@ -259,6 +259,11 @@ jobs:
   e2e:
     name: E2E + accessibility (${{ matrix.name }}, ${{ matrix.browser }})
     env:
+      # Not 443: on some hosted runners GitHub's own agent (`outbound-proxy`) listens on
+      # 127.0.0.2:443, and Docker then can't publish 0.0.0.0:443 (actions/runner-images#15496).
+      # CI only; compose.yaml still defaults to 80 and 443. Keep the port and the address in step.
+      STACK_HTTPS_PORT: "8443"
+      STACK_URL: https://localhost:8443
       # Only for the throwaway CI board; the e2e admin tests sign in with it.
       PM_ADMIN_PASSWORD: ci-admin-passphrase-not-secret
     needs: [plan, image]
@@ -327,8 +332,10 @@ jobs:
           chmod 644 secrets/*
           cat > .env <<'EOF'
           POSTMODEM_IMAGE=postmodem:ci
-          POSTMODEM_PUBLIC_URL=https://localhost
+          POSTMODEM_PUBLIC_URL=${{ env.STACK_URL }}
           POSTMODEM_DOMAIN=localhost
+          POSTMODEM_HTTP_PORT=8080
+          POSTMODEM_HTTPS_PORT=${{ env.STACK_HTTPS_PORT }}
           POSTMODEM_MAIL_URL=smtp://mailpit:1025
           POSTMODEM_SEARCH_URL=meilisearch://search:7700
           MEILI_MASTER_KEY=postmodem-ci-search-key
@@ -336,8 +343,9 @@ jobs:
           POSTMODEM_PROFILE=${{ matrix.profile }}
           EOF
           docker compose --profile search -f compose.yaml -f ci/mailpit.yaml up -d --wait web worker mailpit search
-          docker compose up -d proxy
-          for _ in $(seq 1 30); do curl -skf https://localhost/readyz && break; sleep 2; done
+          # If a port is taken all the same, say by what: Docker's error doesn't.
+          docker compose up -d proxy || { sudo ss -ltnp; exit 1; }
+          for _ in $(seq 1 30); do curl -skf "$STACK_URL/readyz" && break; sleep 2; done
           docker compose exec -T web /nodejs/bin/node /app/postmodem.js seed-demo
           docker compose exec -T web /nodejs/bin/node /app/postmodem.js search rebuild
           docker compose exec -T web /nodejs/bin/node /app/postmodem.js settings set core.posting.floodSeconds 0
@@ -367,7 +375,7 @@ jobs:
           test "$before" = "$after"
       - name: Run Playwright
         env:
-          PM_BASE_URL: ${{ matrix.mode == 'solo' && 'http://localhost:8080' || 'https://localhost' }}
+          PM_BASE_URL: ${{ matrix.mode == 'solo' && 'http://localhost:8080' || env.STACK_URL }}
           PW_BROWSERS: ${{ matrix.browser }}
           PM_IGNORE_HTTPS_ERRORS: ${{ matrix.mode == 'stack' && '1' || '0' }}
           PM_MAILPIT_URL: http://localhost:8025
@@ -391,7 +399,7 @@ jobs:
         if: matrix.url-browsers
         working-directory: deploy
         env:
-          PM_BASE_URL: ${{ matrix.mode == 'solo' && 'http://localhost:8080' || 'https://localhost' }}
+          PM_BASE_URL: ${{ matrix.mode == 'solo' && 'http://localhost:8080' || env.STACK_URL }}
           PW_BROWSERS: ${{ matrix.url-browsers }}
           PM_IGNORE_HTTPS_ERRORS: ${{ matrix.mode == 'stack' && '1' || '0' }}
         # The setting changes from the CLI while the board runs; the spec waits for it to apply.
