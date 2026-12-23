@@ -51,6 +51,21 @@ replacement, for everyone.
   in a topic's own address when the board uses addresses with titles.
 - A change reaches every page within a few seconds, and is recorded in the audit log.
 
+## Groups
+
+**Groups** in the header (`/groupcp.php`) lists the groups a member may see. The kind of a group,
+set under **Admin** → **Groups**, says how people get in:
+
+- **Open**: anyone signed in joins at once, and gets whatever the group gives access to. Check
+  the group's permissions before you open it.
+- **Closed**: members ask to join, and a group moderator accepts or refuses. The moderators get
+  an e-mail about a request (the board's administrators, if the group has no moderator), and the
+  member gets one with the answer.
+- **Hidden**: only its members and administrators see it. A group moderator adds people.
+
+Group moderators don't need admin access. They add and remove members, but only an
+administrator appoints or removes a moderator.
+
 ## Smilies
 
 Under **Admin** → **Smilies** (`/admin/smilies`, for those who may change board settings) you

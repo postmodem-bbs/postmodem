@@ -87,6 +87,7 @@ and everything above Core must be switchable off, as in Przemo.
 | FrEaK & l33t text buttons | Add-on `fun-bbcode` | Editor-side text transforms |
 | HTML in posts, allowed tags; HTML per role (admin/jr admin/mod) | Dropped → reworked | No HTML in posts. Custom BBCodes carry a capability for who may use them, so staff can have their own tags that render for everyone |
 | BBCode/smilies restricted for guests; max smilies per post | Setting | |
+| User groups (`groupcp.php`): open, closed, hidden; requests, group moderators | Core | `/groupcp.php`, with e-mails about requests and answers. phpBB2's "open" group, where a moderator approves requests, is "closed" here; anyone may walk into an open one. Colours, auto-join and group mail: `groups-plus` (#141) |
 | Smilies (+ ACP manager, path) | Core | Picker in the editor, admin page, phpBB2 `.pak` packs with their images; the importer brings the `smilies` table |
 | Quick reply (last page only, hidden for guests, expiry option) | Package `quick-reply` | The core's editor in a slot (`type: "editor"`) |
 | Word censor | Core | Words and replacements the admins edit, applied where text is shown; the stored text is kept |

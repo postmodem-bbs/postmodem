@@ -3,10 +3,12 @@
 // e-mail goes through the job queue, in the recipient's language, and only to members who
 // can still read what it's about (a watcher who lost access to a forum gets nothing).
 import {
+  boardAdmins,
   boardName,
   boardTimeZone,
   defaultLocale,
   digestHour,
+  type Group,
   isTimeZone,
   loadSnapshot,
   nameKey,
@@ -287,4 +289,59 @@ export async function afterMessage(
     text: tr("mail-pm-body", vars),
     locale: localeOf(ctx, recipient),
   });
+}
+
+/** At most this many moderators hear about one request to join. */
+const GROUP_MAILS = 10;
+
+async function groupMail(ctx: AppContext, to: User, key: string, group: Group, member: User) {
+  if (!to.email || to.status !== "active") return;
+  const tr = t(ctx, to);
+  const vars = {
+    name: to.username,
+    member: member.username,
+    group: group.name,
+    board: ctx.settings.get(boardName),
+    link: linkTo(ctx, `/groupcp.php?g=${group.id}`),
+  };
+  await ctx.sendMail({
+    to: to.email,
+    subject: tr(`mail-group-${key}-subject`, vars),
+    text: tr(`mail-group-${key}-body`, vars),
+    locale: localeOf(ctx, to),
+  });
+}
+
+/** Asking, withdrawing and asking again mustn't flood anyone's mailbox. */
+async function mayGroupMail(ctx: AppContext, about: string, group: Group, member: User) {
+  const key = `${about}:${group.id}:${member.id}`;
+  const now = Date.now();
+  if ((await ctx.throttles.groupMail.wait(key, now)) > 0) return false;
+  await ctx.throttles.groupMail.fail(key, now);
+  return true;
+}
+
+/**
+ * Someone asked to join a closed group (#141): its moderators hear about it. In a group without
+ * any, the board's administrators do, as only they can answer.
+ */
+export async function groupRequested(ctx: AppContext, group: Group, member: User) {
+  if (!(await mayGroupMail(ctx, "request", group, member))) return;
+  const { repos } = ctx.db;
+  const page = { page: 1, perPage: GROUP_MAILS };
+  const { items } = await repos.groups.roster(group.id, { pending: false, role: "moderator" }, page);
+  const people = items.length
+    ? items.map((m) => m.user)
+    : [...(await repos.users.getMany([...(await boardAdmins(repos))].slice(0, GROUP_MAILS))).values()];
+  for (const user of people) await groupMail(ctx, user, "request", group, member);
+}
+
+/** The answer to a request, or word that a moderator added them. */
+export async function groupAnswered(
+  ctx: AppContext,
+  group: Group,
+  member: User,
+  answer: "accepted" | "refused" | "added",
+) {
+  if (await mayGroupMail(ctx, "answer", group, member)) await groupMail(ctx, member, answer, group, member);
 }

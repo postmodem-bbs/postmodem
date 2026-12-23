@@ -376,7 +376,11 @@ const TOPIC_TYPES: Record<number, string> = {
   2: "announcement",
   3: "announcement",
 };
-const GROUP_KINDS: Record<number, GroupKind> = { 0: "open", 1: "closed", 2: "hidden" };
+/**
+ * phpBB2's group types. Its "open" group took requests, which a moderator approved: that is
+ * "closed" here (#141). As "open", anyone could join it and read the forums it unlocks.
+ */
+const GROUP_KINDS: Record<number, GroupKind> = { 0: "closed", 1: "closed", 2: "hidden" };
 const DONE = Number.MAX_SAFE_INTEGER;
 
 class Rollback extends Error {}

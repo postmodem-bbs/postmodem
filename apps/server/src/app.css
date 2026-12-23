@@ -1207,6 +1207,22 @@ tr.pm-unread a {
   font-size: 1rem;
 }
 
+/* Groups (#141) */
+.group-about {
+  font-weight: 400;
+}
+.group-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.group-people li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-1) var(--pm-space-3);
+  padding-block: var(--pm-space-1);
+}
+
 /* Account area in the header */
 .account {
   display: flex;

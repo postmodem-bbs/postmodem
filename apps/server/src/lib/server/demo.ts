@@ -29,6 +29,7 @@ import {
   TOUR_FIELDS,
   TOUR_FORUMS,
   TOUR_GALLERY,
+  TOUR_GROUPS,
   TOUR_MEMBERS,
   TOUR_MESSAGES,
   TOUR_RANK,
@@ -468,6 +469,16 @@ async function seedTour(r: Repositories, c: TourContext) {
       await r.polls.addVoters(poll.id, (t.poll.votedBy ?? []).map(id));
     }
     for (const watcher of t.watchedBy ?? []) await r.watches.watch(id(watcher), created.id);
+  }
+
+  for (const { moderators, members, asking, ...g } of TOUR_GROUPS) {
+    const group = await r.groups.create({ ...g, createdAt: c.tick() });
+    const put = async (keys: string[], role: "member" | "moderator", pending: boolean) => {
+      for (const key of keys) await r.groups.addMember({ groupId: group.id, userId: id(key), role, pending });
+    };
+    await put(moderators, "moderator", false);
+    await put(members, "member", false);
+    await put(asking, "member", true);
   }
 
   for (const m of TOUR_MESSAGES) {

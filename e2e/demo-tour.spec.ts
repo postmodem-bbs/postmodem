@@ -405,3 +405,16 @@ test("per-post options and the topic review (#140)", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Topic review" }).getByRole("article")).toHaveCount(3);
   await expectNoAxeViolations(page);
 });
+
+test("groups: one of each kind, and a request Kasia can answer (#141)", async ({ page }) => {
+  await page.goto("/groupcp.php");
+  await expect(page.getByRole("link", { name: "Klub 8-bit · 8-bit club" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Organizatorzy zlotu/ })).toHaveCount(0);
+  await signInAs(page, "Kasia");
+  await page.goto("/groupcp.php");
+  await expect(page.getByRole("link", { name: /Organizatorzy zlotu/ })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("link", { name: "Tłumacze · Translators" }).click();
+  await expect(page.getByRole("button", { name: "Accept Tom" })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

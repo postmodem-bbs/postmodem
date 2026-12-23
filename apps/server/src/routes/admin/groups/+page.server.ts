@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // /admin/groups: phpBB2's user groups (open, closed, hidden) and their members.
-import type { GroupKind } from "@postmodem/core";
+import { type GroupKind, takeOut } from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
 import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
 import type { Actions, PageServerLoad, RequestEvent } from "./$types";
@@ -53,6 +53,17 @@ export const actions: Actions = {
     await adminAudit(event.locals, "group.created", "group", g.id, { name, kind });
     return { done: true };
   },
+  /** Opens, closes or hides a group; "system" groups stay as they are. */
+  update: async (event) => {
+    const { form, repos } = await guarded(event);
+    const group = await repos.groups.get(Number(form.get("group")));
+    const kind = String(form.get("kind")) as GroupKind;
+    if (!group || group.kind === "system" || !KINDS.includes(kind)) return fail(400, { error: "invalid" });
+    const description = String(form.get("description") ?? "").slice(0, 500);
+    await repos.groups.update(group.id, { kind, description });
+    await adminAudit(event.locals, "group.updated", "group", group.id, { from: group.kind, kind });
+    return { done: true };
+  },
   add: async (event) => {
     const { form, repos } = await guarded(event);
     const group = await repos.groups.get(Number(form.get("group")));
@@ -67,7 +78,10 @@ export const actions: Actions = {
     const { form, repos } = await guarded(event);
     const groupId = Number(form.get("group"));
     const userId = Number(form.get("user"));
-    await repos.groups.removeMember(groupId, userId);
+    const membership = await repos.groups.membership(groupId, userId);
+    if (!membership) return fail(400, { error: "user" });
+    const problem = await takeOut(repos, membership);
+    if (problem) return fail(409, { error: problem === "last-admin" ? problem : "user" });
     await adminAudit(event.locals, "group.member_removed", "group", groupId, { userId });
     return { done: true };
   },

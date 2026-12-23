@@ -343,7 +343,24 @@ export interface GroupRepository {
   /** Every group, by name. */
   all(): Promise<Group[]>;
   addMember(m: Membership): Promise<void>;
-  removeMember(groupId: Id, userId: Id): Promise<void>;
+  /** Adds someone who isn't in the group in any way yet; false if they are. */
+  addNew(m: Membership): Promise<boolean>;
+  /** Accepts a request; false if there is none (any more). */
+  approve(groupId: Id, userId: Id): Promise<boolean>;
+  /** With `only`, just while the membership is still like that. False if nothing was removed. */
+  removeMember(groupId: Id, userId: Id, only?: Pick<Membership, "role" | "pending">): Promise<boolean>;
+  membership(groupId: Id, userId: Id): Promise<Membership | undefined>;
+  /** A member's groups, requests included. */
+  membershipsOf(userId: Id): Promise<Membership[]>;
+  /** How many members and requests each group has; groups with neither are left out. */
+  counts(): Promise<Map<Id, { members: number; pending: number }>>;
+  /** Members or requests by name, one page at a time. */
+  roster(
+    groupId: Id,
+    of: { pending: boolean; role?: Membership["role"] },
+    page: PageRequest,
+  ): Promise<Page<{ user: User; role: Membership["role"] }>>;
+  update(id: Id, patch: Partial<Pick<Group, "kind" | "description">>): Promise<void>;
   members(groupId: Id): Promise<Membership[]>;
   /** Approved memberships only. */
   groupsOf(userId: Id): Promise<Id[]>;

@@ -1296,3 +1296,90 @@ admin-smilies-error-empty = Choose a ZIP file, a .pak file or images.
 admin-smilies-error-pack-large = The pack is too large: up to 8 MB unpacked, with images up to 128 KB each.
 admin-smilies-error-pack-unreadable = The ZIP file couldn't be read.
 admin-smilies-error-pack-several = There is more than one .pak file. Import them one at a time.
+
+nav-groups = Groups
+groups-title = Groups
+groups-none = There are no groups to show.
+groups-name = Group
+groups-kind = Type
+groups-you = You
+groups-members = Members
+groups-moderators = Group moderators
+groups-kind-open = Open group: anyone signed in can join.
+groups-kind-closed = Closed group: ask to join, and a group moderator answers.
+groups-kind-hidden = Hidden group: only its members and administrators see it.
+groups-status-member = member
+groups-status-moderator = moderator
+groups-status-pending = waiting for an answer
+groups-waiting = { $count ->
+    [one] { $count } request to answer
+   *[other] { $count } requests to answer
+}
+groups-mine-member = You are a member of this group.
+groups-mine-moderator = You are a moderator of this group.
+groups-mine-pending = You asked to join. A group moderator will answer.
+groups-join = Join the group
+groups-request = Ask to join
+groups-leave = Leave the group
+groups-withdraw = Withdraw the request
+groups-sign-in = Sign in to join
+groups-requests = Requests to join
+groups-no-requests = No requests.
+groups-more-requests = { $count ->
+    [one] { $count } more request, shown once these are answered.
+   *[other] { $count } more requests, shown once these are answered.
+}
+groups-accept = Accept
+groups-accept-name = Accept { $name }
+groups-refuse = Refuse
+groups-refuse-name = Refuse { $name }
+groups-remove = Remove
+groups-remove-name = Remove { $name } from the group
+groups-no-moderators = No moderators.
+groups-no-members = No members.
+groups-add = Add a member (username)
+groups-add-button = Add
+groups-done-joined = You have joined the group.
+groups-done-requested = Your request has been sent.
+groups-done-left = You have left the group.
+groups-done-withdrawn = Your request has been withdrawn.
+groups-done-accepted = { $name } is now a member.
+groups-done-refused = The request from { $name } was refused.
+groups-done-added = { $name } is now a member.
+groups-done-removed = { $name } is no longer in the group.
+groups-error-forbidden = You can't do that in this group.
+groups-error-already = Already a member, or already waiting for an answer.
+groups-error-not-member = That membership or request is no longer there.
+groups-error-user = There's no active member with that name.
+groups-error-last-admin = The board would be left without an administrator.
+mail-group-request-subject = { $member } asks to join "{ $group }"
+mail-group-request-body =
+    Hello { $name },
+
+    { $member } asks to join the group "{ $group }" on { $board }.
+
+    Accept or refuse: { $link }
+mail-group-accepted-subject = You are now in the group "{ $group }"
+mail-group-accepted-body =
+    Hello { $name },
+
+    Your request to join the group "{ $group }" on { $board } was accepted.
+
+    The group: { $link }
+mail-group-refused-subject = Your request to join "{ $group }"
+mail-group-refused-body =
+    Hello { $name },
+
+    Your request to join the group "{ $group }" on { $board } was refused.
+
+    The group: { $link }
+mail-group-added-subject = You are now in the group "{ $group }"
+mail-group-added-body =
+    Hello { $name },
+
+    You were added to the group "{ $group }" on { $board }.
+
+    The group: { $link }
+admin-group-page = The group's page: members and requests
+admin-groups-kinds = Anyone signed in can join an open group, and gets whatever the group has access to. For a closed one they ask, and a group moderator answers. A hidden group is seen only by its members and administrators.
+admin-groups-error-last-admin = The board would be left without an administrator.
