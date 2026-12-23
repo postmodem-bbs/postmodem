@@ -7,6 +7,7 @@
   import { page } from "$app/state";
   import Breadcrumbs from "#lib/components/Breadcrumbs.svelte";
   import Editor from "#lib/components/Editor.svelte";
+  import { formatDateTime, isoDate } from "#lib/format.ts";
   import { links } from "#lib/links.ts";
 
   let { data, form } = $props();
@@ -133,6 +134,7 @@
       <h2>{t("posting-preview")}</h2>
       <!-- Rendered by @postmodem/markup: allow-listed, sanitised HTML (ADR 0014). -->
       <div class="post-body">{@html form.preview}</div>
+      {#if form.previewSignature}<div class="post-signature">{@html form.previewSignature}</div>{/if}
     </div>
   {/if}
 
@@ -164,6 +166,15 @@
       errorId={form?.problem ? "posting-error" : undefined}
       {t}
     />
+    <fieldset class="post-options">
+      <legend>{t("posting-options")}</legend>
+      <input type="hidden" name="post_options" value="1" />
+      <label class="check"><input type="checkbox" name="disable_bbcode" defaultChecked={!values.options.bbcode} /> {t("posting-disable-bbcode")}</label>
+      <label class="check"><input type="checkbox" name="disable_smilies" defaultChecked={!values.options.smilies} /> {t("posting-disable-smilies")}</label>
+      {#if data.signatures}
+        <label class="check"><input type="checkbox" name="attach_sig" defaultChecked={values.options.signature} /> {t("posting-attach-signature")}</label>
+      {/if}
+    </fieldset>
 
     <div class="actions">
       <button type="submit" name="intent" value="submit">{data.mode === "editpost" ? t("posting-save") : t("posting-submit")}</button>
@@ -184,4 +195,24 @@
       <p class="muted">{t("posting-poll-locked-note")}</p>
     {/if}
   </form>
+  {#if data.review.length}
+    <div class="topic-review">
+      <h2 id="topic-review">{t("posting-review")}</h2>
+      <!-- A box that scrolls, as phpBB2's was; the keyboard reaches it (WCAG 2.1.1). -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="panel review-posts" role="region" aria-labelledby="topic-review" tabindex="0">
+        {#each data.review as post (post.id)}
+          <article aria-labelledby={`review-${post.id}`}>
+            <p class="post-meta" id={`review-${post.id}`}>
+              <strong>{post.author || t("guest")}</strong>
+              <time datetime={isoDate(post.at)}>{formatDateTime(post.at, data.dates)}</time>
+              {#if post.subject}<span class="post-subject">{post.subject}</span>{/if}
+            </p>
+            <!-- Rendered by @postmodem/markup: allow-listed, sanitised HTML (ADR 0014). -->
+            <div class="post-body">{@html post.html}</div>
+          </article>
+        {/each}
+      </div>
+    </div>
+  {/if}
 {/if}

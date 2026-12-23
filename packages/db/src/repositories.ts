@@ -24,6 +24,7 @@ import {
   type PageRequest,
   type PasswordScheme,
   type Post,
+  type PostOptions,
   type PrivateMessage,
   type ProfileField,
   planMove,
@@ -223,6 +224,13 @@ const toTopic = (r: Selectable<TopicsTable>): Topic => ({
   updatedAt: n(r.updatedAt),
 });
 
+/** The post switches that were given, as columns (#140). */
+const postOptions = (o: Partial<PostOptions>) => ({
+  ...(o.bbcode !== undefined ? { bbcode: Number(o.bbcode) } : {}),
+  ...(o.smilies !== undefined ? { smilies: Number(o.smilies) } : {}),
+  ...(o.signature !== undefined ? { signature: Number(o.signature) } : {}),
+});
+
 const toPost = (r: Selectable<PostsTable>): Post => ({
   id: r.id,
   topicId: r.topicId,
@@ -238,6 +246,9 @@ const toPost = (r: Selectable<PostsTable>): Post => ({
   createdAt: n(r.createdAt),
   editedAt: r.editedAt === null ? null : n(r.editedAt),
   editCount: r.editCount,
+  bbcode: r.bbcode === 1,
+  smilies: r.smilies === 1,
+  signature: r.signature === 1,
 });
 
 const toRank = (r: Selectable<RanksTable>): Rank => ({
@@ -717,6 +728,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           createdAt: input.createdAt ?? Date.now(),
           editedAt: input.editedAt ?? null,
           editCount: input.editCount ?? 0,
+          ...postOptions(input),
         })
         .returning("id")
         .executeTakeFirstOrThrow();
@@ -746,6 +758,9 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
             createdAt: p.createdAt ?? Date.now(),
             editedAt: p.editedAt ?? null,
             editCount: p.editCount ?? 0,
+            // Every row the same columns.
+            ...postOptions({ bbcode: true, smilies: true, signature: true }),
+            ...postOptions(p),
           })),
         )
         .execute();
@@ -776,6 +791,18 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .offset(offset(page))
         .execute();
       return paginate(rows.map(toPost), n(total.c), page);
+    },
+    async latestInTopic(topicId, limit) {
+      const rows = await db
+        .selectFrom("posts")
+        .selectAll()
+        .where("topicId", "=", topicId)
+        .where("visibility", "in", PUBLIC)
+        .orderBy("createdAt", "desc")
+        .orderBy("id", "desc")
+        .limit(limit)
+        .execute();
+      return rows.map(toPost);
     },
     async newSince(topicId, since, exceptAuthor) {
       const base = db
@@ -816,9 +843,15 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .limit(1)
         .executeTakeFirst());
     },
-    async setRendered(id, html, renderVersion, source) {
+    async setRendered(id, html, renderVersion, of) {
       const query = db.updateTable("posts").set({ rendered: html, renderVersion }).where("id", "=", id);
-      await (source === undefined ? query : query.where("source", "=", source)).execute();
+      await (of
+        ? query
+            .where("source", "=", of.source)
+            .where("bbcode", "=", Number(of.bbcode))
+            .where("smilies", "=", Number(of.smilies))
+        : query
+      ).execute();
     },
     async edit(id, patch) {
       await db
@@ -828,6 +861,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           ...(patch.subject !== undefined ? { subject: patch.subject } : {}),
           editedAt: patch.editedAt,
           editCount: patch.editCount,
+          ...postOptions(patch),
           rendered: null,
           renderVersion: 0,
         })

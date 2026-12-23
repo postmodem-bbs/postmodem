@@ -1,10 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Post rendering with a per-post cache (posts.rendered + render_version) and per-reader holes.
 import { type Id, nameKey, type Post, type Repositories, type User } from "@postmodem/core";
-import { escapeHtml, mentionsIn, RENDER_VERSION, renderHtml, resolveHoles } from "@postmodem/markup";
+import {
+  escapeHtml,
+  mentionsIn,
+  RENDER_VERSION,
+  renderHtml,
+  resolveHoles,
+  type SourceText,
+} from "@postmodem/markup";
 import { makeUrls } from "../urls.ts";
 import type { BoardCensor } from "./censor.ts";
 import { type BoardSmilies, boardSmilies } from "./smilies.ts";
+
+/** A text, with the switches a post may have (#140). */
+export type PreviewText = string | { source: string; bbcode?: boolean; smilies?: boolean };
 
 export interface Renderer {
   /** Render stale posts, then include only the private fragments this reader may see. */
@@ -23,7 +33,7 @@ export interface Renderer {
    * holes filled: [you] is the reader; [hide] stays hidden (it's about topic replies).
    */
   preview(
-    source: string,
+    source: PreviewText,
     reader?: { name: string | null; messages: { guest: string; hiddenContent: string } },
     /** Link mentioned members: for posts only (ADR 0032). */
     options?: { mentions: boolean },
@@ -40,10 +50,10 @@ const classic = makeUrls("classic");
  * Links to the members mentioned in these sources, found with one query. The address is phpBB2's:
  * it leads to the profile in every URL style, so a cached link survives a change of style.
  */
-async function mentionLinks(repos: Repositories, sources: string[]) {
+async function mentionLinks(repos: Repositories, sources: SourceText[]) {
   const names = sources.flatMap((source) => mentionsIn(source, MENTION_LINKS));
   const members: Map<string, User> = names.length ? await repos.users.byUsernames(names) : new Map();
-  return (source: string) => {
+  return (source: SourceText) => {
     if (!members.size) return undefined;
     const linked = new Set(mentionsIn(source, MENTION_LINKS));
     return (name: string) => {
@@ -87,8 +97,8 @@ export function createRenderer(
     const fragments: Fragment[] = [];
     const html =
       post.format === BBCODE
-        ? renderHtml(post.source, {
-            smilies: [...smilies.list],
+        ? renderHtml(post, {
+            smilies: post.smilies ? [...smilies.list] : [],
             censor: censor.text,
             mention,
             captureHole(tag, render) {
@@ -127,18 +137,15 @@ export function createRenderer(
       const prefixNow = cachePrefix();
       const cached = new Map(posts.map((post) => [post.id, readCache(post, prefixNow)]));
       const stale = posts.filter((post) => !cached.get(post.id) && post.format === BBCODE);
-      const mentions = await mentionLinks(
-        repos,
-        stale.map((post) => post.source),
-      );
+      const mentions = await mentionLinks(repos, stale);
       for (const post of posts) {
         let entry = cached.get(post.id);
         if (!entry) {
           // The lists can change during a wait: the prefix and the HTML must be of one moment.
           const prefix = cachePrefix();
-          entry = prepare(post, mentions(post.source));
+          entry = prepare(post, mentions(post));
           const stored = prefix ? prefix + JSON.stringify(entry) : entry.html;
-          await repos.posts.setRendered(post.id, stored, RENDER_VERSION, post.source);
+          await repos.posts.setRendered(post.id, stored, RENDER_VERSION, post);
         }
         for (const fragment of entry.fragments) keys.add(fragment.key);
         prepared.set(post.id, entry);
@@ -161,7 +168,12 @@ export function createRenderer(
     preview: async (source, reader, options) => {
       const mention = options?.mentions ? (await mentionLinks(repos, [source]))(source) : undefined;
       await smilies.ready();
-      const html = renderHtml(source, { smilies: [...smilies.list], censor: censor.text, mention });
+      const smiley = typeof source === "string" || source.smilies !== false;
+      const html = renderHtml(source, {
+        smilies: smiley ? [...smilies.list] : [],
+        censor: censor.text,
+        mention,
+      });
       return reader ? resolveHoles(html, { viewerName: reader.name, messages: reader.messages }) : html;
     },
   };

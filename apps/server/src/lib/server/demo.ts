@@ -10,6 +10,7 @@ import {
   hideOnline,
   type Id,
   installCorePermissions,
+  type PostOptions,
   type Repositories,
 } from "@postmodem/core";
 import { transactionPreferenceStore } from "@postmodem/db";
@@ -185,7 +186,7 @@ export async function seedDemo(
       nodeId: Id,
       title: string,
       type: string,
-      posts: [Id | null, string][],
+      posts: [Id | null, string, Partial<PostOptions>?][],
       guestName = "Gość",
     ) => {
       const first = posts[0]!;
@@ -197,8 +198,9 @@ export async function seedDemo(
         authorName: first[0] === null ? guestName : "",
         createdAt: tick(),
       });
-      for (const [authorId, source] of posts) {
+      for (const [authorId, source, options] of posts) {
         await r.posts.create({
+          ...options,
           topicId: created.id,
           authorId,
           authorName: authorId === null ? guestName : "",
@@ -329,7 +331,7 @@ interface TourContext {
     nodeId: Id,
     title: string,
     type: string,
-    posts: [Id | null, string][],
+    posts: [Id | null, string, Partial<PostOptions>?][],
   ) => Promise<Awaited<ReturnType<Repositories["topics"]["recount"]>>>;
   credential: Awaited<ReturnType<typeof hashPassword>>;
   original: Record<"admin" | "ola" | "lukasz" | "fan", { id: Id }>;
@@ -448,7 +450,7 @@ async function seedTour(r: Repositories, c: TourContext) {
       forum.id,
       t.title,
       t.type ?? "normal",
-      t.posts.map(([author, source]) => [id(author), source]),
+      t.posts.map(([author, source, options]) => [id(author), source, options]),
     );
     if (!created) continue;
     topics.set(t.title, created.id);

@@ -63,7 +63,7 @@ async function tellMentioned(
   const told = new Set<number>();
   const { repos } = ctx.db;
   if (topic.visibility !== "core:public" || post.visibility !== "core:public") return told;
-  const names = mentionsIn(post.source, MENTION_MAILS, { addressed: true });
+  const names = mentionsIn(post, MENTION_MAILS, { addressed: true });
   if (!names.length) return told;
   const members = await repos.users.byUsernames(names);
   const node = await repos.nodes.get(topic.nodeId);
@@ -86,7 +86,7 @@ async function tellMentioned(
       topic: ctx.censor.text(topic.title),
       board: ctx.settings.get(boardName),
       link: linkTo(ctx, urls.post(post.id)),
-      excerpt: excerpt(post.source, 300, undefined, ctx.censor.text),
+      excerpt: excerpt(post, 300, undefined, ctx.censor.text),
       settings: linkTo(ctx, "/account"),
     };
     await ctx.sendMail({
@@ -145,7 +145,7 @@ export async function afterPost(
       board: ctx.settings.get(boardName),
       link: linkTo(ctx, urls.post(post.id)),
       unwatch: linkTo(ctx, urls.topic(topicRef(topic))),
-      excerpt: excerpt(post.source, 300, undefined, ctx.censor.text),
+      excerpt: excerpt(post, 300, undefined, ctx.censor.text),
     };
     await ctx.sendMail({
       to: user.email,

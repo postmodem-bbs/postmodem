@@ -15,7 +15,7 @@ import type { Permissions } from "./core-permissions.ts";
 import { boardAdmins, type ContentHooks, packageDenial, type Refusal } from "./hooks.ts";
 import { cleanPoll, mayPoll, type PollChange, type PollDraft, type PollProblem, savePoll } from "./polls.ts";
 import type { Repositories } from "./ports.ts";
-import type { Id, Millis, Node, Post, Topic, TopicType, User } from "./types.ts";
+import type { Id, Millis, Node, Post, PostOptions, Topic, TopicType, User } from "./types.ts";
 import { cleanTitle, poster, readableTopic } from "./writers.ts";
 
 export const TITLE_MAX = 100;
@@ -141,7 +141,14 @@ export async function createTopic(
   repos: Repositories,
   perms: Permissions,
   user: User | null,
-  input: { nodeId: Id; title: string; source: string; type?: TopicType; poll?: PollDraft },
+  input: {
+    nodeId: Id;
+    title: string;
+    source: string;
+    type?: TopicType;
+    poll?: PollDraft;
+    options?: Partial<PostOptions>;
+  },
   rules: PostingRules,
 ): Promise<PostingResult> {
   const who = poster(user);
@@ -169,6 +176,7 @@ export async function createTopic(
     const post = await r.posts.create({
       topicId: topic.id,
       authorId: user!.id,
+      ...input.options,
       source: input.source,
       format: "bbcode-phpbb2",
       createdAt: now,
@@ -186,7 +194,7 @@ export async function reply(
   repos: Repositories,
   perms: Permissions,
   user: User | null,
-  input: { topicId: Id; source: string; subject?: string },
+  input: { topicId: Id; source: string; subject?: string; options?: Partial<PostOptions> },
   rules: PostingRules,
 ): Promise<PostingResult> {
   const who = poster(user);
@@ -214,6 +222,7 @@ export async function reply(
       topicId: topic.id,
       authorId: user!.id,
       subject,
+      ...input.options,
       source: input.source,
       format: "bbcode-phpbb2",
       createdAt: now,
@@ -270,7 +279,14 @@ export async function editPost(
   repos: Repositories,
   perms: Permissions,
   user: User | null,
-  input: { postId: Id; source: string; subject?: string; title?: string; poll?: PollChange },
+  input: {
+    postId: Id;
+    source: string;
+    subject?: string;
+    title?: string;
+    poll?: PollChange /** Left out: the post keeps its own. */;
+    options?: Partial<PostOptions>;
+  },
   rules: PostingRules,
 ): Promise<PostingResult> {
   const found = await ownPost(repos, perms, user, input.postId, "post.edit.own", "moderate.edit", rules);
@@ -300,6 +316,7 @@ export async function editPost(
   const replied = topic.lastPostId !== post.id;
   return repos.transaction(async (r) => {
     const edited = await r.posts.edit(post.id, {
+      ...input.options,
       source: draft.source,
       subject: draft.subject,
       editedAt: replied ? now : post.editedAt,

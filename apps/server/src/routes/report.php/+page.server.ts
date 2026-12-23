@@ -52,7 +52,7 @@ export const load: PageServerLoad = async (event) => {
         reporter: people.get(report.reporterId)?.username ?? "",
         postId: post.id,
         author: (post.authorId && people.get(post.authorId)?.username) || post.authorName,
-        excerpt: excerpt(post.source, 200, undefined, censor),
+        excerpt: excerpt(post, 200, undefined, censor),
         forum: node.title,
         topic: topics.get(post.topicId)
           ? { ...topicRef(topics.get(post.topicId)!), title: censor(topics.get(post.topicId)!.title) }
@@ -64,7 +64,7 @@ export const load: PageServerLoad = async (event) => {
   return {
     mode: "report" as const,
     already: !!(await store.openBy(post.id, user.id)),
-    post: { id: post.id, excerpt: excerpt(post.source, 300, undefined, censor) },
+    post: { id: post.id, excerpt: excerpt(post, 300, undefined, censor) },
     topic: { ...topicRef(topic), title: censor(topic.title) },
   };
 };

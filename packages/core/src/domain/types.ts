@@ -61,7 +61,7 @@ export interface Topic {
  */
 export type MarkupFormat = "bbcode-phpbb2" | "html-remote" | (string & {});
 
-export interface Post {
+export interface Post extends PostOptions {
   id: Id;
   topicId: Id;
   nodeId: Id;
@@ -78,6 +78,16 @@ export interface Post {
   createdAt: Millis;
   editedAt: Millis | null;
   editCount: number;
+}
+
+/**
+ * phpBB2's per-post switches (#140): show BBCode, show smilies, attach the author's signature.
+ * On unless the author says otherwise; the form's defaults are the author's preferences.
+ */
+export interface PostOptions {
+  bbcode: boolean;
+  smilies: boolean;
+  signature: boolean;
 }
 
 /**

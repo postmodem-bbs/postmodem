@@ -3,7 +3,7 @@
 // all text is escaped, and URLs are restricted to http(s)/ftp (and mailto for [email]).
 // No inline styles: colours, sizes and effects are classes the theme styles (the CSP forbids
 // style attributes, and themes can adjust colours for dark mode and contrast).
-import { type Node, parse } from "./bbcode.ts";
+import { type Node, parseText, type SourceText } from "./bbcode.ts";
 import { escapeHtml } from "./entities.ts";
 import { AUTOLINK_RE, MENTION_RE } from "./inline.ts";
 
@@ -134,7 +134,7 @@ function trimEdges(nodes: Node[]): Node[] {
   return out;
 }
 
-export function renderHtml(source: string, opts: RenderOptions = {}): string {
+export function renderHtml(text: SourceText, opts: RenderOptions = {}): string {
   const smilies = opts.smilies ?? [];
   const byCode = new Map(smilies.map((s) => [s.code, s]));
   const smileRe = smileyRegex(smilies);
@@ -286,5 +286,5 @@ export function renderHtml(source: string, opts: RenderOptions = {}): string {
     }
   };
 
-  return render(parse(source), { links: true, smileys: true });
+  return render(parseText(text), { links: true, smileys: true });
 }

@@ -160,6 +160,10 @@ Use a normal window and a private window to be two people at once.
 19. **One editor.** "English corner" → "New buttons over the message box": select a few lines in
     the quick-reply box and press **List**, or pick a **Colour**. A new private message and the
     signature (**Account**) have the same buttons. Arrow keys move between them.
+20. **Post options.** "English corner" → "How do I show BBCode without it turning into
+    something?": Tom's post has BBCode, smilies and his signature switched off. **Reply**: the
+    boxes are under the message, and the topic's latest posts under the form. **Account** →
+    **Posting** sets what the boxes start with.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

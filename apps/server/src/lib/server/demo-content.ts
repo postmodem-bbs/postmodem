@@ -6,6 +6,7 @@
 //   Its order and IDs must not change: specs open t=3, f=6 and count Hydepark's pages.
 // - the feature tour, appended after it: one place per visible feature. A pull request that
 //   adds something visible adds it here (CONTRIBUTING.md, "Demo board").
+import type { PostOptions } from "@postmodem/core";
 
 // ── base board ────────────────────────────────────────────────────────────────────────────
 
@@ -208,7 +209,7 @@ export const TOUR_FORUMS: DemoForum[] = [
 ];
 
 /** A post: who wrote it (a member key, or an original account: admin, ola, lukasz, fan). */
-export type DemoPost = [author: string, source: string];
+export type DemoPost = [author: string, source: string, options?: Partial<PostOptions>];
 
 export interface DemoTopic {
   forum: string;
@@ -396,6 +397,20 @@ export const TOUR_TOPICS: DemoTopic[] = [
         "kasia",
         "The same buttons are in private messages, in the quick-reply box below and in your signature :-)",
       ],
+    ],
+  },
+  // Per-post options and the topic review (#140).
+  {
+    forum: "english",
+    title: "How do I show BBCode without it turning into something?",
+    posts: [
+      ["kasia", "I want to explain bold text to a friend, but my tags keep disappearing."],
+      [
+        "tom",
+        "Tick [b]Disable BBCode in this post[/b] under the message box, like I did here. My smilies are off too :-) and this post has no signature.",
+        { bbcode: false, smilies: false, signature: false },
+      ],
+      ["kasia", "Thank you! And I can read your post again under the form while I reply :-D"],
     ],
   },
 ];

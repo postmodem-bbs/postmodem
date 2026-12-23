@@ -18,8 +18,7 @@ export const hideOnline = definePreference({
 
 /**
  * Always attach my signature (phpBB2 user_attachsig): the default of a post's own "attach my
- * signature" switch. Carried over by the importer now; members set it once posts have the
- * switch (#140).
+ * signature" switch (#140).
  */
 export const attachSignature = definePreference({
   key: "core.attachSignature",

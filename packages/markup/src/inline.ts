@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What plain text can contain besides smilies: web and e-mail addresses, and mentions (ADR 0032).
-import { type Node, parse } from "./bbcode.ts";
+import { type Node, parseText, type SourceText } from "./bbcode.ts";
 
 /**
  * Web and e-mail addresses. The part before an "@" is at most 64 characters, as EMAIL_RE allows:
@@ -26,9 +26,9 @@ const NAME_MAX = 60;
  * `max`. `addressed` leaves out quotes and hidden content: what the author isn't saying to the
  * people named, or not to everyone.
  */
-export function mentionsIn(source: string, max: number, { addressed = false } = {}): string[] {
+export function mentionsIn(text: SourceText, max: number, { addressed = false } = {}): string[] {
   const names = new Set<string>();
-  if (!source.includes("@")) return [];
+  if (!(typeof text === "string" ? text : text.source).includes("@")) return [];
   const visit = (nodes: Node[]) => {
     for (const n of nodes) {
       if (names.size >= max) return;
@@ -42,6 +42,6 @@ export function mentionsIn(source: string, max: number, { addressed = false } = 
       else visit(n.children);
     }
   };
-  visit(parse(source));
+  visit(parseText(text));
   return [...names];
 }

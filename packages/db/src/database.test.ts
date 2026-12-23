@@ -258,6 +258,44 @@ describe.each(testEngines())("%s", (engine) => {
       expect(node).toMatchObject({ topicCount: 4, postCount: 8, lastPostId: recent.lastPostId });
     });
 
+    it("keeps a post's switches, and HTML only for the switches it was made with (#140)", async () => {
+      const { recent } = await seed();
+      const on = { bbcode: true, smilies: true, signature: true };
+      const post = await r.posts.create({
+        topicId: recent.id,
+        authorId: null,
+        source: "x",
+        format: "bbcode-phpbb2",
+        smilies: false,
+        createdAt: Date.now() + 60_000,
+      });
+      expect(post).toMatchObject({ ...on, smilies: false });
+      expect((await r.posts.latestInTopic(recent.id, 2)).map((p) => p.source)).toEqual(["x", "reply"]);
+      const stamp = { source: "x", editedAt: null, editCount: 0 };
+      expect(await r.posts.edit(post.id, { ...stamp, bbcode: false })).toMatchObject({
+        bbcode: false,
+        smilies: false,
+        signature: true,
+      });
+      // Someone was still rendering it as it was before the edit.
+      await r.posts.setRendered(post.id, "<p>old</p>", 3, post);
+      expect((await r.posts.get(post.id))?.rendered).toBeNull();
+      await r.posts.insertMany([
+        { id: 9001, nodeId: recent.nodeId, topicId: recent.id, authorId: null, source: "a", format: "b" },
+        {
+          id: 9002,
+          nodeId: recent.nodeId,
+          topicId: recent.id,
+          authorId: null,
+          source: "b",
+          format: "b",
+          signature: false,
+        },
+      ]);
+      expect(await r.posts.get(9001)).toMatchObject(on);
+      expect(await r.posts.get(9002)).toMatchObject({ ...on, signature: false });
+    });
+
     it("pages posts oldest-first and finds a post's position for permalinks", async () => {
       const { recent } = await seed();
       const posts = await r.posts.listByTopic(recent.id, { page: 1, perPage: 10 });

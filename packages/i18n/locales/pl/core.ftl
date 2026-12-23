@@ -347,6 +347,11 @@ posting-mention-count = { $count ->
     [few] Pasują { $count } osoby. Aby wybrać, naciśnij strzałkę w dół.
    *[many] Pasuje { $count } osób. Aby wybrać, naciśnij strzałkę w dół.
 }
+posting-options = Opcje
+posting-disable-bbcode = Wyłącz BBCode w tym poście
+posting-disable-smilies = Wyłącz emotikony w tym poście
+posting-attach-signature = Dołącz podpis autora
+posting-review = Przegląd tematu
 posting-submit = Wyślij
 posting-save = Zapisz
 posting-preview = Podgląd
@@ -582,6 +587,10 @@ account-notifications = Powiadomienia
 account-notify-pm = Wysyłaj mi e-mail, gdy dostanę prywatną wiadomość
 account-auto-watch = Obserwuj tematy, które zakładam lub w których odpowiadam
 account-allow-email = Pozwól użytkownikom pisać do mnie e-maile przez forum (nie zobaczą mojego adresu)
+account-posting = Pisanie postów
+account-attach-signature = Zawsze dołączaj mój podpis
+account-allow-bbcode = Zawsze zezwalaj na BBCode w moich postach
+account-allow-smilies = Zawsze zezwalaj na emotikony w moich postach
 account-privacy = Prywatność
 account-hide-online = Ukryj mój status (inni nie zobaczą, kiedy jestem na forum)
 account-regional = Czas i język

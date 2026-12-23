@@ -21,7 +21,9 @@ import {
   newMemberPosts,
   type Poll,
   type PollChange,
+  type Post,
   type PostingProblem,
+  type PostOptions,
   packageDenial,
   pollDays,
   reply,
@@ -32,9 +34,10 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { nodeRef, topicRef } from "#lib/server/board.ts";
 import { classicCategoryIds } from "#lib/server/links.ts";
 import { afterPost } from "#lib/server/notifications.ts";
-import { quoteSource } from "#lib/server/posting.ts";
+import { defaultPostOptions, quoteSource, readPostOptions, topicReview } from "#lib/server/posting.ts";
 import { readerOf } from "#lib/server/reader.ts";
 import { indexPosts, searchPlan } from "#lib/server/search.ts";
+import { signatureRules } from "#lib/server/signatures.ts";
 import { editorSmilies } from "#lib/server/smilies.ts";
 import type { Actions, PageServerLoad, RequestEvent } from "./$types";
 
@@ -51,6 +54,8 @@ export interface PollValues {
   /** The length the form started with: unchanged, an edit keeps the stored end (#137). */
   daysWas: string | null;
 }
+
+const optionsOf = ({ bbcode, smilies, signature }: Post): PostOptions => ({ bbcode, smilies, signature });
 
 const emptyPoll = (): PollValues => ({
   question: "",
@@ -159,6 +164,16 @@ async function context(event: Pick<RequestEvent, "url" | "locals">) {
   return { mode, node, topic, post };
 }
 
+/** The signature the previewed post will have: its author's, who isn't always the one editing. */
+async function signaturePreview(locals: App.Locals, attached: boolean, edited: Post | null) {
+  const { ctx } = locals;
+  if (!attached || !signatureRules(ctx.settings).shown) return "";
+  const author = edited ? edited.authorId && (await ctx.db.repos.users.get(edited.authorId)) : locals.user;
+  return author && author.signatureSource.trim()
+    ? ctx.renderer.preview(author.signatureSource, readerOf(locals))
+    : "";
+}
+
 export const load: PageServerLoad = async (event) => {
   if (event.url.searchParams.get("mode") === "smilies") redirect(301, "/smilies");
   const { mode, node, topic, post } = await context(event);
@@ -173,6 +188,10 @@ export const load: PageServerLoad = async (event) => {
     source: "",
     type: "normal" as TopicType,
     poll: null as PollValues | null,
+    options:
+      post && mode === "editpost"
+        ? optionsOf(post)
+        : await defaultPostOptions(event.locals.ctx, event.locals.user!.id),
   };
   if (post && mode === "quote") {
     const author = post.authorId ? (await repos.users.get(post.authorId))?.username : post.authorName;
@@ -215,6 +234,12 @@ export const load: PageServerLoad = async (event) => {
         : [],
     values,
     smilies: await editorSmilies(event.locals.ctx),
+    signatures: signatureRules(event.locals.ctx.settings).shown,
+    /** phpBB2's topic review: the latest posts, under a reply. */
+    review:
+      topic && (mode === "reply" || mode === "quote")
+        ? await topicReview(event.locals, node, topic, readerOf(event.locals))
+        : [],
     maxLength: event.locals.ctx.settings.get(maxPostLength),
     poll: {
       editable: pollEditable,
@@ -260,12 +285,24 @@ export const actions: Actions = {
       source: String(form.get("source") ?? "").replace(/\r\n/g, "\n"),
       type: (String(form.get("type") ?? "normal") || "normal") as TopicType,
       poll: pollFromForm(form),
+      options: readPostOptions(
+        form,
+        post && mode === "editpost" ? optionsOf(post) : await defaultPostOptions(ctx, locals.user!.id),
+        signatureRules(ctx.settings).shown,
+      ),
     };
     const intent = form.get("intent");
     if (intent === "preview")
       return {
         values,
-        preview: await ctx.renderer.preview(values.source, readerOf(locals), { mentions: true }),
+        preview: await ctx.renderer.preview({ source: values.source, ...values.options }, readerOf(locals), {
+          mentions: true,
+        }),
+        previewSignature: await signaturePreview(
+          locals,
+          values.options.signature,
+          mode === "editpost" ? post : null,
+        ),
       };
     // Without JavaScript, "Add option" comes back here: the same form, one row longer.
     if (intent === "poll-add" && values.poll) {
@@ -305,6 +342,7 @@ export const actions: Actions = {
               title: values.title,
               source: values.source,
               type: values.type,
+              options: values.options,
               ...(poll && "draft" in poll ? { poll: poll.draft } : {}),
             },
             rules,
@@ -318,6 +356,7 @@ export const actions: Actions = {
                 postId: post!.id,
                 source: values.source,
                 subject: values.subject,
+                options: values.options,
                 ...(topic?.firstPostId === post!.id ? { title: values.title } : {}),
                 ...(poll ? { poll } : {}),
               },
@@ -327,7 +366,7 @@ export const actions: Actions = {
               ctx.db.repos,
               locals.perms,
               locals.user,
-              { topicId: topic!.id, source: values.source, subject: values.subject },
+              { topicId: topic!.id, source: values.source, subject: values.subject, options: values.options },
               rules,
             );
     if (!result.ok)

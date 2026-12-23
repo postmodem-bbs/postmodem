@@ -69,7 +69,9 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   // not at all while the board has them switched off (#135).
   const reader = readerOf(locals);
   const authors = signatureRules(locals.ctx.settings).shown
-    ? await repos.users.getMany(data.posts.flatMap((p) => (p.authorRef ? [p.authorRef.id] : [])))
+    ? await repos.users.getMany(
+        data.posts.flatMap((p) => (p.authorRef && raw.get(p.id)?.signature ? [p.authorRef.id] : [])),
+      )
     : new Map<number, User>();
   const signatures = new Map<number, string>();
   for (const [id, u] of authors)
@@ -97,7 +99,7 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     description: data.summary?.description ?? "",
     jsonLd: data.summary ? jsonLdTag(discussionPosting(data, site, urls)) : "",
     posts: data.posts.map((p) => ({
-      signature: (p.authorRef && signatures.get(p.authorRef.id)) || "",
+      signature: (raw.get(p.id)?.signature && p.authorRef && signatures.get(p.authorRef.id)) || "",
       authorFields: {
         card: (p.authorRef && cardFields.get(p.authorRef.id)) || [],
         above: (p.authorRef && aboveFields.get(p.authorRef.id)) || [],

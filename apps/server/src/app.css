@@ -1006,6 +1006,25 @@ ul.avatar-gallery {
 .posting textarea {
   min-block-size: 12rem;
 }
+.post-options {
+  border: 0;
+  margin: var(--pm-space-2) 0 0;
+  padding: 0;
+}
+.post-options legend {
+  padding: 0;
+  font-weight: 600;
+}
+/* The topic review (#140): it scrolls, so the way past it stays short. */
+.review-posts {
+  max-block-size: 24rem;
+  overflow-y: auto;
+}
+.review-posts article + article {
+  margin-block-start: var(--pm-space-3);
+  padding-block-start: var(--pm-space-3);
+  border-block-start: 1px solid var(--pm-color-border);
+}
 .modcp {
   display: grid;
   gap: var(--pm-space-3);

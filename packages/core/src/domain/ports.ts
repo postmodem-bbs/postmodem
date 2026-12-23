@@ -20,6 +20,7 @@ import type {
   NodeKind,
   Poll,
   Post,
+  PostOptions,
   PrivateMessage,
   Rank,
   Role,
@@ -130,7 +131,7 @@ export interface TopicRepository {
   addViews(id: Id, n: number): Promise<void>;
 }
 
-export interface NewPost {
+export interface NewPost extends Partial<PostOptions> {
   id?: Id;
   topicId: Id;
   authorId: Id | null;
@@ -154,12 +155,23 @@ export interface PostRepository {
   positionInTopic(postId: Id): Promise<number | undefined>;
   /** Public posts in a topic from `since` on, not by `exceptAuthor`: the first one and how many. */
   newSince(topicId: Id, since: Millis, exceptAuthor: Id): Promise<{ first: Id | null; count: number }>;
-  setRendered(id: Id, html: string, renderVersion: number, source?: string): Promise<void>;
+  /** With `of`, only while the post still has the text and switches the HTML was made from. */
+  setRendered(
+    id: Id,
+    html: string,
+    renderVersion: number,
+    of?: Pick<Post, "source" | "bbcode" | "smilies">,
+  ): Promise<void>;
   hasReply(topicId: Id, authorId: Id, firstPostId: Id): Promise<boolean>;
   /** New text (and subject); the cached HTML is dropped so the next read renders it again. */
   edit(
     id: Id,
-    patch: { source: string; subject?: string; editedAt: Millis | null; editCount: number },
+    patch: {
+      source: string;
+      subject?: string;
+      editedAt: Millis | null;
+      editCount: number;
+    } & Partial<PostOptions>,
   ): Promise<Post>;
   setVisibility(id: Id, visibility: VisibilityState): Promise<void>;
   /** Moves posts into another topic (split, merge); counters: recount both topics. */
@@ -174,6 +186,8 @@ export interface PostRepository {
   allInTopic(topicId: Id): Promise<Post[]>;
   /** When the user last posted (flood interval). */
   lastByAuthor(authorId: Id): Promise<Millis | undefined>;
+  /** The topic's latest public posts, newest first (the topic review under the reply form). */
+  latestInTopic(topicId: Id, limit: number): Promise<Post[]>;
   /** Bulk insert with explicit ids and node (importers); no per-row lookups. */
   insertMany(rows: (NewPost & { id: Id; nodeId: Id })[]): Promise<void>;
 }

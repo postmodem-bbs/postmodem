@@ -84,7 +84,7 @@ test("account settings save the profile and refuse a wrong current password", as
   await profile.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("#field-custom-website-error")).toHaveText("This isn't a valid value.");
   await page.getByLabel("Website").fill("https://example.org");
-  await page.getByLabel("Signature").fill(`[i]${sig}[/i]`);
+  await page.getByRole("textbox", { name: "Signature" }).fill(`[i]${sig}[/i]`);
   await profile.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status").first()).toHaveText("Saved.");
   await expect(page.locator(".signature-preview em")).toHaveText(sig);

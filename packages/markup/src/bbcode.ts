@@ -242,3 +242,15 @@ function parseSource(text: string, onHide?: (start: number, end: number) => void
   }
   return root.children;
 }
+
+/**
+ * A text to show: its source, or a post whose author switched BBCode off for it (phpBB2's
+ * "Disable BBCode in this post", #140). Then every tag is plain text, `[hide]` included.
+ * Taking the post itself means a caller can't forget the switch.
+ */
+export type SourceText = string | { source: string; bbcode?: boolean };
+
+export function parseText(text: SourceText): Node[] {
+  if (typeof text === "string") return parse(text);
+  return text.bbcode === false ? [{ type: "text", value: text.source }] : parse(text.source);
+}
