@@ -213,6 +213,8 @@ test.describe("without JavaScript", () => {
       const reader = await member.newPage();
       await signIn(reader, "Łukasz Żółć", "postmodem-demo");
       await page.goto("/");
+      // The names belong to the counts, not to the record.
+      await expect(page.locator(".stats .online-counts + .online + .online-record")).toBeVisible();
       await page.getByRole("link", { name: "See where everyone is" }).click();
       await expect(rowOf(page, "Łukasz Żółć")).toBeVisible();
       await page.goto(`${PAGE}?lang=pl`);
@@ -231,7 +233,11 @@ test.describe("without JavaScript", () => {
 test("the privacy notice says what is kept, in both languages", async ({ page }) => {
   await page.goto("/privacy?lang=en");
   await expect(page.locator("main")).toContainText("the board keeps the last page you opened");
+  await expect(page.locator("main")).toContainText(
+    "Everyone, visitors who aren't signed in included, can see",
+  );
   await expect(page.locator("main")).toContainText("deletes it within the hour");
   await page.goto("/privacy?lang=pl");
   await expect(page.locator("main")).toContainText("forum pamięta ostatnią otwartą przez Ciebie stronę");
+  await expect(page.locator("main")).toContainText("Każdy, także niezalogowani goście, widzi");
 });

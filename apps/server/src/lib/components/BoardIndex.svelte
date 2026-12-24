@@ -55,11 +55,12 @@
       <a href={urls.user(data.stats.newest.ref)}>{data.stats.newest.name}</a>
     </p>
   {/if}
-  <OnlineSummary counts={data.stats.online} {t} dates={data.dates} />
-  {#if data.stats.online.users.length}
-    <p class="online">
-      {#each data.stats.online.users as u, i (u.ref.id)}{#if i > 0}{", "}{/if}<OnlineName user={u} {t} />{/each}{#if data.stats.online.more}{" "}<a href="/viewonline.php">{t("online-more", { count: data.stats.online.more })}</a>{/if}
-    </p>
-  {/if}
+  <OnlineSummary counts={data.stats.online} {t} dates={data.dates}>
+    {#if data.stats.online.users.length}
+      <p class="online">
+        {#each data.stats.online.users as u, i (u.ref.id)}{#if i > 0}{", "}{/if}<OnlineName user={u} {t} />{/each}{#if data.stats.online.more}{" "}<a href="/viewonline.php">{t("online-more", { count: data.stats.online.more })}</a>{/if}
+      </p>
+    {/if}
+  </OnlineSummary>
   <p><a href="/viewonline.php">{t("online-link")}</a></p>
 </section>
