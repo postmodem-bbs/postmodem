@@ -139,6 +139,13 @@ describe.each(testEngines())("who's online (%s)", (engine) => {
     await saveMembers([{ sessionId: "phone", place: { kind: "index", id: null }, at: now - 1000 }]);
     expect((await places([m.id], since, now)).get(m.id)).toEqual({ kind: "index", id: null });
     expect(await places([], since, now)).toEqual(new Map());
+    // For the member's data export: each session's own.
+    expect(await db.repos.online.lastPages(m.id)).toEqual(
+      new Map([
+        ["phone", { place: { kind: "index", id: null }, at: now - 1000 }],
+        ["laptop", { place: { kind: "forum", id: 2 }, at: now - 2000 }],
+      ]),
+    );
   });
 
   it("a late save doesn't bring an ended session back", async () => {

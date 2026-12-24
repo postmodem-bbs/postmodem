@@ -965,6 +965,8 @@ privacy-default =
 
     Sesje zapamiętują rodzaj przeglądarki, żebyś widział, gdzie jesteś zalogowany. Moderatorzy mogą prowadzić zapis działań moderacyjnych z powodami.
 
+    Gdy jesteś zalogowany, forum pamięta ostatnią otwartą przez Ciebie stronę i czas jej otwarcia, i pokazuje ją na stronie „Kto jest na forum” osobom, które mogą tę stronę czytać. Możesz to ukryć w ustawieniach konta; administratorzy nadal to widzą. Forum zapomina ją wkrótce po Twoim wyjściu. Niezalogowanych gości tylko liczymy: forum przechowuje skrót ich adresu sieciowego, z którego bez tajnego klucza forum nie da się odtworzyć adresu, i usuwa go w ciągu godziny.
+
     W ustawieniach konta możesz pobrać wszystkie swoje dane i usunąć konto. Usunięcie kasuje profil, adres e-mail, hasło, prywatne wiadomości i ustawienia; posty zostają jako „Usunięty użytkownik”, chyba że to forum je usuwa.
 register-privacy = Co przechowujemy o Tobie i po co:
 

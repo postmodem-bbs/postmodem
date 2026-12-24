@@ -2368,6 +2368,15 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       for (const r of rows) if (!out.has(n(r.userId))) out.set(n(r.userId), toPlace(r.place, r.placeId));
       return out;
     },
+    async lastPages(userId) {
+      const rows = await db
+        .selectFrom("sessions")
+        .select(["id", "place", "placeId", "placeAt"])
+        .where("userId", "=", userId)
+        .where("placeAt", "is not", null)
+        .execute();
+      return new Map(rows.map((r) => [r.id, { place: toPlace(r.place, r.placeId), at: n(r.placeAt) }]));
+    },
     async saveMembers(rows) {
       // In one order, so two replicas saving the same sessions wait for each other, never deadlock.
       const sorted = rows.toSorted((a, b) => (a.sessionId < b.sessionId ? -1 : 1));

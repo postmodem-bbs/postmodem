@@ -18,6 +18,7 @@ it("backs up a running board and restores it, keeping what it replaced", async (
   process.env.POSTMODEM_LOG_LEVEL = "error";
   let ctx = await createContext({ migrate: true });
   await ctx.db.repos.nodes.create({ parentId: null, kind: "forum", title: "Before" });
+  await ctx.db.repos.online.raiseRecord(12, 1000);
   mkdirSync(join(dataDir, "uploads", "smilies"), { recursive: true });
   writeFileSync(join(dataDir, "uploads", "smilies", "a.gif"), "GIF");
   mkdirSync(join(dataDir, "extensions"), { recursive: true });
@@ -37,6 +38,8 @@ it("backs up a running board and restores it, keeping what it replaced", async (
   await restore(dataDir, ctx.config.databaseUrl, dir);
   ctx = await createContext({ migrate: true });
   expect((await ctx.db.repos.nodes.tree()).map((n) => n.title)).toEqual(["Before"]);
+  // Most users ever online (#142).
+  expect((await ctx.db.repos.online.summary(0, 1)).record).toEqual({ total: 12, at: 1000 });
   expect(existsSync(join(dataDir, "uploads", "smilies", "a.gif"))).toBe(true);
   expect(existsSync(join(dataDir, "uploads", "smilies", "b.gif"))).toBe(false);
   expect(existsSync(join(dataDir, "uploads.before-restore", "smilies", "b.gif"))).toBe(true);

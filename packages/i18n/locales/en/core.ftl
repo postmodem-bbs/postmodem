@@ -934,6 +934,8 @@ privacy-default =
 
     Sessions remember the kind of browser you use, so you can see where you're signed in. Moderators may keep a record of moderation actions with their reasons.
 
+    While you are signed in, the board keeps the last page you opened and when, and shows it on the Who is online page to people who may read that page. You can hide this in your account settings; administrators still see it. It is forgotten soon after you leave. Visitors who aren't signed in are only counted: the board keeps a scrambled form of their network address, which can't be turned back without the board's secret key, and deletes it within the hour.
+
     You can download everything about you and delete your account in your account settings. Deleting it erases your profile, e-mail address, password, private messages and settings; your posts stay under "Deleted user" unless this board removes them.
 register-privacy = What we store about you, and why:
 

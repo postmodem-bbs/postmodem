@@ -331,6 +331,8 @@ export interface OnlineRepository {
   }>;
   /** The place of each member's most recently used session. */
   places(userIds: Id[], since: Millis, now: Millis): Promise<Map<Id, Place>>;
+  /** The last page of each of a member's sessions that has one, by session id (data export). */
+  lastPages(userId: Id): Promise<Map<string, { place: Place; at: Millis }>>;
   /** Never brings an ended session back, nor replaces a newer place. */
   saveMembers(rows: { sessionId: string; place: Place; at: Millis }[]): Promise<void>;
   /** `present: false` once the visitor signed in. The later event wins, in any order. */
