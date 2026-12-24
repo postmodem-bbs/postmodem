@@ -8,6 +8,7 @@ import {
   checkEmailToken,
   confirmEmailChange,
   coreSettings,
+  deleteAccount,
   endSession,
   hashPassword,
   issueEmailToken,
@@ -596,6 +597,11 @@ describe.each(testEngines())("%s", (engine) => {
       expect(await r.users.byUsername("Ola")).toBeUndefined();
       const ok = await register(r, asks, { ...input, confirmedAge: 16 }, 1000);
       expect(ok.ok && ok.user).toMatchObject({ confirmedAge: 16, ageConfirmedAt: 1000 });
+      // It says something about the person, so it goes with the account.
+      if (ok.ok) {
+        await deleteAccount(r, ok.user, { posts: "keep", deletedName: "Deleted user" });
+        expect(await r.users.get(ok.user.id)).toMatchObject({ confirmedAge: null, ageConfirmedAt: null });
+      }
 
       // Off: nothing is kept, whatever the form sent. Accounts made any other way have none.
       const off = await register(r, policy, {
