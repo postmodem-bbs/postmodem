@@ -149,6 +149,20 @@ export const rulesVersion = defineSetting({
   default: 1,
 });
 
+/** The ages the board may ask for (ADR 0027, "Minimum age"); 0 is off. */
+export const MINIMUM_AGES = [0, 13, 16, 18] as const;
+export type MinimumAge = (typeof MINIMUM_AGES)[number];
+
+/**
+ * Registration asks "I am at least N years old", and the account keeps which age was confirmed
+ * and when. Only registration reads this: raising it never affects existing members.
+ */
+export const minimumAge = defineSetting<MinimumAge>({
+  key: "core.registration.minimumAge",
+  schema: z.literal(MINIMUM_AGES),
+  default: 0,
+});
+
 /** phpBB2's "disallow usernames" list; `*` is a wildcard. Lookalikes of plain entries are blocked too. */
 export const disallowedUsernames = defineSetting<string[]>({
   key: "core.registration.disallowedUsernames",
@@ -335,6 +349,7 @@ export function coreSettings(): SettingsRegistry {
     verifyEmailOnRegistration,
     boardRules,
     rulesVersion,
+    minimumAge,
     disallowedUsernames,
     urlStyle,
     floodSeconds,

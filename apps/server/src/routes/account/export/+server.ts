@@ -41,6 +41,8 @@ export const GET: RequestHandler = async ({ locals }) => {
       locale: user.locale,
       rulesAccepted:
         user.rulesVersion === null ? null : { version: user.rulesVersion, at: iso(user.rulesAcceptedAt) },
+      minimumAgeConfirmed:
+        user.confirmedAge === null ? null : { age: user.confirmedAge, at: iso(user.ageConfirmedAt) },
       notifications: { privateMessages: user.notifyPm, watchOwnTopics: user.autoWatch },
     },
     groups: groups.filter((g) => !!g).map((g) => g!.name),

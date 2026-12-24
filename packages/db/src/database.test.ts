@@ -553,7 +553,7 @@ describe.each(testEngines())("%s", (engine) => {
   });
 
   describe("accounts and sessions", () => {
-    const policy = { disallowedUsernames: ["admin*"], rulesVersion: 3, verifyEmail: false };
+    const policy = { disallowedUsernames: ["admin*"], rulesVersion: 3, minimumAge: 0, verifyEmail: false };
     const input = { username: "Ola", email: "ola@example.org", password: "correct horse", acceptRules: true };
 
     it("registers, refusing lookalike names, taken e-mails and missing consent", async () => {
@@ -582,6 +582,31 @@ describe.each(testEngines())("%s", (engine) => {
         password: "short",
       });
       expect(bad).toEqual({ ok: false, errors: { username: "disallowed", password: "too-short" } });
+    });
+
+    it("keeps the minimum age confirmed at registration, and refuses any other (#192)", async () => {
+      const asks = { ...policy, minimumAge: 16 };
+      for (const confirmedAge of [undefined, null, 0, 13, 18, 99, Number.NaN]) {
+        const minimumAge = confirmedAge == null ? "required" : "changed";
+        expect(await register(r, asks, { ...input, confirmedAge })).toEqual({
+          ok: false,
+          errors: { minimumAge },
+        });
+      }
+      expect(await r.users.byUsername("Ola")).toBeUndefined();
+      const ok = await register(r, asks, { ...input, confirmedAge: 16 }, 1000);
+      expect(ok.ok && ok.user).toMatchObject({ confirmedAge: 16, ageConfirmedAt: 1000 });
+
+      // Off: nothing is kept, whatever the form sent. Accounts made any other way have none.
+      const off = await register(r, policy, {
+        ...input,
+        username: "Kasia",
+        email: "kasia@example.org",
+        confirmedAge: 16,
+      });
+      expect(off.ok && off.user).toMatchObject({ confirmedAge: null, ageConfirmedAt: null });
+      const made = await r.users.create({ username: "Tom", email: null });
+      expect(made).toMatchObject({ confirmedAge: null, ageConfirmedAt: null });
     });
 
     it("signs in by name or e-mail and upgrades legacy hashes", async () => {
@@ -740,7 +765,7 @@ describe.each(testEngines())("%s", (engine) => {
     it("says an unverified account is unverified only to someone who knows its password", async () => {
       const reg = await register(
         r,
-        { disallowedUsernames: [], rulesVersion: 1, verifyEmail: true },
+        { disallowedUsernames: [], rulesVersion: 1, minimumAge: 0, verifyEmail: true },
         { username: "Nowy", email: "nowy@example.org", password: "correct horse", acceptRules: true },
       );
       expect(reg.ok && reg.user.status).toBe("pending");

@@ -141,6 +141,7 @@ register-password = Hasło
 register-password-hint = Co najmniej 10 znaków. Kilka niezwiązanych ze sobą słów to mocne hasło.
 register-rules = Regulamin forum
 register-accept-rules = Przeczytałem(-am) i akceptuję regulamin forum
+register-minimum-age = Mam co najmniej { $age } lat
 register-submit = Załóż konto
 register-have-account = Masz już konto?
 register-error-throttled = Zbyt wiele rejestracji z Twojej sieci. Spróbuj ponownie za { $minutes ->
@@ -163,6 +164,8 @@ password-error-too-short = Hasło musi mieć co najmniej 10 znaków.
 password-error-too-long = Hasło jest za długie.
 password-error-same-as-name = Hasło nie może być Twoją nazwą użytkownika ani adresem e-mail.
 rules-error-required = Aby się zarejestrować, musisz zaakceptować regulamin.
+minimum-age-error-required = Aby się zarejestrować, potwierdź, że masz co najmniej { $age } lat.
+minimum-age-error-changed = Minimalny wiek zmienił się, gdy formularz był otwarty. Potwierdź, że masz co najmniej { $age } lat.
 rules-default =
     Bądź życzliwy(-a). Spieraj się z poglądami, nie z ludźmi.
 
@@ -719,6 +722,12 @@ setting-core-registration-inviteOnly = Tylko z linkiem z zaproszeniem
 setting-core-registration-verifyEmail = Nowi użytkownicy potwierdzają adres e-mail
 setting-core-registration-rules = Regulamin (pokazywany przy rejestracji)
 setting-core-registration-rulesVersion = Wersja regulaminu (zwiększ przy zmianie)
+setting-core-registration-minimumAge = Minimalny wiek, potwierdzany przy rejestracji
+setting-core-registration-minimumAge-option = { $age ->
+    [0] Wyłączony
+   *[other] { $age } lat
+}
+setting-core-registration-minimumAge-help = Nowi użytkownicy zaznaczają „Mam co najmniej N lat”; nikt nie pyta o datę urodzenia. Późniejsze podniesienie wieku nie blokuje dotychczasowych użytkowników ani nie pyta ich ponownie.
 setting-core-registration-disallowedUsernames = Zakazane nazwy użytkowników, po jednej w wierszu (* jako wieloznacznik)
 setting-core-posting-floodSeconds = Sekundy między dwoma postami jednej osoby
 setting-core-posting-perHour = Posty na osobę na godzinę (0: bez limitu)
@@ -927,7 +936,7 @@ setting-core-accounts-deletedPosts = Posty usuniętego użytkownika (keep: jako 
 privacy-default =
     { $board } działa na Postmodemie. Ta strona mówi, co przechowujemy o Tobie i po co.
 
-    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia i ostatniej wizyty oraz wersję zaakceptowanego regulaminu. Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
+    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia i ostatniej wizyty, wersję zaakceptowanego regulaminu oraz, jeśli forum wymaga minimalnego wieku, jaki wiek potwierdzasz i kiedy (nigdy datę urodzenia). Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
 
     To, co piszesz: posty, prywatne wiadomości i pola profilu. Posty są publiczne w forach, w których piszesz; prywatne wiadomości widzisz tylko Ty i druga osoba.
 

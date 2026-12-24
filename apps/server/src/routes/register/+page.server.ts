@@ -7,6 +7,7 @@ import {
   boardRules,
   disallowedUsernames,
   findBan,
+  minimumAge,
   register,
   registrationInviteOnly,
   registrationOpen,
@@ -29,6 +30,13 @@ import type { Actions, PageServerLoad, RequestEvent } from "./$types";
 const hashCode = (code: string) => createHash("sha256").update(code.trim()).digest("hex");
 const captchaSecret = (locals: App.Locals) => `${locals.ctx.config.secretKey}:captcha`;
 
+/** The age the ticked box stands for; null if it wasn't ticked, NaN for anything but an age. */
+function confirmedAge(form: FormData): number | null {
+  const raw = form.get("minimumAge");
+  if (raw === null) return null;
+  return typeof raw === "string" && /^[1-9]\d$/.test(raw) ? Number(raw) : Number.NaN;
+}
+
 /** With invite-only registration: the usable invite from ?invite=…, or null. */
 async function inviteFor({ locals, url }: Pick<RequestEvent, "locals" | "url">) {
   if (!locals.ctx.settings.get(registrationInviteOnly)) return undefined;
@@ -45,6 +53,7 @@ export const load: PageServerLoad = async (event) => {
   const challenge = issueChallenge(captchaSecret(locals));
   return {
     rules: locals.ctx.settings.get(boardRules),
+    minimumAge: locals.ctx.settings.get(minimumAge),
     inviteOnly: invite !== undefined,
     inviteValid: invite !== undefined && invite !== null,
     challenge,
@@ -92,6 +101,7 @@ export const actions: Actions = {
       {
         disallowedUsernames: ctx.settings.get(disallowedUsernames),
         rulesVersion: ctx.settings.get(rulesVersion),
+        minimumAge: ctx.settings.get(minimumAge),
         verifyEmail: ctx.settings.get(verifyEmailOnRegistration),
         passwordPolicy: ctx.packages.passwordPolicy,
       },
@@ -99,6 +109,7 @@ export const actions: Actions = {
         ...values,
         password: String(form.get("password") ?? ""),
         acceptRules: form.get("rules") === "on",
+        confirmedAge: confirmedAge(form),
         locale: locals.locale,
       },
       now,

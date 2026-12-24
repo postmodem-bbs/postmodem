@@ -779,5 +779,13 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
         await sql`update groups set kind = 'closed' where kind = 'open'`.execute(db);
       },
     },
+    "0027_minimum_age": {
+      // Which minimum age the member confirmed at registration, and when (ADR 0027, #192). Null
+      // for everyone already here: they were never asked.
+      async up(db: Db) {
+        await db.schema.alterTable("users").addColumn("confirmed_age", "integer").execute();
+        await db.schema.alterTable("users").addColumn("age_confirmed_at", "bigint").execute();
+      },
+    },
   };
 }

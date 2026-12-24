@@ -9,6 +9,7 @@ import {
   demoBoard,
   floodSeconds,
   hashPassword,
+  minimumAge,
   newMemberPosts,
   postsPerHour,
   type Repositories,
@@ -38,7 +39,10 @@ const set =
   (settings: Settings) =>
     settings.set(def, value);
 
-/** Settings for clicking through a demo: no e-mail round trips, no waiting between posts. */
+/**
+ * Settings for clicking through a demo: no e-mail round trips, no waiting between posts, and a
+ * minimum age for registration to show (#192).
+ */
 const DEMO_SETTINGS = [
   set(demoBoard, true),
   set(verifyEmailOnRegistration, false),
@@ -46,6 +50,7 @@ const DEMO_SETTINGS = [
   set(postsPerHour, 0),
   set(newMemberPosts, 0),
   set(searchesPerMinute, 0),
+  set(minimumAge, 16),
 ];
 
 export type DemoSetup =

@@ -57,6 +57,8 @@ export interface UsersTable {
   timezone: string | null;
   rulesVersion: number | null;
   rulesAcceptedAt: number | null;
+  confirmedAge: number | null;
+  ageConfirmedAt: number | null;
   notifyPm: Bool;
   allowEmail: Bool;
   autoWatch: Bool;

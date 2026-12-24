@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { boardName, boardTimeZone, coreSettings, isTimeZone, TIME_ZONES } from "./core-settings.ts";
+import {
+  boardName,
+  boardTimeZone,
+  coreSettings,
+  isTimeZone,
+  minimumAge,
+  TIME_ZONES,
+} from "./core-settings.ts";
 import { defineSetting, Settings, type SettingsStore, SettingValidationError } from "./settings.ts";
 
 const memoryStore = (
@@ -27,6 +34,16 @@ describe("Settings", () => {
     await s.init();
     await expect(s.set(boardName, "")).rejects.toThrow(SettingValidationError);
     expect(s.get(boardName)).toBe("Postmodem");
+  });
+
+  it("takes only off, 13, 16 or 18 as the minimum age (ADR 0027)", async () => {
+    const s = new Settings(coreSettings(), memoryStore());
+    await s.init();
+    expect(s.get(minimumAge)).toBe(0);
+    for (const age of [13, 16, 18, 0]) expect(await s.set(minimumAge, age)).toBe(age);
+    for (const bad of [1, 12, 14, 21, -16, 16.5, "16", true, null, Number.NaN])
+      await expect(s.set(minimumAge, bad)).rejects.toThrow(SettingValidationError);
+    expect(s.get(minimumAge)).toBe(0);
   });
 
   it("falls back to the default when a stored value no longer validates", async () => {
