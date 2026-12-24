@@ -72,7 +72,7 @@ covers package data only).
 | Issue | What |
 |---|---|
 | [#141](https://github.com/postmodem-bbs/postmodem/issues/141) | Group control panel: join, leave and moderate groups |
-| [#142](https://github.com/postmodem-bbs/postmodem/issues/142) | Who's online: names, guests, the record, the online page |
+| [#142](https://github.com/postmodem-bbs/postmodem/issues/142) | Who's online: names, guests, the record, the online page ([ADR 0033](../adr/0033-whos-online.md), proposed) |
 | [#143](https://github.com/postmodem-bbs/postmodem/issues/143) | Search shortcuts (your posts, unanswered, new) and the remaining options |
 | [#144](https://github.com/postmodem-bbs/postmodem/issues/144) | Memberlist: the remaining sort orders and top posters |
 

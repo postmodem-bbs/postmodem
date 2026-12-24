@@ -27,7 +27,7 @@ migrations and mail.
 | `POSTMODEM_DATA_DIR` | `/data` | where the SQLite database, uploads, backups and the generated secret key live |
 | `POSTMODEM_DATABASE_URL` | `sqlite://<data>/db/postmodem.sqlite` | or `postgres://user@host:5432/db` |
 | `POSTMODEM_DATABASE_PASSWORD(_FILE)` | | the Postgres password, kept out of the URL |
-| `POSTMODEM_SECRET_KEY(_FILE)` | generated into `<data>/secrets` | signs sessions and tokens; at least 32 characters. Every replica of a stack must share it |
+| `POSTMODEM_SECRET_KEY(_FILE)` | generated into `<data>/secrets` | signs sessions and tokens; at least 32 characters. Every replica of a stack must share it, or a guest served by two of them is counted twice in "Who is online" |
 | `POSTMODEM_HOST`, `POSTMODEM_PORT` | `0.0.0.0`, `8080` | where the web server listens |
 | `POSTMODEM_MAIL_URL` | `log://` | `smtp://user:pass@host:587` or `smtps://…:465`; `log://` writes e-mails to the log instead |
 | `POSTMODEM_MAIL_FROM` | `noreply@<public host>` | the sender, e.g. `"Our Board" <forum@example.org>` |
@@ -37,7 +37,7 @@ migrations and mail.
 | `POSTMODEM_SEARCH_KEY(_FILE)` | | the Meilisearch API key |
 | `POSTMODEM_COUNTERS_URL` | `memory://` | view counters' buffer; `valkey://valkey:6379` shares it between replicas (`--profile scale`) |
 | `POSTMODEM_REALTIME_URL` | `memory://` (SQLite), `postgres://` (Postgres) | live updates between processes; or `valkey://valkey:6379` |
-| `POSTMODEM_TRUSTED_PROXIES` | | proxy addresses or CIDRs, comma-separated ([install.md](install.md#behind-a-reverse-proxy)) |
+| `POSTMODEM_TRUSTED_PROXIES` | | proxy addresses or CIDRs, comma-separated ([install.md](install.md#behind-a-reverse-proxy)). If they are missing or wrong, every guest counts as one in "Who is online" |
 | `POSTMODEM_PROXY_HOPS` | `0` (`1` with trusted proxies) | how many proxies stand between visitors and the board |
 | `POSTMODEM_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `POSTMODEM_SOURCE_URL` | this release's source on GitHub | the footer's "Source code" link (AGPL); set it if you run modified code |
