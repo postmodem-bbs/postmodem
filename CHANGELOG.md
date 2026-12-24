@@ -12,7 +12,7 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 - A minimum age for registration: under **Admin** → **Board settings** → **Registration** choose
   13, 16 or 18, and new members have to tick "I am at least N years old". The account keeps the
   confirmed age and when, never a date of birth. Off by default; existing members aren't asked
-  (#PR).
+  (#235).
 - Groups for members, as in phpBB2: **Groups** in the header lists them, and you can join an open
   group, ask to join a closed one, or leave. Group moderators answer requests and add or remove
   members without admin access, and e-mails tell them about requests and members about answers.
