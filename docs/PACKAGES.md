@@ -51,7 +51,7 @@ or a 2026 baseline that every peer product has:
 | Profile fields defined by the board's admins | `custom_fields`, `require_*`, the `c*` field switches, `user_gender` | Replaces vanilla's fixed fields too: registration asks only for what an account needs, and every other field is the board's choice ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)). The importer turns the old fields into such fields |
 | FAQ editor | Admin FAQ Editor | phpBB2's FAQ said nothing about the board it was on; its admins edit the questions and answers, and the built-in ones follow each reader's language until changed ([ADR 0029](adr/0029-faq-editor-in-core.md)) |
 | Mentions (`@name`) | — (new; neither phpBB2 nor Przemo had them) | Finding and linking names is part of rendering a post, and the e-mail is one more topic notification ([ADR 0032](adr/0032-mentions-in-core-no-markdown.md)) |
-| Naming the topic on the who's online page | — (phpBB2 and Przemo named only the forum) | The page is vanilla; it links the topic a member is reading, for viewers who may read it. Their current page only, for minutes, unlike `topic-viewers` ([ADR 0033](adr/0033-whos-online.md), proposed) |
+| Naming the topic on the who's online page | — (phpBB2 and Przemo named only the forum) | The page is vanilla; it links the topic a member is reading, for viewers who may read it. Their current page only, for minutes, unlike `topic-viewers` ([ADR 0033](adr/0033-whos-online.md)) |
 | Global announcement *type slot* | `auth_globalannounce` | Only the extension point "register a topic type" is core; the type itself is a module (§2.2) |
 
 Everything else follows the rule, including things one might expect in core.

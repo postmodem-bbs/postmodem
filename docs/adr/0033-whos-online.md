@@ -1,6 +1,6 @@
 # ADR 0033 — Who's online: last pages on sessions, guests as keyed hashes, the record in a table
 
-- Status: proposed · amends [ADR 0016](0016-accounts-and-sessions.md) (what a session holds) and, for
+- Status: accepted · 2026-12-24 · amends [ADR 0016](0016-accounts-and-sessions.md) (what a session holds) and, for
   naming topics, is an exception to [ADR 0004](0004-core-is-vanilla-phpbb2.md) ·
   [#142](https://github.com/postmodem-bbs/postmodem/issues/142)
 

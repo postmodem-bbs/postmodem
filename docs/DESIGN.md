@@ -508,7 +508,7 @@ importer work in the Beta phase, before 1.0 ([ADR 0024](adr/0024-importer-work-i
 every extension enabled and disabled by an admin, never by its files ([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)),
 a lean image with every other extension downloaded ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)).
 
-Proposed, waiting for the maintainer: who's online, with last pages on sessions, guests as keyed
+Decided 2026-12-24: who's online, with last pages on sessions, guests as keyed
 hashes and the record in a table ([ADR 0033](adr/0033-whos-online.md)).
 
 No other architecture decisions are open. Owner actions still open:
