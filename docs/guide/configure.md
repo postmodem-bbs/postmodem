@@ -77,6 +77,7 @@ Values are JSON, or plain text for strings. The ones people change most:
 | `core.board.defaultTheme` | `classic` | each member and guest can pick their own |
 | `core.registration.open`, `core.registration.inviteOnly` | `true`, `false` | invite links: `postmodem invite create` |
 | `core.registration.verifyEmail` | `true` | new accounts confirm their e-mail address |
+| `core.registration.minimumAge` | `0` | `13`, `16` or `18`: new members confirm they are at least that old (`0`: not asked); existing members aren't asked again |
 | `core.newMembers.posts` | `3` | until then: no links in posts, no private messages |
 | `core.posting.floodSeconds`, `core.posting.perHour` | `15`, `30` | seconds between a member's posts, and posts per hour |
 | `core.urls.style` | `classic` | `classic` (phpBB2's `viewtopic.php?t=3`), `numbered` or `slug` ([ADR 0012](../adr/0012-configurable-permalinks.md)) |

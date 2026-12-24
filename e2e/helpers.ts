@@ -55,6 +55,9 @@ export async function registerMember(
   await page.getByLabel("E-mail address").fill(`${name}@example.org`);
   await page.getByLabel("Password").fill(password);
   await page.getByLabel("I have read and accept the board rules").check();
+  // Asked only on a board with a minimum age, such as the demo (#192).
+  const age = page.getByRole("checkbox", { name: /^I am at least \d+ years old$/ });
+  if (await age.count()) await age.check();
   if (!js) await page.waitForTimeout(Math.max(0, NO_JS_WAIT_MS + 500 - (Date.now() - issued)));
   await page.getByRole("button", { name: "Create account" }).click();
   // With e-mail confirmation on (CI's Mailpit) the board sends a link; without it, it signs in.

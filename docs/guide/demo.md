@@ -118,7 +118,9 @@ Use a normal window and a private window to be two people at once.
    which grants decide it. Under **Extensions**, an enabled package that has settings links to
    them: give "Edit policy" a time limit, and members can edit their posts only that long.
 10. **Joining.** Sign out and **Register** a new account: the anti-bot check runs invisibly
-    (no puzzles to solve) and you're in.
+    (no puzzles to solve). The demo asks for a minimum age: leave **I am at least 16 years old**
+    unticked and registration refuses; tick it and you're in. As `Admin`, **Board settings** →
+    **Registration** sets the age or switches it off.
 11. **The feature tour.** The **Pokaz funkcji · Feature tour** category on the index has a place
     for each feature: avatars (uploaded and from the gallery), signatures and a special rank in
     "Przedstaw się", polls (one to vote in) and members in other time zones in "English corner", a locked

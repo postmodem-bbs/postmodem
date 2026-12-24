@@ -152,6 +152,8 @@ test("asking for a reset reveals nothing about which addresses have accounts", a
 
 test("registration explains every problem accessibly", async ({ page }) => {
   await page.goto("/register");
+  // No minimum age is set, so none is asked for (#192; minimum-age.spec.ts has it on).
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
   await page.getByLabel("Username").fill("0la"); // looks like the demo's Ola
   await page.getByLabel("E-mail address").fill("not-an-address");
   await page.getByLabel("Password").fill("short");
@@ -551,6 +553,7 @@ test("the privacy notice is linked from every page and from registration", async
   await page.locator(".site-footer").getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
   await expect(page.locator(".privacy")).toContainText("No tracking, no advertising");
+  await expect(page.locator(".privacy")).toContainText("which age you confirmed and when"); // #192
   await expectNoAxeViolations(page);
   await page.goto("/register");
   await expect(page.getByRole("link", { name: "Privacy" }).first()).toHaveAttribute("href", "/privacy");
