@@ -329,7 +329,7 @@ export interface OnlineRepository {
     total: number;
     items: { user: { id: Id; slug: string; username: string }; hidden: boolean; seenAt: Millis }[];
   }>;
-  /** The place of each member's most recently used session. */
+  /** The last page each member opened, on any session: one touched in the background says nothing. */
   places(userIds: Id[], since: Millis, now: Millis): Promise<Map<Id, Place>>;
   /** The last page of each of a member's sessions that has one, by session id (data export). */
   lastPages(userId: Id): Promise<Map<string, { place: Place; at: Millis }>>;

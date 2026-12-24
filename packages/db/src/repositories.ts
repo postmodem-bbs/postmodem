@@ -2364,7 +2364,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       const { rows } = await sql<{ userId: number; place: string; placeId: number | null }>`
         select user_id, place, place_id from sessions s
         where user_id in (${sql.join(userIds)}) and last_seen_at >= ${since - SESSION_TOUCH_MS} and expires_at > ${now}
-        order by ${SEEN} desc, id`.execute(db);
+        order by place_at desc nulls last, id`.execute(db);
       for (const r of rows) if (!out.has(n(r.userId))) out.set(n(r.userId), toPlace(r.place, r.placeId));
       return out;
     },

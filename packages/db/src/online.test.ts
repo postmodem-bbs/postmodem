@@ -123,7 +123,7 @@ describe.each(testEngines())("who's online (%s)", (engine) => {
     expect(await page(null, false, 50, 2)).toEqual({ items: [], total: 5 });
   });
 
-  it("keeps one place per session, the latest, and shows the most recently used session's", async () => {
+  it("keeps one place per session, the latest, and shows the latest page of all", async () => {
     const m = await member();
     await session("phone", m.id, now - 4000);
     await session("laptop", m.id, now - 4000);
@@ -146,6 +146,18 @@ describe.each(testEngines())("who's online (%s)", (engine) => {
         ["laptop", { place: { kind: "forum", id: 2 }, at: now - 2000 }],
       ]),
     );
+  });
+
+  it("shows the page opened last, not that of a session touched later in the background", async () => {
+    const m = await member();
+    await session("old-tab", m.id, now); // its polling just touched it
+    await session("reading", m.id, now - 4 * MIN);
+    await session("no-page", m.id, now); // has opened none: sorted last, on Postgres too
+    await db.repos.online.saveMembers([
+      { sessionId: "old-tab", place: topic(1), at: now - 8 * MIN },
+      { sessionId: "reading", place: topic(2), at: now - MIN },
+    ]);
+    expect((await db.repos.online.places([m.id], since, now)).get(m.id)).toEqual(topic(2));
   });
 
   it("a late save doesn't bring an ended session back", async () => {
