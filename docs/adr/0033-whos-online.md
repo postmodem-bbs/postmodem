@@ -25,6 +25,10 @@ times.
   topic-viewers, this is one member's current page, kept for minutes, not a list of a topic's readers.
 - **Guests are counted, not listed.** Their address (IPv6: its /56 network) is hashed with
   HMAC-SHA256 under the board's secret key before it is stored, and deleted within the hour. No cookie.
+- **Signing in ends the guest entry before the session exists**, saved at once rather than with the
+  next batch: otherwise another replica could count one person twice and raise a record that never
+  falls. It is one hash in a sign-in, which hashes a password or a token anyway; the rule against
+  crypto per request is about hooks and layouts.
 - **Guests may open the page**, whatever core.memberlist.guests says. Search engines are told not
   to index it.
 - **The record is a row of its own, not a setting.** It is measured, not chosen, and must only rise,
@@ -35,5 +39,7 @@ times.
 - Counts and locations can be 10 to 15 seconds behind.
 - Whoever has both the database and the secret key can find a guest's IPv4 address by trying them
   all, for guests of the last minutes or in a backup. Backups don't contain the key.
-- Guests behind one address count once; crawlers count. A botnet can set a record that stays.
+- Guests behind one address count once; crawlers count. A botnet can set a record that
+  stays, and so can one visitor with a large IPv6 block: a /48, which providers do hand out, is 256
+  networks of /56.
 - Boards with their own privacy notice must add a paragraph about this.

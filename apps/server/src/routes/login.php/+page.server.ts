@@ -62,13 +62,14 @@ export const actions: Actions = {
     // Session rotation: a session id that existed before sign-in never survives it.
     const previous = cookies.get(sessionCookieName(ctx.config));
     if (previous) await endSession(ctx.db.repos, previous);
+    // Before the session exists, so nobody is counted twice (ADR 0033).
+    await ctx.online.signedIn(ipKey);
     const { token, session } = await startSession(ctx.db.repos, result.user.id, {
       userAgent: request.headers.get("user-agent") ?? "",
       ip: ipKey,
     });
     await ctx.packages.loginResult(attempt, true);
     setSessionCookie(cookies, ctx.config, token);
-    ctx.online.signedIn(ipKey);
     await ctx.packages.emit(
       "auth.signedIn",
       { actor: result.user, now },

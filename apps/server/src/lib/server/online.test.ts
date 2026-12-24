@@ -312,12 +312,11 @@ describe("the tracker", () => {
     const before = statements.length;
     guest("192.0.2.1");
     tracker.visited({ sessionId: `s${u.id}`, ip: "192.0.2.1", place: index, now: now() });
-    tracker.signedIn("192.0.2.2");
     await new Promise((r) => setTimeout(r, 20));
     expect(statements.length).toBe(before);
     expect(hash).not.toHaveBeenCalled();
     await tracker.flush();
-    expect(hash).toHaveBeenCalledTimes(2);
+    expect(hash).toHaveBeenCalledTimes(1);
     const after = statements.length;
     expect(after).toBeGreaterThan(before);
     await tracker.flush();
@@ -349,8 +348,7 @@ describe("the tracker", () => {
     // 1 IPv4 address, and 300 /64 networks in two /56 ones.
     expect(await count()).toBe(3);
     at(1000);
-    tracker.signedIn("192.0.2.1");
-    await tracker.flush();
+    await tracker.signedIn("192.0.2.1");
     expect(await count()).toBe(2);
     at(1000);
     guest("192.0.2.1");
@@ -366,6 +364,61 @@ describe("the tracker", () => {
     b.guest("192.0.2.1");
     await Promise.all([a.tracker.flush(), b.tracker.flush()]);
     expect(await b.count()).toBe(1);
+  });
+
+  it("never counts someone signing in twice, whichever replica saves first", async () => {
+    const [a, b] = [setup(), setup()];
+    a.guest("192.0.2.1");
+    await a.tracker.flush();
+    const both = async () => {
+      const { members, guests, record } = await db.repos.online.summary(b.now() - 600_000, b.now());
+      return { members, guests, record: record?.total };
+    };
+    expect(await both()).toEqual({ members: 0, guests: 1, record: 1 });
+    // A signs the visitor in; B saves something of its own before A's timer comes round.
+    a.at(1000);
+    b.at(2000);
+    await a.tracker.signedIn("192.0.2.1");
+    const u = await member("Ola", undefined, a.now());
+    b.tracker.visited({ sessionId: `s${u.id}`, ip: "", place: index, now: b.now() });
+    await b.tracker.flush();
+    expect(await both()).toEqual({ members: 1, guests: 0, record: 1 });
+    // A page view from before the sign-in, still in B's memory, changes nothing.
+    b.tracker.visited({ sessionId: null, ip: "192.0.2.1", place: index, now: b.now() - 1500 });
+    await b.tracker.flush();
+    expect(await both()).toEqual({ members: 1, guests: 0, record: 1 });
+  });
+
+  it("marks a sign-in in the middle of a flood", async () => {
+    const { tracker, guest, at, count } = setup();
+    guest("192.0.2.1");
+    await tracker.flush();
+    at(1000);
+    for (let i = 0; i < MAX_GUESTS; i++) guest(`10.1.${i >> 8}.${i & 255}`);
+    await tracker.signedIn("192.0.2.1");
+    expect(await count()).toBe(0);
+  });
+
+  it("doesn't fail a sign-in it couldn't save: it warns without the address and tries again", async () => {
+    let broken = false;
+    const { tracker, guest, at, count, warnings } = setup({
+      repo: {
+        saveGuests: async (rows) => {
+          if (broken) throw new Error("database is down");
+          await db.repos.online.saveGuests(rows);
+        },
+      },
+    });
+    guest("192.0.2.1");
+    await tracker.flush();
+    at(1000);
+    broken = true;
+    await tracker.signedIn("192.0.2.1");
+    expect(warnings).toHaveLength(1);
+    expect(warnings.join()).not.toMatch(/192\.0\.2/);
+    broken = false;
+    await tracker.flush();
+    expect(await count()).toBe(0);
   });
 
   it("a forged X-Forwarded-For makes no second guest", async () => {

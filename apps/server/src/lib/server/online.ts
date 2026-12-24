@@ -155,12 +155,24 @@ export class OnlineTracker {
   }
 
   /**
-   * The visitor at this address is a member now, so it stops counting as a guest's. It is marked,
-   * not deleted: another replica may still save an earlier page view.
+   * The visitor at this address is becoming a member, so it stops counting as a guest's. It is
+   * marked, not deleted: another replica may still save an earlier page view.
+   *
+   * Saved at once, past the flood cap, and awaited before the session is made: if both rows
+   * counted even for a moment, any replica's flush could raise a record that never falls. One
+   * hash and one write in a sign-in, which does both anyway; AGENTS.md's rule is about hooks and
+   * layouts. It never throws: counting mustn't keep anyone out.
    */
-  signedIn(ip: string, now: Millis = this.#now()): void {
+  async signedIn(ip: string): Promise<void> {
     const key = guestKey(ip);
-    if (key) this.#put(this.#guests, MAX_GUESTS, key, { present: false, at: now });
+    if (!key) return;
+    const mark = { present: false, at: this.#now() };
+    try {
+      await this.#repo.saveGuests([{ id: this.#hash(key), ...mark }]);
+    } catch (e) {
+      this.#put(this.#guests, MAX_GUESTS, key, mark); // the next flush tries again
+      this.#warnFailed(e);
+    }
   }
 
   #put<T>(map: Map<string, T>, max: number, key: string, value: T): void {
@@ -182,6 +194,11 @@ export class OnlineTracker {
     if (now - this.#warned[kind] < WARN_EVERY_MS) return false;
     this.#warned[kind] = now;
     return true;
+  }
+
+  #warnFailed(e: unknown): void {
+    if (this.#mayWarn("failed"))
+      this.#log.warn("could not save who's online", { error: (e as Error).message });
   }
 
   /** Puts entries that couldn't be saved back, unless the visitor has been seen again since. */
@@ -207,8 +224,7 @@ export class OnlineTracker {
         await save();
       } catch (e) {
         undo?.();
-        if (this.#mayWarn("failed"))
-          this.#log.warn("could not save who's online", { error: (e as Error).message });
+        this.#warnFailed(e);
       }
     };
     await attempt(

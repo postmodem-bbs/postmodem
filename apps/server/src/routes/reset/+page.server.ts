@@ -44,12 +44,13 @@ export const actions: Actions = {
       ctx.packages.passwordPolicy,
     );
     if (!result.ok) return fail(400, { error: result.error });
+    // Before the session exists, so nobody is counted twice (ADR 0033).
+    await ctx.online.signedIn(getClientAddress());
     const { token: session } = await startSession(ctx.db.repos, result.user.id, {
       userAgent: request.headers.get("user-agent") ?? "",
       ip: getClientAddress(),
     });
     setSessionCookie(cookies, ctx.config, session);
-    ctx.online.signedIn(getClientAddress());
     ctx.log.info("password reset", { userId: result.user.id });
     redirect(303, "/?notice=reset");
   },
