@@ -85,7 +85,13 @@ it.each(Object.keys(ways))("%s: the guest is gone when the session is made", asy
   expect(await guests()).toBe(1);
   await new Promise((r) => setTimeout(r, 2)); // the later event wins
 
-  const { sessions } = ctx.db.repos;
+  const { sessions, online } = ctx.db.repos;
+  // A slow save: the action has to wait for it.
+  const saveGuests = online.saveGuests.bind(online);
+  const slow = vi.spyOn(online, "saveGuests").mockImplementation(async (rows) => {
+    await new Promise((r) => setTimeout(r, 30));
+    await saveGuests(rows);
+  });
   const create = sessions.create.bind(sessions);
   let atSession: number | undefined;
   const spy = vi.spyOn(sessions, "create").mockImplementation(async (s) => {
@@ -105,6 +111,7 @@ it.each(Object.keys(ways))("%s: the guest is gone when the session is made", asy
     await expect(Promise.resolve(action(event as never))).rejects.toMatchObject({ status: 303 });
   } finally {
     spy.mockRestore();
+    slow.mockRestore();
   }
   expect(atSession).toBe(0);
 });
