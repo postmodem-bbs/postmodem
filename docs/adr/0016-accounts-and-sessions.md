@@ -1,6 +1,7 @@
 # ADR 0016 — Accounts and sessions: Argon2id, opaque server-side sessions, delays not lockouts
 
-- Status: accepted · 2026-11-17 (M1 slice 4)
+- Status: accepted · 2026-11-17 (M1 slice 4) · [ADR 0033](0033-whos-online.md) amends what a
+  session holds: also the last page its member opened
 
 ## Context
 Postmodem must accept the passwords of imported phpBB2/Przemo users, resist credential

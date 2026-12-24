@@ -14,6 +14,7 @@ import {
   TOUR_FORUMS,
   TOUR_GALLERY,
   TOUR_MEMBERS,
+  TOUR_ONLINE_RECORD,
   TOUR_RANK,
   TOUR_TOPICS,
 } from "./demo-content.ts";
@@ -61,6 +62,12 @@ describe("demo seed", () => {
     expect(kasia.signatureSource).not.toBe("");
     expect((await repos.ranks.get(kasia.rankId!))?.title).toBe(TOUR_RANK);
     expect((await authenticate(repos, "Kasia", DEMO_PASSWORD)).ok).toBe(true);
+
+    // Who's online (#142): a record, in the past.
+    const now = Date.now();
+    const { record } = await repos.online.summary(now, now);
+    expect(record?.total).toBe(TOUR_ONLINE_RECORD);
+    expect(record!.at).toBeLessThan(now);
 
     const mika = (await repos.users.byUsername("Mika"))!;
     expect(mika.avatar).toBe(`gallery/${TOUR_GALLERY.category}/${TOUR_GALLERY.images[0]}.png`);

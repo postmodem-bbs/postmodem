@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Permissions, PreferenceView, RequestContext, Session, User } from "@postmodem/core";
+import type { Permissions, Place, PreferenceView, RequestContext, Session, User } from "@postmodem/core";
 import type { SupportedLocale } from "@postmodem/i18n";
 import type { AppContext } from "#lib/server/bootstrap.ts";
 import type { Urls } from "#lib/urls.ts";
@@ -15,6 +15,8 @@ declare global {
       perms: Permissions;
       locale: SupportedLocale;
       requestContext: RequestContext;
+      /** Which forum or topic this page is, set once its `load` let the reader in (who's online). */
+      place?: Place;
       themeId: string;
       colorScheme: "light" | "dark" | "system";
       /** How this reader sees dates: their time zone and date format, else the board's (#129). */

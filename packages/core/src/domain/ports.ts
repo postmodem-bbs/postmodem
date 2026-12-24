@@ -285,6 +285,64 @@ export interface SessionRepository {
   purgeExpired(now: Millis): Promise<number>;
 }
 
+/** What who's online says a member is looking at (ADR 0033). Anything not listed is "other". */
+export const PLACES = [
+  "index",
+  "forum",
+  "topic",
+  "search",
+  "members",
+  "groups",
+  "faq",
+  "profile",
+  "online",
+  "other",
+] as const;
+/** `id` is set for a forum and a topic only. */
+export type Place = { kind: (typeof PLACES)[number]; id: Id | null };
+
+/** Who's online: the last page of each session, guests as keyed hashes, the record (ADR 0033). */
+export interface OnlineRepository {
+  /** Members, hidden members and guests seen since; the same numbers for every viewer. */
+  summary(
+    since: Millis,
+    now: Millis,
+  ): Promise<{
+    /** Without the hidden ones. */
+    members: number;
+    hidden: number;
+    guests: number;
+    record: { total: number; at: Millis } | null;
+  }>;
+  /**
+   * Those this viewer may see named, most recent first: hidden members only for `seeHidden`, or
+   * as the viewer's own row. `total` counts them all, whatever the offset.
+   */
+  members(q: {
+    since: Millis;
+    now: Millis;
+    viewer: Id | null;
+    seeHidden: boolean;
+    offset: number;
+    limit: number;
+  }): Promise<{
+    total: number;
+    items: { user: { id: Id; slug: string; username: string }; hidden: boolean; seenAt: Millis }[];
+  }>;
+  /** The last page each member opened, on any session: one touched in the background says nothing. */
+  places(userIds: Id[], since: Millis, now: Millis): Promise<Map<Id, Place>>;
+  /** The last page of each of a member's sessions that has one, by session id (data export). */
+  lastPages(userId: Id): Promise<Map<string, { place: Place; at: Millis }>>;
+  /** Never brings an ended session back, nor replaces a newer place. */
+  saveMembers(rows: { sessionId: string; place: Place; at: Millis }[]): Promise<void>;
+  /** `present: false` once the visitor signed in. The later event wins, in any order. */
+  saveGuests(rows: { id: string; at: Millis; present: boolean }[]): Promise<void>;
+  /** Atomic: changes nothing unless the total is higher. */
+  raiseRecord(total: number, at: Millis): Promise<void>;
+  /** Deletes guests and clears places last seen before this time. Returns how many. */
+  forget(before: Millis): Promise<number>;
+}
+
 export interface JobRepository {
   enqueue(type: string, payload: unknown, opts?: { runAt?: Millis; maxAttempts?: number }): Promise<Id>;
   /**
@@ -606,6 +664,7 @@ export interface Repositories {
   users: UserRepository;
   credentials: CredentialRepository;
   sessions: SessionRepository;
+  online: OnlineRepository;
   emailTokens: EmailTokenRepository;
   jobs: JobRepository;
   throttle: ThrottleRepository;

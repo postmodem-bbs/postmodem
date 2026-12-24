@@ -6,9 +6,7 @@ import {
   coreRegistry,
   installCorePermissions,
   loadSnapshot,
-  MEMBER_PREFERENCES,
   type Permissions,
-  Preferences,
   permissionsFor,
   type Repositories,
   viewerFor,
@@ -16,9 +14,8 @@ import {
 import { openTestDatabase } from "@postmodem/db/testing";
 import { describe, expect, it } from "vitest";
 import { POSTS_PER_PAGE, TOPICS_PER_PAGE } from "../pagination.ts";
-import { loadForum, loadIndex, loadTopic } from "./board.ts";
+import { loadForum, loadIndex, loadOnlinePage, loadTopic } from "./board.ts";
 import { createRenderer } from "./content.ts";
-import { hiddenMembers } from "./online.ts";
 
 interface Size {
   forums: number;
@@ -73,6 +70,15 @@ async function board(size: Size) {
         });
       await r.topics.recount(topic.id);
     }
+  // Everyone reads another topic, as far as there are any.
+  const topicIds = (await db.kysely.selectFrom("topics").select("id").execute()).map((t) => t.id);
+  await r.online.saveMembers(
+    users.map((u, i) => ({
+      sessionId: `s${u.id}`,
+      place: { kind: "topic", id: topicIds[i % topicIds.length]! },
+      at: now + 1,
+    })),
+  );
   for (const n of await r.nodes.tree()) await r.nodes.recount(n.id);
   const perms: Permissions = permissionsFor(
     coreRegistry(),
@@ -93,13 +99,9 @@ async function board(size: Size) {
     return queries;
   };
   const counts = {
-    // Who's online asks once which of its members hide their status (#134), however many.
-    index: await count(() =>
-      loadIndex(r, perms, {
-        hiddenOnline: (ids) =>
-          hiddenMembers({ preferences: new Preferences(db.platform.preferences, MEMBER_PREFERENCES) }, ids),
-      }),
-    ),
+    // Who's online (#142): counts and names in two queries, however many are on the board.
+    index: await count(() => loadIndex(r, perms)),
+    online: await count(() => loadOnlinePage(r, perms, 0)),
     forumFirst: await count(() => loadForum(r, perms, big, 0)),
     forumLast: await count(() => loadForum(r, perms, big, lastTopics)),
     topicFirst: await count(() => loadTopic(r, perms, (p) => renderer.render(p), views, topic, 0)),
@@ -112,7 +114,7 @@ async function board(size: Size) {
 describe("listing pages", () => {
   it("run a fixed number of queries, however big the board", async () => {
     const small = await board({ forums: 1, topics: 2, posts: 2, users: 2 });
-    const large = await board({ forums: 6, topics: 60, posts: 40, users: 12 });
+    const large = await board({ forums: 6, topics: 60, posts: 40, users: 150 });
     expect(large).toEqual(small);
     // And the fixed numbers stay small (raise deliberately if a page needs more).
     for (const [page, n] of Object.entries(large)) expect(n, page).toBeLessThanOrEqual(15);

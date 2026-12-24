@@ -6,9 +6,9 @@
 // member is on the board now.
 import { memberEmail, reachableByMail } from "@postmodem/core";
 import { error } from "@sveltejs/kit";
-import { avatarUrl, ONLINE_WINDOW_MS, rankView } from "#lib/server/board.ts";
+import { avatarUrl, rankView } from "#lib/server/board.ts";
 import { absoluteUrl, ensureCanonical, resolveUser } from "#lib/server/links.ts";
-import { hiddenMembers, mayShowOnline } from "#lib/server/online.ts";
+import { hiddenMembers, mayShowOnline, ONLINE_WINDOW_MS } from "#lib/server/online.ts";
 import { postStats } from "#lib/server/profile.ts";
 import { shownFields } from "#lib/server/profile-fields.ts";
 import { readerOf } from "#lib/server/reader.ts";
@@ -24,6 +24,8 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     error(404, "Not found");
   const ref = { id: user.id, slug: user.slug };
   ensureCanonical(url, locals.urls.user(ref));
+  // Who's online (ADR 0033): reading a profile, never whose.
+  locals.place = { kind: "profile", id: null };
   const { repos } = locals.ctx.db;
   const readable = (await repos.nodes.tree()).filter(
     (n) => n.kind === "forum" && locals.perms.can("node.read", n),

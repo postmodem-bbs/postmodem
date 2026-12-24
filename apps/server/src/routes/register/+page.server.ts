@@ -123,6 +123,8 @@ export const actions: Actions = {
       await sendAccountMail(ctx, result.user, "verify-email", locals.locale);
       redirect(303, "/verify?sent=1");
     }
+    // Before the session exists, so nobody is counted twice (ADR 0033).
+    await ctx.online.signedIn(ip);
     const { token } = await startSession(ctx.db.repos, result.user.id, {
       userAgent: request.headers.get("user-agent") ?? "",
       ip,

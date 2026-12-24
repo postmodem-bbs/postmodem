@@ -495,6 +495,12 @@ export const TOUR_REPORTS = [
   { topic: "Super okazja!!!", post: 0, by: "kasia", reason: "Spam: reklama zegarków." },
 ];
 
+/**
+ * Most users ever online (#142), some time before the demo was made. Well above what the e2e
+ * suite's visitors reach, so it stays this number.
+ */
+export const TOUR_ONLINE_RECORD = 137;
+
 // ── release notes (#175) ──────────────────────────────────────────────────────────────────
 
 /**

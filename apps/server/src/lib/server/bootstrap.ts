@@ -42,6 +42,7 @@ import { createExtensions, type Extensions } from "./extension-registry.ts";
 import { Worker } from "./jobs.ts";
 import { createMailer, defaultSender, type Mailer, type MailMessage } from "./mail.ts";
 import { Meilisearch } from "./meilisearch.ts";
+import { OnlineTracker } from "./online.ts";
 import {
   createPackageHost,
   INSTALLED_PACKAGES,
@@ -99,6 +100,8 @@ export interface AppContext {
    * counters (topic views among them; started by roles that serve pages, flushed at shutdown).
    */
   platform: Platform;
+  /** Who's online (ADR 0033): started by roles that serve pages, saved at shutdown. */
+  online: OnlineTracker;
   /** The board's own profile fields (#150), reloaded with the settings. */
   profileFields: BoardFields;
   /** Permission view for one request (null = guest). Loads a fresh snapshot each call. */
@@ -279,6 +282,7 @@ export async function createContext(opts: {
     packages,
     extensions,
     platform,
+    online: new OnlineTracker(db.repos.online, { secretKey: config.secretKey, log }),
     profileFields,
     async sendMail(message) {
       await db.repos.jobs.enqueue("mail.send", message);
@@ -362,6 +366,7 @@ export function getContext(): Promise<AppContext> {
     ctx.externalSearch?.start();
     ctx.watchSettings();
     ctx.platform.counters.start();
+    ctx.online.start();
     return ctx;
   });
   return globalThis.__postmodem;

@@ -15,6 +15,7 @@ import { clearSessionCookie, sessionCookieName } from "#lib/server/auth.ts";
 import { getContext } from "#lib/server/bootstrap.ts";
 import { resolveTheme } from "#lib/server/extensions.ts";
 import { urlsFor } from "#lib/server/links.ts";
+import { isPageView, placeOf } from "#lib/server/online.ts";
 import { colorScheme, dateFormat, language, readerTheme } from "#lib/server/platform.ts";
 import { choose, guestPreferenceCookie } from "#lib/server/preferences.ts";
 
@@ -125,6 +126,14 @@ export const handle: Handle = async ({ event, resolve }) => {
         .replaceAll("%pm.themeId%", event.locals.themeId)
         .replace("%pm.colorScheme%", event.locals.colorScheme === "system" ? "" : event.locals.colorScheme),
   });
+  // Who's online (ADR 0033): noted in memory here; hashed and saved by a timer, never by a request.
+  if (await isPageView(event, response))
+    ctx.online.visited({
+      sessionId: event.locals.session?.id ?? null,
+      ip,
+      place: placeOf(event.route.id!, event.locals.place),
+      now: Date.now(),
+    });
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) response.headers.set(k, v);
   // Pages rendered for a signed-in user must never land in a shared cache.
   if (event.locals.user && !response.headers.has("cache-control"))

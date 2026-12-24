@@ -3,9 +3,11 @@
 <script lang="ts">
   import type { Translate } from "@postmodem/i18n";
   import ForumTable from "#lib/components/ForumTable.svelte";
+  import OnlineName from "#lib/components/OnlineName.svelte";
+  import OnlineSummary from "#lib/components/OnlineSummary.svelte";
   import type { DateFormat } from "#lib/format.ts";
   import { links } from "#lib/links.ts";
-  import type { ForumRow } from "#lib/server/board.ts";
+  import type { ForumRow, OnlineCounts } from "#lib/server/board.ts";
   import type { NodeRef, UserRef } from "#lib/urls.ts";
 
   interface IndexData {
@@ -18,7 +20,7 @@
       topics: number;
       users: number;
       newest: { ref: UserRef; name: string } | null;
-      online: { count: number; users: { ref: UserRef; name: string; hidden: boolean }[]; minutes: number };
+      online: OnlineCounts & { users: { ref: UserRef; name: string; hidden: boolean }[]; more: number };
     };
   }
   let { data, t }: { data: IndexData; t: Translate } = $props();
@@ -53,9 +55,12 @@
       <a href={urls.user(data.stats.newest.ref)}>{data.stats.newest.name}</a>
     </p>
   {/if}
-  <p class="online">
-    {t("stats-online", { count: data.stats.online.count, minutes: data.stats.online.minutes })}{#if data.stats.online.users.length}&nbsp;—
-      {#each data.stats.online.users as u, i (u.ref.id)}{#if i > 0}{", "}{/if}<a href={urls.user(u.ref)}>{#if u.hidden}<em>{u.name}</em><span class="visually-hidden">{` (${t("online-hidden")})`}</span>{:else}{u.name}{/if}</a>{/each}
+  <OnlineSummary counts={data.stats.online} {t} dates={data.dates}>
+    {#if data.stats.online.users.length}
+      <p class="online">
+        {#each data.stats.online.users as u, i (u.ref.id)}{#if i > 0}{", "}{/if}<OnlineName user={u} {t} />{/each}{#if data.stats.online.more}{" "}<a href="/viewonline.php">{t("online-more", { count: data.stats.online.more })}</a>{/if}
+      </p>
     {/if}
-  </p>
+  </OnlineSummary>
+  <p><a href="/viewonline.php">{t("online-link")}</a></p>
 </section>

@@ -4,6 +4,7 @@ import {
   importAvatarSettings,
   importCensorWord,
   importMaxPollOptions,
+  importOnlineRecord,
   importSignatureSettings,
   legacyAvatar,
   legacyMessageView,
@@ -111,6 +112,36 @@ it("carries phpBB2's poll option limit over, within Postmodem's range (#137)", (
   expect(importMaxPollOptions(new Map([["max_poll_options", "500"]]))).toBe(100);
   expect(importMaxPollOptions(new Map([["max_poll_options", "dużo"]]))).toBeUndefined();
   expect(importMaxPollOptions(new Map())).toBeUndefined();
+});
+
+it("carries phpBB2's online record over, unless it can't be one (#142)", () => {
+  const now = Date.UTC(2026, 11, 24);
+  const record = (users?: string, date?: string) =>
+    importOnlineRecord(
+      new Map([
+        ...(users === undefined ? [] : [["record_online_users", users] as const]),
+        ...(date === undefined ? [] : [["record_online_date", date] as const]),
+      ]),
+      now,
+    );
+  expect(record("214", "1142085600")).toEqual({ total: 214, at: 1_142_085_600_000 });
+  for (const [users, date] of [
+    ["0", "0"],
+    ["0", "1142085600"],
+    ["214", "0"],
+    ["-5", "1142085600"],
+    ["214", "-1"],
+    ["dużo", "1142085600"],
+    ["214", "wczoraj"],
+    ["1e3", "1142085600"],
+    ["9999999", "1142085600"],
+    ["99999999999999999999", "1142085600"],
+    ["214", String(now / 1000 + 1)],
+    ["214", undefined],
+    [undefined, "1142085600"],
+    [undefined, undefined],
+  ])
+    expect(record(users, date), `${users} ${date}`).toBeUndefined();
 });
 
 it("maps phpBB2's censored words to plain text, never dropping a word for its replacement (#138)", () => {

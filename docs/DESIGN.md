@@ -423,7 +423,7 @@ disabled, which is how we keep feature parity with Przemo.
 | `pages` **(add-on)** | — | The board's own static pages in Markdown. The FAQ editor is core ([ADR 0029](adr/0029-faq-editor-in-core.md)) |
 | `post-icons` **(add-on)** | post/topic icons | Per-theme icon sets |
 | `fun-bbcode` **(add-on)** | [fade], [scroll], FrEaK & l33t | Reduced-motion aware |
-| `presence` | who's online, records, last visitors | |
+| `visitors` | who visited today, last visitors, hit counter | Who's online and its record are core, as in phpBB2 ([PACKAGES.md §0.1](PACKAGES.md), [ADR 0033](adr/0033-whos-online.md)) |
 | `ads` **(add-on)** | adverts, banners | Slot-based; disabled by default |
 | `search` | search_wordlist, seeker | FTS, filters by author/forum/date |
 | `antispam` | anti_robotic_reg, flood control | Pluggable captcha (Altcha/Turnstile/hCaptcha), StopForumSpam, first-post moderation |
@@ -508,6 +508,9 @@ importer work in the Beta phase, before 1.0 ([ADR 0024](adr/0024-importer-work-i
 every extension enabled and disabled by an admin, never by its files ([ADR 0026](adr/0026-every-extension-is-enabled-by-an-admin.md)),
 a lean image with every other extension downloaded ([ADR 0031](adr/0031-lean-image-and-marketplace-add-ons.md)).
 
-No architecture decisions are open. Owner actions still open:
+Decided 2026-12-24: who's online, with last pages on sessions, guests as keyed
+hashes and the record in a table ([ADR 0033](adr/0033-whos-online.md)).
+
+No other architecture decisions are open. Owner actions still open:
 register `postmodem.app` (#46), create the `@postmodem` npm organisation (#47), and get the
 licence's extension exception reviewed (#48). The `postmodem-bbs` GitHub organisation exists.

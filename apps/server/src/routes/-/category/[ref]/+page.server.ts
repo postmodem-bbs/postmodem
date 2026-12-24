@@ -4,7 +4,6 @@
 import { error, redirect } from "@sveltejs/kit";
 import { loadIndex } from "#lib/server/board.ts";
 import { absoluteUrl, classicCategoryIds, ensureCanonical, resolveNode } from "#lib/server/links.ts";
-import { hiddenMembers } from "#lib/server/online.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import type { PageServerLoad } from "./$types";
 
@@ -22,10 +21,11 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
     classic,
     decorate: forRequest(locals).decorate,
     censor: locals.ctx.censor.text,
-    hiddenOnline: (ids) => hiddenMembers(locals.ctx.platform, ids),
   });
   if (!data?.category) error(404, "Not found");
   ensureCanonical(url, urls.category(data.category));
+  // Who's online (ADR 0033): a category is part of the index.
+  locals.place = { kind: "index", id: null };
   return {
     ...data,
     notice: null,
