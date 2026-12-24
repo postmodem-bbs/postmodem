@@ -209,6 +209,8 @@ export interface NewUser {
   timezone?: string | null;
   rulesVersion?: number | null;
   rulesAcceptedAt?: Millis | null;
+  confirmedAge?: number | null;
+  ageConfirmedAt?: Millis | null;
   notifyPm?: boolean;
   allowEmail?: boolean;
   autoWatch?: boolean;

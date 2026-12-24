@@ -135,6 +135,7 @@ register-password = Password
 register-password-hint = At least 10 characters. A few unrelated words make a strong password.
 register-rules = Board rules
 register-accept-rules = I have read and accept the board rules
+register-minimum-age = I am at least { $age } years old
 register-submit = Create account
 register-have-account = Already registered?
 register-error-throttled = Too many registrations from your network. Please try again in { $minutes ->
@@ -156,6 +157,8 @@ password-error-too-short = The password must be at least 10 characters long.
 password-error-too-long = The password is too long.
 password-error-same-as-name = The password can’t be your username or e-mail address.
 rules-error-required = You need to accept the rules to register.
+minimum-age-error-required = To register, confirm that you are at least { $age } years old.
+minimum-age-error-changed = The minimum age has changed while the form was open. Confirm that you are at least { $age } years old.
 rules-default =
     Be kind. Disagree with ideas, not with people.
 
@@ -699,6 +702,12 @@ setting-core-registration-inviteOnly = Only with an invite link
 setting-core-registration-verifyEmail = New members confirm their e-mail address
 setting-core-registration-rules = Board rules (shown at registration)
 setting-core-registration-rulesVersion = Rules version (raise it when the rules change)
+setting-core-registration-minimumAge = Minimum age, confirmed at registration
+setting-core-registration-minimumAge-option = { $age ->
+    [0] Off
+   *[other] { $age } years
+}
+setting-core-registration-minimumAge-help = New members tick "I am at least N years old"; no date of birth is asked for. Raising the age later doesn't lock out existing members or ask them again.
 setting-core-registration-disallowedUsernames = Disallowed usernames, one per line (* wildcards)
 setting-core-posting-floodSeconds = Seconds between two posts by a member
 setting-core-posting-perHour = Posts per member and hour (0: no limit)
@@ -904,7 +913,7 @@ setting-core-accounts-deletedPosts = A deleted member's posts (keep: as "Deleted
 privacy-default =
     { $board } runs Postmodem. This page says what it stores about you and why.
 
-    When you register: your username, e-mail address, a hash of your password (never the password itself), when you joined and when you last visited, and the version of the board rules you accepted. Your e-mail address is used for confirming it, resetting your password and the notifications you choose; it isn't shown to other members.
+    When you register: your username, e-mail address, a hash of your password (never the password itself), when you joined and when you last visited, the version of the board rules you accepted and, if the board asks for a minimum age, which age you confirmed and when (never your date of birth). Your e-mail address is used for confirming it, resetting your password and the notifications you choose; it isn't shown to other members.
 
     What you write: posts, private messages and your profile fields. Posts are public in the forums you post in; private messages only to you and the other member.
 

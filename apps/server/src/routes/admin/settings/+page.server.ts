@@ -2,7 +2,15 @@
 // /admin/settings: the board settings people actually change, as a form. Values are checked
 // by each setting's own schema (core settings.ts); running replicas pick changes up within
 // seconds, as with `postmodem settings set`.
-import { boardDateFormat, boardTimeZone, DATE_FORMATS, defaultTheme, TIME_ZONES } from "@postmodem/core";
+import {
+  boardDateFormat,
+  boardTimeZone,
+  DATE_FORMATS,
+  defaultTheme,
+  MINIMUM_AGES,
+  minimumAge,
+  TIME_ZONES,
+} from "@postmodem/core";
 import { fail } from "@sveltejs/kit";
 import { formatDateTime } from "#lib/format.ts";
 import { adminAudit, requireAdmin } from "#lib/server/admin.ts";
@@ -13,7 +21,8 @@ import type { Actions, PageServerLoad } from "./$types";
 
 type Field =
   | { key: string; type: "text" | "textarea" | "number" | "boolean" | "list" }
-  | { key: string; type: "select"; options: string[] };
+  /** `numeric`: the setting is a number, though the form offers a choice. */
+  | { key: string; type: "select"; options: string[]; numeric?: true };
 
 /** Grouped as the page shows them; labels are `setting-<key with dots as dashes>`. */
 const GROUPS: { label: string; fields: Field[] }[] = [
@@ -41,6 +50,7 @@ const GROUPS: { label: string; fields: Field[] }[] = [
       { key: "core.registration.verifyEmail", type: "boolean" },
       { key: "core.registration.rules", type: "textarea" },
       { key: "core.registration.rulesVersion", type: "number" },
+      { key: minimumAge.key, type: "select", options: MINIMUM_AGES.map(String), numeric: true },
       { key: "core.registration.disallowedUsernames", type: "list" },
     ],
   },
@@ -109,6 +119,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
               value: options.some((id) => id === value) ? value : "",
             };
           }
+          if (f.type === "select") return { ...f, value: String(value) };
           return { ...f, value: f.type === "list" ? (value as string[]).join("\n") : value };
         }),
     })),
@@ -131,7 +142,7 @@ export const actions: Actions = {
       if (!def) continue;
       const raw = form.get(f.key);
       if (raw === null && f.type !== "boolean") continue;
-      const value = postedValue(f.type, raw);
+      const value = postedValue(f.type === "select" && f.numeric ? "number" : f.type, raw);
       if (f.key === defaultTheme.key && value === "") continue;
       if (f.key === defaultTheme.key && !availableThemes(locals.ctx).some(({ id }) => id === value)) {
         errors[f.key] = "invalid";
