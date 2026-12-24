@@ -779,5 +779,29 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
         await sql`update groups set kind = 'closed' where kind = 'open'`.execute(db);
       },
     },
+    "0026_whos_online": {
+      // Who's online (#142, ADR 0033). A session holds the last page its member opened, so the
+      // page goes when the session does. Guests are one row per keyed hash of their address,
+      // never the address; present = 0 marks an address whose visitor has signed in. The record
+      // is one row that only rises.
+      async up(db: Db) {
+        await db.schema.alterTable("sessions").addColumn("place", "text", empty).execute();
+        await db.schema.alterTable("sessions").addColumn("place_id", "bigint").execute();
+        await db.schema.alterTable("sessions").addColumn("place_at", "bigint").execute();
+        await db.schema
+          .createTable("online_guests")
+          .addColumn("id", "text", (c) => c.primaryKey())
+          .addColumn("seen_at", "bigint", notNull)
+          .addColumn("present", "integer", notNull)
+          .execute();
+        await db.schema.createIndex("online_guests_seen").on("online_guests").column("seen_at").execute();
+        await db.schema
+          .createTable("online_record")
+          .addColumn("id", "integer", (c) => c.primaryKey())
+          .addColumn("total", "integer", notNull)
+          .addColumn("at", "bigint", notNull)
+          .execute();
+      },
+    },
   };
 }

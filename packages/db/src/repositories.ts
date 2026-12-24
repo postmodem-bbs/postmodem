@@ -11,6 +11,7 @@ import {
   type Grant,
   type Group,
   type GroupKind,
+  hideOnline,
   type Id,
   type Invite,
   idsOf,
@@ -23,6 +24,8 @@ import {
   type Page,
   type PageRequest,
   type PasswordScheme,
+  PLACES,
+  type Place,
   type Post,
   type PostOptions,
   type PrivateMessage,
@@ -32,6 +35,7 @@ import {
   type Repositories,
   type Role,
   rootPath,
+  SESSION_TOUCH_MS,
   type Session,
   type Smiley,
   SORTABLE_KEY,
@@ -316,6 +320,32 @@ const toSession = (r: Selectable<SessionsTable>): Session => ({
   userAgent: r.userAgent,
   ip: r.ip,
 });
+
+/** When a session was last used: its row is touched every 5 minutes, its place every 10 seconds. */
+const SEEN = sql`case when s.place_at > s.last_seen_at then s.place_at else s.last_seen_at end`;
+
+/**
+ * Who is online (ADR 0033): `active (user_id, seen)`, active members with an unexpired session
+ * used since. `last_seen_at` lags by up to SESSION_TOUCH_MS, so sessions that much older are
+ * looked at too. "materialized" keeps SQLite on the sessions_last_seen index; without it, it
+ * walks every session there is.
+ */
+const onlineMembers = (since: number, now: number) => sql`recent as materialized (
+    select user_id, last_seen_at, place_at from sessions
+    where last_seen_at >= ${since - SESSION_TOUCH_MS} and expires_at > ${now}),
+  active as (
+    select s.user_id, max(${SEEN}) as seen
+    from recent s join users u on u.id = s.user_id and u.status = 'active'
+    group by s.user_id having max(${SEEN}) >= ${since})`;
+
+/** Members who hide their status (#134). Only choices that differ from the default are stored. */
+const hiddenJoin = sql`left join user_preferences h
+  on h.user_id = a.user_id and h.key = ${hideOnline.key} and h.value = 'true'`;
+
+const toPlace = (kind: string, id: number | null): Place => {
+  const known = PLACES.find((k) => k === kind) ?? "other";
+  return { kind: known, id: known === "forum" || known === "topic" ? id : null };
+};
 
 const emailKey = (email: string | null | undefined) => (email ? email.trim().toLowerCase() : null);
 
@@ -2263,20 +2293,100 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       return rows.map(toSession);
     },
     async activeUserIds(since, now) {
-      const rows = await db
-        .selectFrom("sessions")
-        .select("userId")
-        .select((eb) => eb.fn.max("lastSeenAt").as("seen"))
-        .where("lastSeenAt", ">=", since)
-        .where("expiresAt", ">", now)
-        .groupBy("userId")
-        .orderBy("seen", "desc")
-        .execute();
-      return rows.map((r) => r.userId);
+      const { rows } = await sql<{ userId: number }>`
+        with ${onlineMembers(since, now)} select user_id from active order by seen desc, user_id`.execute(db);
+      return rows.map((r) => n(r.userId));
     },
     async purgeExpired(now) {
       const r = await db.deleteFrom("sessions").where("expiresAt", "<=", now).executeTakeFirst();
       return Number(r.numDeletedRows);
+    },
+  };
+
+  const online: Repositories["online"] = {
+    async summary(since, now) {
+      const { rows } = await sql<Record<"all" | "hidden" | "guests" | "total" | "at", number | null>>`
+        with ${onlineMembers(since, now)}
+        select count(*) as "all", count(h.user_id) as hidden,
+          (select count(*) from online_guests where present = 1 and seen_at >= ${since}) as guests,
+          (select total from online_record where id = 1) as total,
+          (select at from online_record where id = 1) as at
+        from active a ${hiddenJoin}`.execute(db);
+      const r = rows[0]!;
+      return {
+        members: n(r.all) - n(r.hidden),
+        hidden: n(r.hidden),
+        guests: n(r.guests),
+        record: r.total === null ? null : { total: n(r.total), at: n(r.at) },
+      };
+    },
+    async members(q) {
+      const { rows } = await sql<{
+        id: number;
+        slug: string;
+        username: string;
+        seen: number;
+        hidden: number;
+      }>`
+        with ${onlineMembers(q.since, q.now)}
+        select u.id, u.slug, u.username, a.seen, case when h.user_id is null then 0 else 1 end as hidden
+        from active a join users u on u.id = a.user_id ${hiddenJoin}
+        ${
+          q.seeHidden
+            ? sql``
+            : q.viewer === null
+              ? sql`where h.user_id is null`
+              : sql`where h.user_id is null or a.user_id = ${q.viewer}`
+        }
+        order by a.seen desc, u.id limit ${q.limit} offset ${q.offset}`.execute(db);
+      return rows.map((r) => ({
+        user: { id: n(r.id), slug: r.slug, username: r.username },
+        hidden: n(r.hidden) === 1,
+        seenAt: n(r.seen),
+      }));
+    },
+    async places(userIds, since, now) {
+      const out = new Map<Id, Place>();
+      if (!userIds.length) return out;
+      const { rows } = await sql<{ userId: number; place: string; placeId: number | null }>`
+        select user_id, place, place_id from sessions s
+        where user_id in (${sql.join(userIds)}) and last_seen_at >= ${since - SESSION_TOUCH_MS} and expires_at > ${now}
+        order by ${SEEN} desc, id`.execute(db);
+      for (const r of rows) if (!out.has(n(r.userId))) out.set(n(r.userId), toPlace(r.place, r.placeId));
+      return out;
+    },
+    async saveMembers(rows) {
+      // In one order, so two replicas saving the same sessions wait for each other, never deadlock.
+      const sorted = rows.toSorted((a, b) => (a.sessionId < b.sessionId ? -1 : 1));
+      for (let i = 0; i < sorted.length; i += 100)
+        await atomic(db, async (db) => {
+          for (const { sessionId, place, at } of sorted.slice(i, i + 100))
+            await sql`update sessions set place = ${place.kind}, place_id = ${place.id}, place_at = ${at}
+              where id = ${sessionId} and (place_at is null or place_at < ${at})`.execute(db);
+        });
+    },
+    async saveGuests(rows) {
+      const sorted = rows.toSorted((a, b) => (a.id < b.id ? -1 : 1));
+      for (let i = 0; i < sorted.length; i += 500) {
+        const values = sorted.slice(i, i + 500).map((r) => sql`(${r.id}, ${r.at}, ${r.present ? 1 : 0})`);
+        await sql`insert into online_guests (id, seen_at, present) values ${sql.join(values)}
+          on conflict (id) do update set seen_at = excluded.seen_at, present = excluded.present
+          where excluded.seen_at > online_guests.seen_at`.execute(db);
+      }
+    },
+    async raiseRecord(total, at) {
+      await sql`insert into online_record (id, total, at) values (1, ${total}, ${at})
+        on conflict (id) do update set total = excluded.total, at = excluded.at
+        where excluded.total > online_record.total`.execute(db);
+    },
+    async forget(before) {
+      const guests = await db.deleteFrom("onlineGuests").where("seenAt", "<", before).executeTakeFirst();
+      const places = await db
+        .updateTable("sessions")
+        .set({ place: "", placeId: null, placeAt: null })
+        .where("placeAt", "<", before)
+        .executeTakeFirst();
+      return Number(guests.numDeletedRows) + Number(places.numUpdatedRows);
     },
   };
 
@@ -2472,6 +2582,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     users,
     credentials,
     sessions,
+    online,
     emailTokens,
     jobs,
     throttle,
