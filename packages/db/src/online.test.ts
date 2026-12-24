@@ -40,8 +40,19 @@ describe.each(testEngines())("who's online (%s)", (engine) => {
       userAgent: "",
       ip: "",
     });
-  const list = async (viewer: number | null, seeHidden = false, offset = 0, limit = 50) =>
+  const page = (viewer: number | null, seeHidden = false, offset = 0, limit = 50) =>
     db.repos.online.members({ since, now, viewer, seeHidden, offset, limit });
+  const list = async (...args: Parameters<typeof page>) => (await page(...args)).items;
+
+  it("is empty on an empty board", async () => {
+    expect(await page(null)).toEqual({ items: [], total: 0 });
+    expect(await db.repos.online.summary(since, now)).toEqual({
+      members: 0,
+      hidden: 0,
+      guests: 0,
+      record: null,
+    });
+  });
 
   it("counts each active member with a live session once", async () => {
     const [a, off, gone, late] = [
@@ -92,6 +103,11 @@ describe.each(testEngines())("who's online (%s)", (engine) => {
       [open.id, false],
     ]);
     expect((await list(open.id, true)).map((m) => m.user.id)).toEqual([hidden.id, open.id]);
+    expect([
+      (await page(null)).total,
+      (await page(hidden.id)).total,
+      (await page(open.id, true)).total,
+    ]).toEqual([1, 2, 2]);
   });
 
   it("lists the most recent first, in pages", async () => {
@@ -103,7 +119,8 @@ describe.each(testEngines())("who's online (%s)", (engine) => {
     }
     expect((await list(null, false, 0, 2)).map((m) => m.user.id)).toEqual(ids.slice(0, 2));
     expect((await list(null, false, 4, 2)).map((m) => m.user.id)).toEqual(ids.slice(4));
-    expect(await list(null, false, 50, 2)).toEqual([]);
+    // Past the end there are no rows, but still the count.
+    expect(await page(null, false, 50, 2)).toEqual({ items: [], total: 5 });
   });
 
   it("keeps one place per session, the latest, and shows the most recently used session's", async () => {

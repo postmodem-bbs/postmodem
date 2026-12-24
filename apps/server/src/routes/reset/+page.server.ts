@@ -49,6 +49,7 @@ export const actions: Actions = {
       ip: getClientAddress(),
     });
     setSessionCookie(cookies, ctx.config, session);
+    ctx.online.signedIn(getClientAddress());
     ctx.log.info("password reset", { userId: result.user.id });
     redirect(303, "/?notice=reset");
   },

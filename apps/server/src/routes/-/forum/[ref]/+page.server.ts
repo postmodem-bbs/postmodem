@@ -34,6 +34,8 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   );
   if ("denied" in data) error(data.denied, data.denied === 403 ? "Forbidden" : "Not found");
   ensureCanonical(url, urls.forum(data.forum, data.start));
+  // Who's online: only now, so a refused or moved page is never recorded.
+  locals.place = { kind: "forum", id: node.id };
   return {
     ...data,
     tools: await forRequest(locals).slot("forum.tools", { node }),

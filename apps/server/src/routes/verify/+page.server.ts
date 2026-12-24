@@ -24,6 +24,7 @@ export const actions: Actions = {
       ip: getClientAddress(),
     });
     setSessionCookie(cookies, ctx.config, session);
+    ctx.online.signedIn(getClientAddress());
     ctx.log.info("e-mail verified", { userId: user.id });
     redirect(303, "/?notice=verified");
   },

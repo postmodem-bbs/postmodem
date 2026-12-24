@@ -314,7 +314,10 @@ export interface OnlineRepository {
     guests: number;
     record: { total: number; at: Millis } | null;
   }>;
-  /** Most recent first. Hidden members only for `seeHidden`, or as the viewer's own row. */
+  /**
+   * Those this viewer may see named, most recent first: hidden members only for `seeHidden`, or
+   * as the viewer's own row. `total` counts them all, whatever the offset.
+   */
   members(q: {
     since: Millis;
     now: Millis;
@@ -322,7 +325,10 @@ export interface OnlineRepository {
     seeHidden: boolean;
     offset: number;
     limit: number;
-  }): Promise<{ user: { id: Id; slug: string; username: string }; hidden: boolean; seenAt: Millis }[]>;
+  }): Promise<{
+    total: number;
+    items: { user: { id: Id; slug: string; username: string }; hidden: boolean; seenAt: Millis }[];
+  }>;
   /** The place of each member's most recently used session. */
   places(userIds: Id[], since: Millis, now: Millis): Promise<Map<Id, Place>>;
   /** Never brings an ended session back, nor replaces a newer place. */

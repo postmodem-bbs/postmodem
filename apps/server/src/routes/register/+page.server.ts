@@ -128,6 +128,7 @@ export const actions: Actions = {
       ip,
     });
     setSessionCookie(cookies, ctx.config, token);
+    ctx.online.signedIn(ip);
     redirect(303, "/?notice=welcome");
   },
 };

@@ -68,6 +68,7 @@ export const actions: Actions = {
     });
     await ctx.packages.loginResult(attempt, true);
     setSessionCookie(cookies, ctx.config, token);
+    ctx.online.signedIn(ipKey);
     await ctx.packages.emit(
       "auth.signedIn",
       { actor: result.user, now },

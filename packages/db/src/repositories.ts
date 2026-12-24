@@ -2321,29 +2321,42 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       };
     },
     async members(q) {
+      const may = q.seeHidden
+        ? sql``
+        : q.viewer === null
+          ? sql`where h.user_id is null`
+          : sql`where h.user_id is null or a.user_id = ${q.viewer}`;
+      // The count comes along with the page, also past the last one (where the page is empty).
       const { rows } = await sql<{
-        id: number;
+        total: number;
+        id: number | null;
         slug: string;
         username: string;
         seen: number;
         hidden: number;
       }>`
-        with ${onlineMembers(q.since, q.now)}
-        select u.id, u.slug, u.username, a.seen, case when h.user_id is null then 0 else 1 end as hidden
-        from active a join users u on u.id = a.user_id ${hiddenJoin}
-        ${
-          q.seeHidden
-            ? sql``
-            : q.viewer === null
-              ? sql`where h.user_id is null`
-              : sql`where h.user_id is null or a.user_id = ${q.viewer}`
-        }
-        order by a.seen desc, u.id limit ${q.limit} offset ${q.offset}`.execute(db);
-      return rows.map((r) => ({
-        user: { id: n(r.id), slug: r.slug, username: r.username },
-        hidden: n(r.hidden) === 1,
-        seenAt: n(r.seen),
-      }));
+        with ${onlineMembers(q.since, q.now)},
+        shown as (
+          select a.user_id, a.seen, case when h.user_id is null then 0 else 1 end as hidden
+          from active a ${hiddenJoin} ${may})
+        select c.total, p.* from (select count(*) as total from shown) c left join (
+          select u.id, u.slug, u.username, s.seen, s.hidden from shown s join users u on u.id = s.user_id
+          order by s.seen desc, u.id limit ${q.limit} offset ${q.offset}) p on 1 = 1
+        order by p.seen desc, p.id`.execute(db);
+      return {
+        total: n(rows[0]?.total),
+        items: rows.flatMap((r) =>
+          r.id === null
+            ? []
+            : [
+                {
+                  user: { id: n(r.id), slug: r.slug, username: r.username },
+                  hidden: n(r.hidden) === 1,
+                  seenAt: n(r.seen),
+                },
+              ],
+        ),
+      };
     },
     async places(userIds, since, now) {
       const out = new Map<Id, Place>();

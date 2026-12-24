@@ -71,8 +71,38 @@ users-count = { $count ->
 stats-heading = Statystyki
 stats-totals = Nasi użytkownicy napisali { $posts } w { $topics }. Mamy { $users }.
 stats-newest-label = Najnowszy użytkownik:
-stats-online = Zalogowani w ciągu ostatnich { $minutes } minut: { $count }
 online-hidden = status ukryty
+# Kto jest na forum (#142): na stronie głównej i na /viewonline.php.
+online-title = Kto jest na forum
+online-summary = Na forum w ciągu ostatnich { $minutes } minut: { $total } ({ $members }, { $hidden }, { $guests })
+online-total = { $count ->
+    [one] { $count } osoba
+    [few] { $count } osoby
+    [many] { $count } osób
+   *[other] { $count } osoby
+}
+online-members = { $count ->
+    [one] { $count } zarejestrowany
+   *[other] { $count } zarejestrowanych
+}
+online-hidden-count = { $count ->
+    [one] { $count } ukryty
+   *[other] { $count } ukrytych
+}
+online-guests = { $count ->
+    [one] { $count } gość
+   *[other] { $count } gości
+}
+online-more = i jeszcze { $count }
+online-record = Najwięcej osób naraz: { $count }
+online-link = Zobacz, kto gdzie jest
+online-caption = Użytkownicy na forum
+online-last-activity = Ostatnia aktywność
+online-location = Gdzie
+online-nobody = Brak użytkowników do pokazania.
+online-place-profile = Przegląda profil
+online-place-online = Kto jest na forum
+online-place-elsewhere = W innym miejscu forum
 
 forum-topic = Temat
 forum-author = Autor

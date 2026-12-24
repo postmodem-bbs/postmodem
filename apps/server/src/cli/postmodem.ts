@@ -42,6 +42,7 @@ import { TOUR_CENSOR } from "../lib/server/demo-content.ts";
 import { demoAccountsTable, demoFiles, isDemoBoard, setupDemo } from "../lib/server/demo-setup.ts";
 import { availableThemes } from "../lib/server/extensions.ts";
 import { sendDigests } from "../lib/server/notifications.ts";
+import { ONLINE_WINDOW_MS } from "../lib/server/online.ts";
 import { INSTALLED_PACKAGES, packageMigrations, packagePermissions } from "../lib/server/packages.ts";
 import { seedDefaultRanks } from "../lib/server/ranks.ts";
 import { rebuildSearch, searchPlan } from "../lib/server/search.ts";
@@ -439,6 +440,7 @@ async function startWeb(ctx: AppContext): Promise<Server> {
   globalThis.__postmodem = Promise.resolve(ctx);
   ctx.watchSettings();
   ctx.platform.counters.start();
+  ctx.online.start();
   const handlerUrl = pathToFileURL(join(import.meta.dirname, "handler.js")).href;
   const { handler } = (await import(handlerUrl)) as { handler: RequestListener };
   const server = createServer((req, res) => {
@@ -490,6 +492,17 @@ function startRole(ctx: AppContext, role: "worker" | "scheduler") {
   };
   void digests();
   setInterval(digests, 10 * 60_000).unref();
+  // Who's online (ADR 0033): guests and last pages go about 20 minutes after they were last seen,
+  // and at start after a stop. The hourly purge would leave them for longer than that.
+  const forgetOnline = async () => {
+    try {
+      await ctx.db.repos.online.forget(Date.now() - ONLINE_WINDOW_MS);
+    } catch (e) {
+      ctx.log.warn("could not clear who's online", { error: (e as Error).message });
+    }
+  };
+  void forgetOnline();
+  setInterval(forgetOnline, ONLINE_WINDOW_MS).unref();
 }
 
 /**
@@ -572,6 +585,7 @@ function onShutdown(ctx: AppContext, servers: Server[]) {
       ctx.externalSearch?.stop(),
     ]);
     await ctx.platform.close();
+    await ctx.online.close();
     await ctx.db.close();
     ctx.log.info("bye");
     process.exit(0);
