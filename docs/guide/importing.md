@@ -56,8 +56,9 @@ their avatars), groups and memberships, ranks, smilies, categories and forums in
 Przemo sub-forums, forum permissions, topics, posts (with their
 subjects, and BBCode, smilies or the signature switched off where the author did) and polls with
 their original numbers and who voted in them (so nobody votes twice), the board name,
-description and default language, and its avatar, signature and poll settings, and the
-list of censored words (HTML in their replacements is dropped).
+description and default language, and its avatar, signature and poll settings, the
+list of censored words (HTML in their replacements is dropped), and the record of most users
+ever online with its date.
 
 A phpBB2 group of the "open" type becomes a **closed** one: in phpBB2 its moderator approved every
 request, which is what closed means here. In an open Postmodem group anyone joins at once
