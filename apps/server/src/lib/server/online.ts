@@ -41,8 +41,6 @@ export const mayShowOnline = (perms: Permissions, memberId: Id, hidden: boolean)
 /** Pages who's online names by themselves. An allowlist: a page added later is "other", private. */
 const PLACE_OF: Readonly<Record<string, Place["kind"]>> = {
   "/": "index",
-  "/-/category/[ref]": "index",
-  "/-/user/[ref]": "profile", // never whose
   "/search.php": "search",
   "/memberlist.php": "members",
   "/groupcp.php": "groups",
@@ -50,14 +48,14 @@ const PLACE_OF: Readonly<Record<string, Place["kind"]>> = {
   "/faq/bbcode": "faq",
   "/viewonline.php": "online",
 };
-/** Their `load` says which one, once it has let the reader in (locals.place). */
-const NAMED_BY_LOAD = new Set(["/-/forum/[ref]", "/-/topic/[ref]"]);
+/** Content in any URL style (ADR 0012): its `load` sets locals.place once it lets the reader in. */
+const CONTENT_ROUTES = "/-/";
 /** Read ahead by the editor's smiley picker: the member hasn't gone anywhere. */
 const NOT_A_PLACE = new Set(["/smilies"]);
 
 /** Where a page view puts the member, or undefined when it says nothing about that. */
 export function placeOf(routeId: string, fromLoad: Place | undefined): Place | undefined {
-  if (NAMED_BY_LOAD.has(routeId)) return fromLoad;
+  if (routeId.startsWith(CONTENT_ROUTES)) return fromLoad;
   if (NOT_A_PLACE.has(routeId)) return undefined;
   return { kind: Object.hasOwn(PLACE_OF, routeId) ? PLACE_OF[routeId]! : "other", id: null };
 }

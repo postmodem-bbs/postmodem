@@ -259,8 +259,7 @@ describe("where a member is", () => {
 
 it("a route gives a place from the allowlist, a forum or topic only what its load said, else other", () => {
   expect(placeOf("/", undefined)).toEqual(index);
-  expect(placeOf("/-/category/[ref]", undefined)).toEqual(index);
-  expect(placeOf("/-/user/[ref]", undefined)).toEqual({ kind: "profile", id: null });
+  expect(placeOf("/-/category/[ref]", index)).toEqual(index);
   expect(placeOf("/faq/bbcode", undefined)).toEqual({ kind: "faq", id: null });
   expect(placeOf("/-/topic/[ref]", topic(7))).toEqual(topic(7));
   expect(placeOf("/-/topic/[ref]", undefined)).toBeUndefined();
