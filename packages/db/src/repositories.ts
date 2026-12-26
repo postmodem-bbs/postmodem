@@ -27,6 +27,7 @@ import {
   type PostOptions,
   type PrivateMessage,
   type ProfileField,
+  type PruningRule,
   planMove,
   type Rank,
   type Repositories,
@@ -478,6 +479,11 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
     },
     async recount(id) {
+      // Counted under the row's lock: a reply that commits between the count and the update would
+      // be lost from the counters, and pruning (#145) recounts forums people are posting in. Not
+      // "for update", which would also hold up every new topic's foreign key check.
+      if (dialect === "pg")
+        await db.selectFrom("nodes").select("id").where("id", "=", id).forNoKeyUpdate().execute();
       const topicCount = await db
         .selectFrom("topics")
         .select((eb) => eb.fn.countAll().as("c"))
@@ -507,6 +513,24 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       return (await nodes.get(id))!;
     },
   };
+
+  /**
+   * The topics pruning takes (#145): one condition for the preview and the run. `type = 'normal'`
+   * keeps stickies and announcements, and any type a package adds.
+   */
+  const prunableTopics = (nodeId: Id, before: number) =>
+    db
+      .selectFrom("topics")
+      .where("nodeId", "=", nodeId)
+      .where("visibility", "in", PUBLIC)
+      .where("type", "=", "normal")
+      .where("movedToTopicId", "is", null)
+      .where(sql<number>`coalesce(last_post_at, topics.created_at)`, "<", before)
+      .where((eb) =>
+        eb.not(
+          eb.exists(eb.selectFrom("polls").select("polls.id").whereRef("polls.topicId", "=", "topics.id")),
+        ),
+      );
 
   const topics: Repositories["topics"] = {
     async create(input) {
@@ -712,6 +736,28 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .set({ viewCount: sql<number>`view_count + ${by}` })
         .where("id", "=", id)
         .execute();
+    },
+    async prunable(nodeId, before, page) {
+      const base = prunableTopics(nodeId, before);
+      const sums = await base
+        .select((eb) => eb.fn.countAll().as("topics"))
+        // A topic with no public post left has a reply count of 0, like one with a single post.
+        .select(sql<number>`sum(case when last_post_id is null then 0 else reply_count + 1 end)`.as("posts"))
+        .executeTakeFirstOrThrow();
+      const rows = await base
+        .selectAll("topics")
+        .orderBy(sql`coalesce(last_post_at, topics.created_at)`)
+        .orderBy("id")
+        .limit(page.perPage)
+        .offset(offset(page))
+        .execute();
+      return { ...paginate(rows.map(toTopic), n(sums.topics), page), posts: n(sums.posts) };
+    },
+    async takePrunable(nodeId, before, limit) {
+      // By id: the order mergeTopics locks topics in. On Postgres the condition is checked again
+      // after waiting for a row, so a topic that just got a reply isn't taken.
+      const query = prunableTopics(nodeId, before).selectAll("topics").orderBy("id").limit(limit);
+      return (await (dialect === "pg" ? query.forUpdate("topics") : query).execute()).map(toTopic);
     },
   };
 
@@ -2427,6 +2473,52 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     },
   };
 
+  const toRule = (r: Selectable<Schema["forumPruning"]>): PruningRule => ({
+    nodeId: r.nodeId,
+    enabled: r.enabled === 1,
+    days: r.days,
+    everyDays: r.everyDays,
+    nextRunAt: r.nextRunAt === null ? null : n(r.nextRunAt),
+  });
+  const pruning: Repositories["pruning"] = {
+    async get(nodeId, options) {
+      const query = db.selectFrom("forumPruning").selectAll().where("nodeId", "=", nodeId);
+      const r = await (options?.forUpdate && dialect === "pg" ? query.forUpdate() : query).executeTakeFirst();
+      return r && toRule(r);
+    },
+    async all() {
+      return (await db.selectFrom("forumPruning").selectAll().orderBy("nodeId").execute()).map(toRule);
+    },
+    async save({ nodeId, ...rule }) {
+      const values = { ...rule, enabled: rule.enabled ? 1 : 0 };
+      await db
+        .insertInto("forumPruning")
+        .values({ nodeId, ...values })
+        .onConflict((oc) => oc.column("nodeId").doUpdateSet(values))
+        .execute();
+    },
+    async due(now) {
+      const rows = await db
+        .selectFrom("forumPruning")
+        .selectAll()
+        .where("enabled", "=", 1)
+        .where("nextRunAt", "<=", now)
+        .orderBy("nodeId")
+        .execute();
+      return rows.map(toRule);
+    },
+    async advance(nodeId, from, to) {
+      const r = await db
+        .updateTable("forumPruning")
+        .set({ nextRunAt: to })
+        .where("nodeId", "=", nodeId)
+        .where("enabled", "=", 1)
+        .where("nextRunAt", "=", from)
+        .executeTakeFirst();
+      return Number(r.numUpdatedRows) === 1;
+    },
+  };
+
   const throttle: Repositories["throttle"] = {
     async get(key) {
       const r = await db.selectFrom("throttle").selectAll().where("key", "=", key).executeTakeFirst();
@@ -2491,6 +2583,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     digests,
     search,
     invites,
+    pruning,
     fields: fieldStore(db),
     raw: db.withoutPlugins(),
     transaction: (fn) =>

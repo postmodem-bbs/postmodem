@@ -129,6 +129,14 @@ export interface TopicRepository {
    */
   insertMany(rows: (NewTopic & { id: Id })[]): Promise<void>;
   addViews(id: Id, n: number): Promise<void>;
+  /**
+   * What pruning a forum would take (#145), oldest activity first: public topics of type
+   * "normal" in the forum itself, without a poll, whose last post is older than `before`.
+   * `posts` counts the public posts in all of them.
+   */
+  prunable(nodeId: Id, before: Millis, page: PageRequest): Promise<Page<Topic> & { posts: number }>;
+  /** Up to `limit` of the same topics by id, locked until the transaction ends (Postgres). */
+  takePrunable(nodeId: Id, before: Millis, limit: number): Promise<Topic[]>;
 }
 
 export interface NewPost extends Partial<PostOptions> {
@@ -597,6 +605,28 @@ export interface ProfileFieldRepository {
   delete(id: Id): Promise<void>;
 }
 
+/** A forum's automatic pruning (#145). A forum without one is never pruned on a schedule. */
+export interface PruningRule {
+  nodeId: Id;
+  enabled: boolean;
+  /** Topics without a reply for this many days go. */
+  days: number;
+  everyDays: number;
+  /** null exactly while it's off. */
+  nextRunAt: Millis | null;
+}
+
+export interface PruningRepository {
+  get(nodeId: Id, options?: { forUpdate?: boolean }): Promise<PruningRule | undefined>;
+  all(): Promise<PruningRule[]>;
+  /** Creates or replaces the forum's rule. */
+  save(rule: PruningRule): Promise<void>;
+  /** Enabled rules whose next run is due. */
+  due(now: Millis): Promise<PruningRule[]>;
+  /** Moves the next run on, only if it is still `from` and enabled; false: someone else did. */
+  advance(nodeId: Id, from: Millis, to: Millis): Promise<boolean>;
+}
+
 export interface Repositories {
   fields: FieldStore;
   profileFields: ProfileFieldRepository;
@@ -624,6 +654,7 @@ export interface Repositories {
   digests: DigestRepository;
   search: SearchRepository;
   invites: InviteRepository;
+  pruning: PruningRepository;
   /** Runs fn atomically; the repositories passed in are bound to the transaction. */
   transaction<T>(fn: (repos: Repositories) => Promise<T>): Promise<T>;
   /**
