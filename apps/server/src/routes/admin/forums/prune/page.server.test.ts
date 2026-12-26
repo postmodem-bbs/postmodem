@@ -220,7 +220,7 @@ describe("a run by hand", () => {
   it("asks again when topics would go elsewhere than the page said, and never obeys the form", async () => {
     const trash = (await ctx.db.repos.nodes.create({ parentId: null, kind: "forum", title: "Trash" })).id;
     const form = { days: "30", before: String(Date.now() - 30 * DAY), confirm: "on" };
-    const refused = async (to: Record<string, string>) => {
+    const refused = async (to: { to?: string }) => {
       expect(await post("prune", { ...form, ...to })).toMatchObject({
         status: 400,
         data: { error: "destination" },
