@@ -3,18 +3,25 @@
 // The rules are in the core (domain/pruning.ts).
 import {
   type ContentHooks,
+  type Logger,
   type PrunePayload,
   pruneBatch,
   type Repositories,
   type Settings,
   scheduleDuePruning,
 } from "@postmodem/core";
-import type { AppContext } from "./bootstrap.ts";
 
 const CHECK_MS = 10 * 60_000;
 
+/** The part of AppContext the scheduler needs (bootstrap.ts imports this file). */
+interface Board {
+  db: { repos: Repositories };
+  worker: { nudge(): void };
+  log: Logger;
+}
+
 /** Queues the forums whose pruning is due. A failure is logged and tried again at the next check. */
-export async function schedulePruning(ctx: AppContext, now = Date.now()): Promise<number> {
+export async function schedulePruning(ctx: Board, now = Date.now()): Promise<number> {
   try {
     const forums = await scheduleDuePruning(ctx.db.repos, now);
     if (forums) {
@@ -29,7 +36,7 @@ export async function schedulePruning(ctx: AppContext, now = Date.now()): Promis
 }
 
 /** For the scheduler role: now (a run missed while the board was down) and every ten minutes. */
-export function startPruningSchedule(ctx: AppContext) {
+export function startPruningSchedule(ctx: Board) {
   void schedulePruning(ctx);
   setInterval(() => void schedulePruning(ctx), CHECK_MS).unref();
 }
