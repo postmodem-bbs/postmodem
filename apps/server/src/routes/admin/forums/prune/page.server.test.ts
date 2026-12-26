@@ -242,10 +242,14 @@ describe("a run by hand", () => {
   });
 
   it("the page that follows a run says when it stops", async () => {
-    const at = async (rest: string) => (await page(`forum=${forum}&days=30${rest}`)).preview!.stopped;
-    expect(await at("")).toBe(false);
-    expect(await at("&to=&started=1")).toBe(false);
-    expect(await at("&to=5&started=1")).toBe(true);
+    const at = async (rest: string) => {
+      const { started, preview } = await page(`forum=${forum}&days=30${rest}`);
+      return { started, stopped: preview!.stopped };
+    };
+    expect(await at("")).toEqual({ started: false, stopped: false });
+    expect(await at("&to=&started=1")).toEqual({ started: true, stopped: false });
+    // Not started any more: the links to the list's other pages would say that a run goes on.
+    expect(await at("&to=5&started=1")).toEqual({ started: false, stopped: true });
   });
 });
 

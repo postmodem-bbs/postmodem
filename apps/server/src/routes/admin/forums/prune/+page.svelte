@@ -15,7 +15,7 @@
   const wrong = $derived(form && "errors" in form ? form.errors : null);
   const problem = $derived(form && "error" in form ? form.error : null);
   const typed = $derived(refused?.values ?? data.rule);
-  const running = $derived(data.started && !problem && !!preview?.total && !preview.stopped);
+  const running = $derived(data.started && !problem && !!preview?.total);
 </script>
 
 <svelte:head><title>{t("admin-prune")} · {data.forum.title} · {data.boardName}</title></svelte:head>

@@ -85,8 +85,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   // Managing forums doesn't include reading them: without node.read, only the numbers.
   const readable = locals.perms.can("node.read", forum);
   const destination = found.destination === null ? null : await repos.nodes.get(found.destination);
+  // The run this page follows stops: its topics would go elsewhere than confirmed.
+  const stopped = page.started && url.searchParams.get("to") !== written(found.destination);
   return {
     ...page,
+    // The page links on with it, and with today's destination: after a stop that would look like a new run.
+    started: page.started && !stopped,
     preview: {
       days,
       before,
@@ -97,8 +101,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       readable,
       destination: destination?.title ?? null,
       to: written(found.destination),
-      // The run this page follows stops: its topics would go elsewhere than confirmed.
-      stopped: page.started && url.searchParams.get("to") !== written(found.destination),
+      stopped,
       topics: readable
         ? found.items.map((topic) => ({
             id: topic.id,
