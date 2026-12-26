@@ -3,9 +3,9 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { searchesPerMinute, type User, VISIT_GAP_MS } from "@postmodem/core";
+import { type SearchFilter, searchesPerMinute, type User, VISIT_GAP_MS } from "@postmodem/core";
 import { isRedirect } from "@sveltejs/kit";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "../../routes/account/export/+server.ts";
 import { load } from "../../routes/search.php/+page.server.ts";
 import { type AppContext, createContext } from "./bootstrap.ts";
@@ -101,6 +101,37 @@ describe("/search.php", () => {
       expect(loaded.data?.results).toEqual(plain.data?.results);
       expect(plain.data?.problem).toBeNull();
     }
+  });
+
+  it("gives packages' filters to the search, and the address only when it is one", async () => {
+    const asked: string[] = [];
+    const filter = "test:filter" as unknown as SearchFilter;
+    const filters = (params: URLSearchParams) => {
+      asked.push(params.toString());
+      return [filter];
+    };
+    vi.spyOn(ctx.packages, "searchContributions").mockReturnValue([["test", { version: 1, filters }]]);
+    const query = vi.spyOn(ctx.externalSearch ?? ctx.db.repos.search, "query").mockResolvedValue([]);
+    await get("search_keywords=amiga&solved=1");
+    expect(asked).toEqual(["search_keywords=amiga&solved=1"]);
+    expect(query.mock.lastCall?.[0].filters).toEqual([filter]);
+    for (const id of ["egosearch", "newposts", "unanswered"]) {
+      asked.length = 0;
+      await get(`search_id=${id}&solved=1&start=5`, ann);
+      expect(asked.filter(Boolean), id).toEqual([]);
+    }
+    // "Your posts" is a search of posts, so the filters themselves still apply to it.
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.lastCall?.[0]).toMatchObject({ authorId: ann.id, filters: [filter] });
+  });
+
+  it("shows the first page for a start that isn't a number", async () => {
+    for (const start of ["1e999", "Infinity", "-Infinity", "NaN"])
+      expect((await get(`search_keywords=amiga&start=${start}`)).data?.results).toMatchObject({
+        start: 0,
+        total: 2,
+        posts: [expect.anything(), expect.anything()],
+      });
   });
 
   it("answers old links", async () => {

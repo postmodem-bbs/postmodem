@@ -220,25 +220,28 @@ async function topicPage(
 
 /** Only what the order needs is loaded for all of the hits: never 1000 posts' texts. */
 async function orderHits(ctx: SearchContext, hits: SearchHit[], form: SearchForm): Promise<SearchHit[]> {
+  const headings = () => ctx.repos.posts.headings(hits.map((h) => h.postId));
   const key = await (async (): Promise<(h: SearchHit) => string | number> => {
     switch (form.sort) {
       case 0:
         return (h) => h.createdAt;
+      case 1:
       case 2: {
         const topics = await ctx.repos.topics.getMany(hits.map((h) => h.topicId));
-        return (h) => ctx.censor(topics.get(h.topicId)?.title ?? "");
+        // Most posts have no subject of their own: those go by what is shown, the topic's title.
+        const own =
+          form.sort === 1
+            ? new Map((await headings()).filter((h) => h.subject.trim()).map((h) => [h.id, h.subject]))
+            : new Map<Id, string>();
+        return (h) => ctx.censor(own.get(h.postId) ?? topics.get(h.topicId)?.title ?? "");
       }
       case 4: {
         const places = place(ctx);
         return (h) => places.get(h.nodeId) ?? 0;
       }
-      default: {
-        const headings = new Map(
-          (await ctx.repos.posts.headings(hits.map((h) => h.postId))).map((h) => [h.id, h]),
-        );
-        return form.sort === 1
-          ? (h) => ctx.censor(headings.get(h.postId)?.subject ?? "")
-          : (h) => headings.get(h.postId)?.author ?? "";
+      case 3: {
+        const authors = new Map((await headings()).map((h) => [h.id, h.author]));
+        return (h) => authors.get(h.postId) ?? "";
       }
     }
   })();

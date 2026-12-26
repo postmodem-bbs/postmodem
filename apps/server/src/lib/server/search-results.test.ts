@@ -233,14 +233,14 @@ describe.each(setups)("search results on $engine with $provider", ({ engine, pro
     // Ascending; the second of two equal ones is the older either way.
     const expected: Record<number, (keyof typeof posts)[]> = {
       0: ["lodka", "lampa", "maj", "lampa2", "late"],
-      1: ["lampa2", "lampa", "lodka", "maj", "late"],
+      1: ["lampa", "lodka", "maj", "late", "lampa2"],
       2: ["lampa2", "lampa", "late", "lodka", "maj"],
       3: ["late", "maj", "lampa", "lampa2", "lodka"],
       4: ["lampa2", "maj", "late", "lodka", "lampa"],
     };
     const descending: Record<number, (keyof typeof posts)[]> = {
       0: ["late", "lampa2", "maj", "lampa", "lodka"],
-      1: ["late", "maj", "lodka", "lampa", "lampa2"],
+      1: ["lampa2", "late", "maj", "lodka", "lampa"],
       2: ["maj", "late", "lodka", "lampa", "lampa2"],
       3: ["lodka", "lampa2", "lampa", "late", "maj"],
       4: ["lampa", "late", "lodka", "lampa2", "maj"],
@@ -295,6 +295,29 @@ describe.each(setups)("search results on $engine with $provider", ({ engine, pro
     await b.topic(b.zebra.id, "Powtórka", b.ann, "spectrum", NOW, "Powtórka");
     await b.reindex();
     expect((await b.search(null, "spectrum")).posts?.[0]?.subject).toBe("");
+  });
+
+  it("orders posts without a subject of their own by their topic's title, as censored", async () => {
+    const b = await board();
+    const cat = await b.topic(b.zebra.id, "Cebula", b.ann, "amiga", NOW - 5 * DAY);
+    const reply = await b.post(cat.t.id, b.zoe, "amiga", NOW - 4 * DAY, "  ");
+    const own = await b.post(cat.t.id, b.zoe, "amiga", NOW - 3 * DAY, "Banan");
+    const ant = await b.topic(b.laka.id, "Ananas", b.ann, "amiga", NOW - 2 * DAY);
+    const bad = await b.topic(b.laka.id, "Brzydkie", b.ann, "amiga", NOW - DAY);
+    await b.reindex();
+    const ctx = await b.context(null, { censor: (text) => text.replace("Brzydkie", "Zzz") });
+    const run = async (order: "asc" | "desc") =>
+      (
+        await loadResults(
+          ctx,
+          { kind: "search", terms: ["amiga"], authorId: null, form: { ...FORM, sort: 1, order } },
+          0,
+          NOW,
+        )
+      ).posts?.map((p) => p.postId);
+    // Two of the same topic: the newer one first, either way.
+    expect(await run("asc")).toEqual([ant.p.id, own.id, reply.id, cat.p.id, bad.p.id]);
+    expect(await run("desc")).toEqual([bad.p.id, reply.id, cat.p.id, own.id, ant.p.id]);
   });
 
   it("never finds hidden text or quotes, with any word either", async () => {
