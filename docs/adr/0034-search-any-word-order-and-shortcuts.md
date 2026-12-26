@@ -52,9 +52,9 @@ each: they don't sort text alike, and Meilisearch has no "any word" that finds e
 
 ## Consequences
 
-- A search reads up to 1001 small rows instead of one page of them. On 300,000 posts the worst
-  "any word" search took about half a second on SQLite; `core.search.perMinute` limits it, and
-  it counts the shortcuts too.
+- A search reads up to 1001 small rows instead of one page of them. On 300,000 posts of about 27
+  words, "any word" with eight broad prefixes took 1.3 to 1.5 seconds on SQLite and 0.9 on
+  Postgres ("all words" 0.8). `core.search.perMinute` limits it, and it counts the shortcuts too.
 - `users.last_seen_at`, the profile's "last seen", is now when the member last opened a page. A
   tab left open no longer moves it. Sessions, and "online now" with them, still count every
   request.
