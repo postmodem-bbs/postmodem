@@ -126,8 +126,10 @@ it("the scheduler queues a due forum once and logs a failure instead of stopping
   await savePruning(ctx.db.repos, { ...rule, enabled: true });
   expect(await schedulePruning(ctx)).toBe(0);
   const due = Date.now() + 8 * DAY;
-  const queued = await Promise.all([schedulePruning(ctx, due), schedulePruning(other, due)]);
-  expect(queued.toSorted()).toEqual([0, 1]);
+  // One after the other: at once, two SQLite connections in one process can block each other until
+  // the busy timeout. Schedulers at the same moment are tested in packages/db, on Postgres too.
+  expect(await schedulePruning(ctx, due)).toBe(1);
+  expect(await schedulePruning(other, due)).toBe(0);
   expect(await untilIdle(ctx)).toBe(1);
   expect(await states(ctx, ids)).toEqual(["core:deleted"]);
   expect((await ctx.db.repos.audit.recent(1))[0]).toMatchObject({
