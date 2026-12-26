@@ -36,7 +36,7 @@ and everything above Core must be switchable off, as in Przemo.
 | Split categories on index, sub-level links in descriptions | Theme | Theme options with per-user override |
 | Last topic title on index (+ length) | Core / Theme | Data from core; truncation is a theme concern (CSS line-clamp) |
 | "New topics in this forum" counters on index | Core | Falls out of read-tracking |
-| Forum pruning (`forum_prune`) | Module `moderation` | Scheduled job with dry-run |
+| Forum pruning (`forum_prune`) | Core | By hand with a dry run, or on a schedule per forum |
 | Link forums | Core | Node `kind: link` |
 | Jumpbox (+ colour/size/glow styling) | Theme | Accessible combobox/nav. Glow/shadow options dropped |
 | Board message (index only / all pages) | Add-on `announcements` | Plus dismissible banners and scheduled start/end |

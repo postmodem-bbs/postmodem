@@ -195,6 +195,8 @@ belong in events.
 Delete is just a command with before-filters: `trash-bin` redirects
 `post.delete`/`topic.delete` to `topic.move` (to the trash forum) and
 `author-delete` turns an author's own delete into `post.setVisibility(tombstone)`.
+A delete may have no acting user (`actor` is null): forum pruning runs on a
+schedule, and its topics go through the same filters.
 Hard delete stays available to the `core:purge` capability and is what GDPR
 erasure uses (§11).
 

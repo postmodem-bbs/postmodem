@@ -429,7 +429,9 @@ test("the classifieds: a sticky, old ads, and what 14 days of pruning would take
   await page.getByRole("link", { name: "Ogłoszenia drobne · Classifieds", exact: true }).click();
   await expect(page.getByRole("link", { name: "Zasady ogłoszeń · Read before you post" })).toBeVisible();
   await page.goto("/admin/forums");
-  const row = page.locator(".admin-tree > li", { hasText: "Ogłoszenia drobne · Classifieds" });
+  const row = page.locator(".admin-tree > li", {
+    has: page.locator("summary strong", { hasText: "Ogłoszenia drobne · Classifieds" }),
+  });
   await row.locator("summary").click();
   await row.getByRole("link", { name: "Pruning", exact: true }).click();
   await expect(page.getByText("Automatic pruning is off.")).toBeVisible();

@@ -167,7 +167,7 @@ test.describe("without JavaScript", () => {
     await page.getByLabel("Hasło").fill(ADMIN_PASSWORD!);
     await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
     await page.goto("/admin/forums");
-    const row = page.locator(".admin-tree > li", { hasText: FORUM });
+    const row = page.locator(".admin-tree > li", { has: page.locator("summary strong", { hasText: FORUM }) });
     await row.locator("summary").click();
     await row.getByRole("link", { name: "Czyszczenie", exact: true }).click();
     const now = page.locator("form", { has: page.getByRole("button", { name: "Pokaż, co zniknie" }) });

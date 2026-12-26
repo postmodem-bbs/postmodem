@@ -59,6 +59,11 @@ their original numbers and who voted in them (so nobody votes twice), the board 
 description and default language, and its avatar, signature and poll settings, and the
 list of censored words (HTML in their replacements is dropped).
 
+Each forum's pruning settings come over **switched off**, so the new board deletes nothing by
+itself. The report lists the forums where pruning was on (`pruning-switched-off`): switch it on
+again under **Admin** → **Forums** → **Pruning** ([Pruning](administer.md#pruning-old-topics)).
+Settings phpBB2 never acted on, such as 0 days, are listed as `invalid-pruning` and left out.
+
 A phpBB2 group of the "open" type becomes a **closed** one: in phpBB2 its moderator approved every
 request, which is what closed means here. In an open Postmodem group anyone joins at once
 ([Groups](administer.md#groups)).

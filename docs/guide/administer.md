@@ -66,6 +66,28 @@ set under **Admin** → **Groups**, says how people get in:
 Group moderators don't need admin access. They add and remove members, but only an
 administrator appoints or removes a moderator.
 
+## Pruning old topics
+
+**Admin** → **Forums** → a forum → **Pruning** (for those who may manage forums) removes the
+topics nobody has replied to for a number of days, as in phpBB2.
+
+- **What stays:** stickies, announcements, topics with a poll (ended ones too) and links left by
+  moved topics. A sub-forum has settings of its own. Locked topics do go.
+- **Show what would go** lists the topics and changes nothing. Tick the box and press **Prune**
+  to remove them: the list is good for 24 hours, and a topic that gets a reply, or becomes a
+  sticky, before its turn stays. The work runs in the background; reload the page to follow it.
+- **Automatic pruning** is off until you switch it on for a forum. Its first run is then a full
+  period away; the page shows when. Switching it off also stops a run in progress.
+- **Where topics go:** to the forum's trash destination if the Trash bin extension is on and one
+  is set, and an administrator can restore them from there. Otherwise they are deleted, just as
+  when a moderator deletes a topic: nobody sees them any more, and the board has no button to
+  bring them back. They stay in the database, so pruning frees no disk space. Either way, their
+  posts leave their authors' post counts.
+- **Runs that were missed** while the board was down happen once, soon after it starts. This also
+  applies to a backup you restore: if a forum's date has passed by then, it is pruned.
+- After an import, automatic pruning is off everywhere ([importing.md](importing.md)).
+- Settings, requests and every batch of removed topics are in the audit log.
+
 ## Smilies
 
 Under **Admin** → **Smilies** (`/admin/smilies`, for those who may change board settings) you
