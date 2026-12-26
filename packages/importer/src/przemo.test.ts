@@ -11,6 +11,7 @@ import {
   GUEST,
   loadSnapshot,
   type Repositories,
+  scheduleDuePruning,
   viewerFor,
 } from "@postmodem/core";
 import { type Database, transactionPreferenceStore } from "@postmodem/db";
@@ -65,6 +66,104 @@ describe.each(testEngines())("Przemo trash destinations (%s)", (engine) => {
       );
     } finally {
       await db.close();
+    }
+  });
+});
+
+describe.each(testEngines())("phpBB2's forum pruning (%s)", (engine) => {
+  const forums = [1, 2, 3, 4, 5].map((id) => ({
+    forum_id: id,
+    forum_name: `F${id}`,
+    cat_id: 1,
+    prune_enable: id === 2 ? 0 : 1,
+    prune_next: 1_100_000_000,
+  }));
+  const rows = [
+    { prune_id: 1, forum_id: 1, prune_days: 30, prune_freq: 7 },
+    { prune_id: 2, forum_id: 2, prune_days: "90", prune_freq: 1 },
+    { prune_id: 3, forum_id: 3, prune_days: 30, prune_freq: 0 },
+    { prune_id: 4, forum_id: 4, prune_days: 65_000, prune_freq: 7 },
+    { prune_id: 5, forum_id: 1, prune_days: 1, prune_freq: 1 },
+    { prune_id: 6, forum_id: 99, prune_days: 30, prune_freq: 7 },
+  ];
+  const source = (opts: { table?: boolean; board?: string } = {}): LegacySource => {
+    const { table = true, board = "1" } = opts;
+    return {
+      prefix: "phpbb_",
+      tables: async () => [
+        "phpbb_categories",
+        "phpbb_forums",
+        "phpbb_config",
+        ...(table ? ["phpbb_forum_prune"] : []),
+      ],
+      columns: async (name) =>
+        name === "forums" ? Object.keys(forums[0]!) : name === "forum_prune" ? Object.keys(rows[0]!) : [],
+      all: async (name) => {
+        if (name === "forums") return forums;
+        if (name === "categories") return [{ cat_id: 1, cat_title: "C" }];
+        if (name === "config") return [{ config_name: "prune_enable", config_value: board }];
+        // Reading a table that isn't there fails, as MySQL would.
+        if (name === "forum_prune") return table ? rows : Promise.reject(new Error("no such table"));
+        return [];
+      },
+      batch: async () => [],
+      query: async () => [],
+      close: async () => {},
+    };
+  };
+
+  it("brings the numbers, switched off, and reports where it was on", async () => {
+    const db = await openTestDatabase(engine);
+    try {
+      await db.migrate();
+      const r = db.repos;
+      const off = { enabled: false, nextRunAt: null };
+      const rules = [
+        { nodeId: 1, days: 30, everyDays: 7, ...off },
+        { nodeId: 2, days: 90, everyDays: 1, ...off },
+      ];
+      const dry = await importPrzemo(r, source(), { dryRun: true });
+      expect(dry.counts.pruning).toEqual({ read: 6, imported: 2, skipped: 4 });
+      expect(await r.pruning.all()).toEqual([]);
+
+      const report = await importPrzemo(r, source());
+      expect(report.counts.pruning).toEqual({ read: 6, imported: 2, skipped: 4 });
+      expect(await r.pruning.all()).toEqual(rules);
+      expect(report.issues["pruning-switched-off"]).toEqual({
+        count: 1,
+        examples: [{ table: "forums", id: 1, note: "30 days, every 7" }],
+      });
+      expect(report.issues["invalid-pruning"]?.examples.map((e) => e.id)).toEqual([3, 4, 5, 6]);
+      expect(report.notImported.config).not.toContain("prune_enable");
+      expect(report.notImported.tables).not.toContain("phpbb_forum_prune");
+      expect(report.notImported.columns.phpbb_forums).toEqual(["prune_next"]);
+      // However long ago the old board meant to run: the first start prunes nothing.
+      expect(await r.pruning.due(Number.MAX_SAFE_INTEGER)).toEqual([]);
+      expect(await scheduleDuePruning(r)).toBe(0);
+
+      // Resuming doesn't undo what an administrator changed since.
+      await r.pruning.save({ ...rules[0]!, days: 60 });
+      expect((await importPrzemo(r, source())).counts.pruning).toBeUndefined();
+      expect((await r.pruning.get(1))?.days).toBe(60);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("says when it was off for the whole board, and manages without the table", async () => {
+    for (const [opts, note] of [
+      [{ board: "0" }, "30 days, every 7; it was off board-wide"],
+      [{ table: false }, undefined],
+    ] as const) {
+      const db = await openTestDatabase(engine);
+      try {
+        await db.migrate();
+        const report = await importPrzemo(db.repos, source(opts));
+        expect(report.issues["pruning-switched-off"]?.examples[0]?.note).toBe(note);
+        expect((await db.repos.pruning.all()).length).toBe(note ? 2 : 0);
+      } finally {
+        await db.close();
+      }
     }
   });
 });

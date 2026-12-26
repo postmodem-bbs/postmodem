@@ -25,6 +25,7 @@ import {
   type Repositories,
   readCensorWord,
   type UserStatus,
+  validPruneDays,
 } from "@postmodem/core";
 import {
   decodeEntities,
@@ -87,7 +88,9 @@ export type IssueKind =
   | "orphan-poll"
   | "orphan-message"
   | "unusable-censor-word"
-  | "invalid-trash-forum";
+  | "invalid-trash-forum"
+  | "invalid-pruning"
+  | "pruning-switched-off";
 
 export interface ImportReport {
   source: { kind: "przemo"; prefix: string; tables: number };
@@ -195,8 +198,11 @@ const USED: Record<string, string[]> = {
     "forum_topics",
     "forum_link",
     "forum_trash",
+    "prune_enable",
     ...AUTH_FIELDS,
   ],
+  // prune_next stays unread: it dates the next run of a schedule that comes over switched off.
+  forum_prune: ["prune_id", "forum_id", "prune_days", "prune_freq"],
   auth_access: ["group_id", "forum_id", "auth_mod", ...AUTH_FIELDS],
   topics: [
     "topic_id",
@@ -258,6 +264,8 @@ const CONFIG_USED = [
   "max_poll_options",
   "avatar_path",
   "avatar_gallery_path",
+  // The board's own switch for automatic pruning (#145); there is none here, each forum has one.
+  "prune_enable",
 ];
 
 type AvatarSettings = {
@@ -936,6 +944,49 @@ export async function importPrzemo(
             if (id !== destination) await tx.fields.save("forum", id, "trash-bin.destination", destination);
         }
         await setCheckpoint(tx, "trash-bin", DONE);
+      });
+
+    // ── automatic pruning (#145) ─────────────────────────────────────────────
+    // The numbers come over, always switched off: a first start must not delete anything. The
+    // report lists the forums where the old board pruned, for an administrator to switch on.
+    if (has("forum_prune") && (await checkpoint("pruning")) !== DONE)
+      await r.transaction(async (tx) => {
+        const pruned = new Set(
+          forums.filter((forum) => num(forum.prune_enable) === 1).map((forum) => num(forum.forum_id)),
+        );
+        const boardOff = plain(config.get("prune_enable")) === "0";
+        const seen = new Set<number>();
+        for (const row of await source.all("forum_prune", "prune_id")) {
+          count("pruning", "read");
+          const forumId = num(row.forum_id);
+          const days = num(row.prune_days);
+          const everyDays = num(row.prune_freq);
+          const problem =
+            (await tx.nodes.get(forumId))?.kind !== "forum"
+              ? `forum ${forumId} isn't a forum here`
+              : seen.has(forumId)
+                ? `forum ${forumId} has an earlier row`
+                : // phpBB2 never pruned with a 0. Too large isn't cut down: that would delete more.
+                  !validPruneDays(days) || !validPruneDays(everyDays)
+                  ? `forum ${forumId}: ${days} days, every ${everyDays}`
+                  : null;
+          if (problem) {
+            count("pruning", "skipped");
+            issue("invalid-pruning", "forum_prune", num(row.prune_id), problem);
+            continue;
+          }
+          seen.add(forumId);
+          await tx.pruning.save({ nodeId: forumId, enabled: false, days, everyDays, nextRunAt: null });
+          count("pruning", "imported");
+          if (pruned.has(forumId))
+            issue(
+              "pruning-switched-off",
+              "forums",
+              forumId,
+              `${days} days, every ${everyDays}${boardOff ? "; it was off board-wide" : ""}`,
+            );
+        }
+        await setCheckpoint(tx, "pruning", DONE);
       });
 
     // ── topics ───────────────────────────────────────────────────────────────
