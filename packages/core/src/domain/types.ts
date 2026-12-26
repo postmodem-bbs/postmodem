@@ -108,7 +108,13 @@ export interface User {
   origin: string;
   status: UserStatus;
   createdAt: Millis;
+  /** When they last opened a page (to about five minutes); what an open tab does by itself isn't it. */
   lastSeenAt: Millis | null;
+  /**
+   * When their previous visit ended: what "new posts since your last visit" counts from (#143).
+   * Null until they come back for the first time. Shown to nobody else.
+   */
+  lastVisitAt: Millis | null;
   postCount: number;
   rankId: Id | null;
   signatureSource: string;

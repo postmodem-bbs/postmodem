@@ -31,22 +31,22 @@ it("indexes sanitized public contributions and excludes protected text from snip
       ],
     ]);
     await indexPosts(r, [post], plan);
-    const query = (word: string) =>
-      r.search.query({
-        terms: [word],
-        nodeIds: [node.id],
-        filters: plan.filters(new URLSearchParams()),
-        page: { page: 1, perPage: 10 },
-      });
-    expect((await query("addition")).items).toEqual([post.id]);
-    for (const word of ["hiddenword", "extraneous", "notindexed"])
-      expect((await query(word)).items).toEqual([]);
+    const query = async (word: string) =>
+      (
+        await r.search.query({
+          terms: [word],
+          nodeIds: [node.id],
+          filters: plan.filters(new URLSearchParams()),
+        })
+      ).map((hit) => hit.postId);
+    expect(await query("addition")).toEqual([post.id]);
+    for (const word of ["hiddenword", "extraneous", "notindexed"]) expect(await query(word)).toEqual([]);
     expect(plan.excerpt(post.source, 140)).toBe("public");
 
     await r.posts.setVisibility(post.id, "core:deleted");
     // Stale callers cannot reinsert content that was hidden after they loaded it.
     await indexPosts(r, [post], plan);
-    expect((await query("addition")).items).toEqual([]);
+    expect(await query("addition")).toEqual([]);
   } finally {
     await db.close();
   }

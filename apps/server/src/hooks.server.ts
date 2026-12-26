@@ -17,6 +17,7 @@ import { resolveTheme } from "#lib/server/extensions.ts";
 import { urlsFor } from "#lib/server/links.ts";
 import { colorScheme, dateFormat, language, readerTheme } from "#lib/server/platform.ts";
 import { choose, guestPreferenceCookie } from "#lib/server/preferences.ts";
+import { opensPage } from "#lib/server/visits.ts";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
@@ -71,8 +72,12 @@ export const handle: Handle = async ({ event, resolve }) => {
   const cookieName = sessionCookieName(ctx.config);
   const token = event.cookies.get(cookieName);
   const auth = token
-    ? await resolveSession(ctx.db.repos, token, Date.now(), (session) =>
-        ctx.packages.validateSession(session, ip),
+    ? await resolveSession(
+        ctx.db.repos,
+        token,
+        Date.now(),
+        (session) => ctx.packages.validateSession(session, ip),
+        opensPage(event),
       )
     : null;
   if (token && !auth) clearSessionCookie(event.cookies, ctx.config);

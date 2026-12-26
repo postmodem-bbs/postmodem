@@ -2,6 +2,7 @@
 <script lang="ts">
   import { translator } from "@postmodem/i18n";
   import BoardIndex from "#lib/components/BoardIndex.svelte";
+  import SearchShortcuts from "#lib/components/SearchShortcuts.svelte";
   import Slot from "#lib/components/Slot.svelte";
 
   let { data } = $props();
@@ -26,4 +27,5 @@
 {/if}
 
 {#if data.tools.length}<div class="topic-actions tools"><Slot items={data.tools} {t} inline /></div>{/if}
+<SearchShortcuts member={!!data.user} {t} />
 <BoardIndex {data} {t} />

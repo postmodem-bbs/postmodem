@@ -168,6 +168,10 @@ Use a normal window and a private window to be two people at once.
     once, and see that "Tłumacze · Translators" is still waiting for an answer. As `Kasia`, open
     that group and accept or refuse Tom. She also sees "Organizatorzy zlotu", a hidden group;
     Tom doesn't.
+22. **Search shortcuts.** At the top of the index, **Unanswered topics** has "Nobody has
+    answered this yet". As `Kasia`, **New posts since your last visit** lists it as well, and
+    **Your posts** the topics she wrote in. In **Search**, look for `amiga pentium` with **Any
+    word**, show the results as topics and sort them by author.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

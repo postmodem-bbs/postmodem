@@ -601,7 +601,7 @@ account-error-current = That's not your current password.
 ## Search
 search-title = Search
 search-keywords = Words to find
-search-hint = Every word must appear; the start of a word is enough, and accents don't matter.
+search-hint = The start of a word is enough, and accents don't matter.
 search-author = Posted by
 search-forum = In the forum
 search-all-forums = All forums
@@ -611,10 +611,49 @@ search-found = { $count ->
     [one] One post found.
    *[other] { $count } posts found.
 }
-search-found-more = More than { $count } posts found. Add words or choose a forum to narrow it down.
-search-error-terms = Enter at least one word of two or more letters.
+search-found-more = More than { $count } posts found: these are the newest { $count }. Add words or choose a forum to narrow it down.
+search-error-terms = Enter a word of two or more letters, or an author.
 search-error-author = There's no member with that name.
 search-error-throttled = Too many searches. Try again in { $seconds } s.
+search-shortcuts = Search shortcuts
+search-newposts = New posts since your last visit
+search-egosearch = Your posts
+search-unanswered = Unanswered topics
+search-by-words = Search by words or author
+search-new-since = Counted from { $date }.
+search-options = Options
+search-terms = Words
+search-terms-all = All words
+search-terms-any = Any word
+search-time = Written
+search-time-0 = Any time
+search-time-1 = Last day
+search-time-7 = Last 7 days
+search-time-14 = Last 2 weeks
+search-time-30 = Last month
+search-time-90 = Last 3 months
+search-time-180 = Last 6 months
+search-time-364 = Last year
+search-show = Show results as
+search-show-posts = Posts
+search-show-topics = Topics
+search-sort = Sort by
+search-sort-0 = Time
+search-sort-1 = Post subject
+search-sort-2 = Topic title
+search-sort-3 = Author
+search-sort-4 = Forum
+search-order = Order
+search-order-desc = Descending
+search-order-asc = Ascending
+search-found-topics = { $count ->
+    [0] Nothing found.
+    [one] One topic found.
+   *[other] { $count } topics found.
+}
+search-more-topics = More than { $count } posts match: these are the topics of the newest { $count }.
+search-found-more-topics = More than { $count } topics: these are the latest { $count }.
+search-error-expired = This saved search has expired. Search again below.
 members-title = Members
 members-name = Username
 members-top = Top posters
@@ -904,7 +943,7 @@ setting-core-accounts-deletedPosts = A deleted member's posts (keep: as "Deleted
 privacy-default =
     { $board } runs Postmodem. This page says what it stores about you and why.
 
-    When you register: your username, e-mail address, a hash of your password (never the password itself), when you joined and when you last visited, and the version of the board rules you accepted. Your e-mail address is used for confirming it, resetting your password and the notifications you choose; it isn't shown to other members.
+    When you register: your username, e-mail address, a hash of your password (never the password itself), when you joined, when you last visited and when your visit before that ended, and the version of the board rules you accepted. Your e-mail address is used for confirming it, resetting your password and the notifications you choose; it isn't shown to other members.
 
     What you write: posts, private messages and your profile fields. Posts are public in the forums you post in; private messages only to you and the other member.
 

@@ -11,6 +11,7 @@ import {
   GUEST,
   loadSnapshot,
   type Repositories,
+  startSession,
   viewerFor,
 } from "@postmodem/core";
 import { type Database, transactionPreferenceStore } from "@postmodem/db";
@@ -473,6 +474,9 @@ it("imports recent Przemo IPs for known accounts and resumes without duplicate r
     expect(entries).toEqual(["192.0.2.1", "192.0.2.2"]);
     await importPrzemo(db.repos, source, opts);
     expect(entries).toHaveLength(2);
+    // Their first "new posts" here starts where their last visit to the old board ended (#143).
+    await startSession(db.repos, 5, { userAgent: "", ip: "" }, now + 90 * 86_400_000);
+    expect((await db.repos.users.get(5))?.lastVisitAt).toBe(now);
   } finally {
     await db.close();
   }

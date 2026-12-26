@@ -35,6 +35,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       status: user.status,
       joined: iso(user.createdAt),
       lastSeen: iso(user.lastSeenAt),
+      lastVisit: iso(user.lastVisitAt),
       postCount: user.postCount,
       signature: user.signatureSource,
       avatar: await avatarForExport(locals.ctx.config.dataDir, user.avatar),

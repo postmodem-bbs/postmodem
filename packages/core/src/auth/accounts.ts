@@ -127,6 +127,8 @@ export const SESSION_IDLE_MS = 30 * 24 * 3600_000;
 export const SESSION_ABSOLUTE_MS = 90 * 24 * 3600_000;
 /** Activity is written at most this often, not on every request. */
 export const SESSION_TOUCH_MS = 5 * 60_000;
+/** A visit ends this long after its last page (phpBB2's session_length; ADR 0034). */
+export const VISIT_GAP_MS = 60 * 60_000;
 
 export async function startSession(
   repos: Repositories,
@@ -145,16 +147,21 @@ export async function startSession(
     ip: meta.ip.slice(0, 64),
   };
   await repos.sessions.create(session);
-  await repos.users.update(userId, { lastSeenAt: now });
+  await repos.users.seen(userId, now, VISIT_GAP_MS);
   return { token, session };
 }
 
-/** The signed-in user for a cookie value, or null (unknown, expired, or account no longer active). */
+/**
+ * The signed-in user for a cookie value, or null (unknown, expired, or account no longer active).
+ * Any request keeps the session alive; only `visiting` ones, which open a page, count as the
+ * member being here (users.lastSeenAt and the visits).
+ */
 export async function resolveSession(
   repos: Repositories,
   token: string,
   now: Millis = Date.now(),
   validate?: (session: Session) => boolean,
+  visiting = false,
 ): Promise<{ session: Session; user: User } | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const session = await repos.sessions.get(tokenHash(token));
@@ -172,9 +179,12 @@ export async function resolveSession(
   if (now - session.lastSeenAt >= SESSION_TOUCH_MS) {
     const expiresAt = Math.min(now + SESSION_IDLE_MS, session.createdAt + SESSION_ABSOLUTE_MS);
     await repos.sessions.touch(session.id, now, expiresAt);
-    await repos.users.update(user.id, { lastSeenAt: now });
     Object.assign(session, { lastSeenAt: now, expiresAt });
   }
+  // By the member's own time, not the session's: a background request may just have touched that.
+  if (visiting && (user.lastSeenAt === null || now - user.lastSeenAt >= SESSION_TOUCH_MS))
+    // This request already belongs to the new visit, if one starts here.
+    Object.assign(user, await repos.users.seen(user.id, now, VISIT_GAP_MS));
   return { session, user };
 }
 

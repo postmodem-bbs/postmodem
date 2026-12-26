@@ -779,5 +779,21 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
         await sql`update groups set kind = 'closed' where kind = 'open'`.execute(db);
       },
     },
+    "0028_search_shortcuts": {
+      // phpBB2's search shortcuts (#143): when each member's previous visit ended, and indexes
+      // for one member's posts by date and for topics without a reply.
+      async up(db: Db) {
+        await db.schema.alterTable("users").addColumn("last_visit_at", "bigint").execute();
+        await db.schema
+          .createIndex("posts_author_time")
+          .on("posts")
+          .columns(["author_id", "created_at"])
+          .execute();
+        await db.schema.dropIndex("posts_author").execute();
+        // The repository repeats this condition word for word, or SQLite wouldn't use the index.
+        await sql`create index topics_unanswered on topics (last_post_at, id)
+          where reply_count = 0 and moved_to_topic_id is null and visibility = 'core:public'`.execute(db);
+      },
+    },
   };
 }

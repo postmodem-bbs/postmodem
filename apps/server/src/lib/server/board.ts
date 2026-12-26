@@ -106,7 +106,7 @@ export function visibleTree(perms: Permissions, all: Node[]): Node[] {
 }
 
 /** The word censor (#138): titles, subjects and polls are plain text the renderer doesn't see. */
-type Censor = (text: string) => string;
+export type Censor = (text: string) => string;
 const uncensored: Censor = (text) => text;
 
 async function lastPosts(
@@ -290,6 +290,42 @@ export interface TopicRow {
   lastPost: LastPost | null;
 }
 
+/** Topics as a list shows them: a forum's page, and search results shown as topics (#143). */
+export async function topicRows(
+  repos: Repositories,
+  list: Topic[],
+  readable: (nodeId: Id) => boolean,
+  decorate: Decorate | undefined,
+  censor: Censor,
+): Promise<TopicRow[]> {
+  const last = await lastPosts(
+    repos,
+    list.map((t) => t.lastPostId),
+    readable,
+    censor,
+  );
+  const authors = await repos.users.getMany(list.flatMap((t) => (t.authorId ? [t.authorId] : [])));
+  const moved = await repos.topics.getMany(list.flatMap((t) => (t.movedToTopicId ? [t.movedToTopicId] : [])));
+  const decorations = (await decorate?.topics?.(list)) ?? new Map();
+  const withPolls = await repos.polls.topicsWithPolls(list.map((t) => t.id));
+  return list.map((t) => ({
+    id: t.id,
+    ref: topicRef(t),
+    title: censor(t.title),
+    extras: flatten(decorations.get(t.id)),
+    type: t.type,
+    locked: t.locked,
+    poll: withPolls.has(t.id),
+    movedTo: t.movedToTopicId
+      ? topicRef(moved.get(t.movedToTopicId) ?? { ...t, id: t.movedToTopicId, slug: "" })
+      : null,
+    author: (t.authorId && authors.get(t.authorId)?.username) || t.authorName,
+    replyCount: t.replyCount,
+    viewCount: t.viewCount,
+    lastPost: t.lastPostId ? (last.get(t.lastPostId) ?? null) : null,
+  }));
+}
+
 export async function loadForum(
   repos: Repositories,
   perms: Permissions,
@@ -312,34 +348,8 @@ export async function loadForum(
   let page = await fetch(asked);
   const start = normaliseStart(asked, TOPICS_PER_PAGE, page.total);
   if (start !== asked) page = await fetch(start);
-  const last = await lastPosts(
-    repos,
-    page.items.map((t) => t.lastPostId),
-    () => true,
-    censor,
-  );
-  const authors = await repos.users.getMany(page.items.flatMap((t) => (t.authorId ? [t.authorId] : [])));
-  const moved = await repos.topics.getMany(
-    page.items.flatMap((t) => (t.movedToTopicId ? [t.movedToTopicId] : [])),
-  );
-  const decorations = (await decorate?.topics?.(page.items)) ?? new Map();
-  const withPolls = await repos.polls.topicsWithPolls(page.items.map((t) => t.id));
-  const topics: TopicRow[] = page.items.map((t) => ({
-    id: t.id,
-    ref: topicRef(t),
-    title: censor(t.title),
-    extras: flatten(decorations.get(t.id)),
-    type: t.type,
-    locked: t.locked,
-    poll: withPolls.has(t.id),
-    movedTo: t.movedToTopicId
-      ? topicRef(moved.get(t.movedToTopicId) ?? { ...t, id: t.movedToTopicId, slug: "" })
-      : null,
-    author: (t.authorId && authors.get(t.authorId)?.username) || t.authorName,
-    replyCount: t.replyCount,
-    viewCount: t.viewCount,
-    lastPost: t.lastPostId ? (last.get(t.lastPostId) ?? null) : null,
-  }));
+  // All of them are in this forum, so every last post is one the viewer may read.
+  const topics = await topicRows(repos, page.items, () => true, decorate, censor);
   return {
     forum: {
       ...nodeRef(node, classic),

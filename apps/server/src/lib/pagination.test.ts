@@ -17,5 +17,8 @@ describe("pagination", () => {
     expect(normaliseStart("-5", 15, 100)).toBe(0);
     expect(normaliseStart("9999", 15, 100)).toBe(90);
     expect(normaliseStart("abc", 15, 0)).toBe(0);
+    for (const start of ["1e999", "-1e999", "Infinity", "NaN", Infinity, Number.NaN, null, undefined])
+      expect(normaliseStart(start, 15, 100), String(start)).toBe(0);
+    expect(normaliseStart("1e300", 15, 100)).toBe(90);
   });
 });
