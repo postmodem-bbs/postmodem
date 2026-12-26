@@ -46,9 +46,10 @@ export async function restoreTrashedTopic(repos: Repositories, topicId: Id, node
     for (const post of posts) {
       if (post.authorId !== null) counts.set(post.authorId, (counts.get(post.authorId) ?? 0) + 1);
     }
+    // The forum before the authors, the order every delete locks them in (removeTopics).
+    await tx.nodes.recount(nodeId);
     for (const [author, count] of [...counts].sort(([a], [b]) => a - b))
       await tx.users.adjustPostCount(author, count);
-    await tx.nodes.recount(nodeId);
     await tx.audit.append({
       actorId,
       action: "moderation.trash-restored",

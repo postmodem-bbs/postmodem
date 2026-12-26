@@ -143,6 +143,45 @@ export async function moveTopic(
   });
 }
 
+/**
+ * Takes topics of one forum off the board: to where a package redirects the deletion (the trash
+ * bin, EXTENSION-POINTS §3.3), else to core:deleted. Hidden either way, never erased. For
+ * deleteTopic and pruning (#145), which check who may, lock the topics and write the audit entry.
+ * Call it inside a transaction: a hook that throws must undo everything.
+ */
+export async function removeTopics(
+  r: Repositories,
+  input: { node: Node; topics: Topic[]; actor: User | null; hooks?: ContentHooks },
+) {
+  const { node, topics, actor, hooks } = input;
+  const result = { posts: 0, trashed: 0, deleted: 0, destinations: [] as Id[] };
+  const counts = new Map<Id, number>();
+  const postIds: Id[] = [];
+  for (const topic of topics) {
+    const redirect = await hooks?.beforeDelete?.({ topic, node, actor }, r);
+    for (const post of await r.posts.allInTopic(topic.id)) {
+      if (post.visibility !== "core:public") continue;
+      postIds.push(post.id);
+      if (post.authorId !== null) counts.set(post.authorId, (counts.get(post.authorId) ?? 0) + 1);
+    }
+    if (redirect) {
+      await r.topics.moveTo(topic.id, redirect.nodeId);
+      result.trashed++;
+      if (!result.destinations.includes(redirect.nodeId)) result.destinations.push(redirect.nodeId);
+    } else result.deleted++;
+    await r.topics.setVisibility(topic.id, redirect?.visibility ?? "core:deleted");
+  }
+  result.posts = postIds.length;
+  // The forum before the authors, as reply() and deletePost() lock them: the other order can
+  // deadlock on Postgres.
+  await r.nodes.recount(node.id);
+  for (const [author, count] of [...counts].sort(([a], [b]) => a - b))
+    await r.users.adjustPostCount(author, -count);
+  for (let start = 0; start < postIds.length; start += 500)
+    await r.search.remove(postIds.slice(start, start + 500));
+  return result;
+}
+
 export async function deleteTopic(
   repos: Repositories,
   perms: Permissions,
@@ -155,23 +194,12 @@ export async function deleteTopic(
     const found = await topicIn(r, perms, topicId, "moderate.delete", true);
     if (!found) return no("not-found");
     if (!found.allowed) return no("forbidden");
-    const redirect = await hooks?.beforeDelete?.({ topic: found.topic, node: found.node, actor }, r);
-    const posts = (await r.posts.allInTopic(topicId)).filter((p) => p.visibility === "core:public");
-    if (redirect) await r.topics.moveTo(topicId, redirect.nodeId);
-    await r.topics.setVisibility(topicId, redirect?.visibility ?? "core:deleted");
-    const counts = new Map<Id, number>();
-    for (const post of posts) {
-      if (post.authorId !== null) counts.set(post.authorId, (counts.get(post.authorId) ?? 0) + 1);
-    }
-    for (const [author, count] of [...counts].sort(([a], [b]) => a - b))
-      await r.users.adjustPostCount(author, -count);
-    await r.nodes.recount(found.node.id);
-    for (let start = 0; start < posts.length; start += 500)
-      await r.search.remove(posts.slice(start, start + 500).map((p) => p.id));
-    await audit(r, actor, redirect ? "trashed" : "deleted", topicId, {
-      posts: posts.length,
+    const removed = await removeTopics(r, { node: found.node, topics: [found.topic], actor, hooks });
+    const [to] = removed.destinations;
+    await audit(r, actor, to !== undefined ? "trashed" : "deleted", topicId, {
+      posts: removed.posts,
       reason,
-      ...(redirect && { from: found.node.id, to: redirect.nodeId }),
+      ...(to !== undefined && { from: found.node.id, to }),
     });
     return { ok: true as const, topic: (await r.topics.get(topicId))! };
   });
