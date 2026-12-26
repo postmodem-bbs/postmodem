@@ -139,6 +139,12 @@ test.describe("as the administrator", () => {
     await axeInEveryTheme(page);
     expect((await page.request.get(address)).status()).toBe(200);
 
+    // The page that follows a run whose topics would now go elsewhere than confirmed.
+    await page.goto(`/admin/forums/prune?forum=${id}&days=25&to=1&started=1`);
+    await expect(page.getByRole("alert")).toContainText("Pruning stops");
+    await axeInEveryTheme(page);
+    await page.goto(`/admin/forums/prune?forum=${id}&days=25`);
+
     await page.getByLabel("Yes, remove these topics").check();
     await page.getByRole("button", { name: "Prune", exact: true }).click();
     await expect(page).toHaveURL(/started=1/);

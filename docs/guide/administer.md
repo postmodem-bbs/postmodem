@@ -74,12 +74,17 @@ topics nobody has replied to for a number of days, as in phpBB2.
 - **What stays:** stickies, announcements, topics with a poll (ended ones too) and links left by
   moved topics. A sub-forum has settings of its own. Locked topics do go.
 - **Show what would go** lists the topics and changes nothing. Tick the box and press **Prune**
-  to remove them: the list is good for 24 hours, and a topic that gets a reply, or becomes a
-  sticky, before its turn stays. The work runs in the background; reload the page to follow it.
+  to remove them: the list is good for 24 hours. A topic that changes after the list was made
+  stays: one that got a reply, became a sticky, was moved in or was restored, say. The work runs in
+  the background; reload the page to follow it. If the forum's trash destination changes before
+  the work is done, pruning stops and the audit log says so (`moderation.prune-stopped`).
 - **Automatic pruning** is off until you switch it on for a forum. Its first run is then a full
-  period away; the page shows when. Switching it off also stops a run in progress.
+  period away; the page shows when. Switching it off also stops a scheduled
+  run in progress, but not one you started by hand.
 - **Where topics go:** to the forum's trash destination if the Trash bin extension is on and one
-  is set, and an administrator can restore them from there. Otherwise they are deleted, just as
+  is set, and an administrator can restore them from there. A restored topic is still old: the
+  forum's next scheduled run takes it again, unless someone replies, you make it a sticky, or
+  automatic pruning is off. Otherwise they are deleted, just as
   when a moderator deletes a topic: nobody sees them any more, and the board has no button to
   bring them back. They stay in the database, so pruning frees no disk space. Either way, their
   posts leave their authors' post counts.
