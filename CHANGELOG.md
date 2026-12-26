@@ -13,7 +13,7 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
   a reply for a number of days and removes them once you confirm, or does it on a schedule, which
   is off until you switch it on. Stickies, announcements and polls stay. Pruned topics go to the
   forum's trash destination if it has one, else they are deleted, as by a moderator. An import
-  brings phpBB2's settings, switched off (#PR).
+  brings phpBB2's settings, switched off (#237).
 - Groups for members, as in phpBB2: **Groups** in the header lists them, and you can join an open
   group, ask to join a closed one, or leave. Group moderators answer requests and add or remove
   members without admin access, and e-mails tell them about requests and members about answers.
