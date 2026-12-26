@@ -663,24 +663,35 @@ describe.each(testEngines())("%s", (engine) => {
       expect((await r.users.seen(old.id, t0, VISIT_GAP_MS))?.lastVisitAt).toBe(5 * HOUR);
     });
 
-    it("starts a new visit with its first request, and keeps the boundary during it (#143)", async () => {
+    it("starts a new visit with its first page, and keeps the boundary during it (#143)", async () => {
       const u = await r.users.create({ username: "Ola", email: null });
       const t0 = 1_000_000_000;
       const { token } = await startSession(r, u.id, { userAgent: "phone", ip: "" }, t0);
       const pc = await startSession(r, u.id, { userAgent: "pc", ip: "" }, t0 + 60_000);
       const left = t0 + 2 * SESSION_TOUCH_MS;
-      await resolveSession(r, token, left);
+      await resolveSession(r, token, left, undefined, true);
       const back = left + VISIT_GAP_MS + 1;
-      expect((await resolveSession(r, token, back))?.user).toMatchObject({
+      expect((await resolveSession(r, token, back, undefined, true))?.user).toMatchObject({
         lastSeenAt: back,
         lastVisitAt: left,
       });
       // The other device, and signing in again, belong to the same visit.
-      expect((await resolveSession(r, pc.token, back + 1000))?.user.lastVisitAt).toBe(left);
+      expect((await resolveSession(r, pc.token, back + 1000, undefined, true))?.user.lastVisitAt).toBe(left);
       await startSession(r, u.id, { userAgent: "tablet", ip: "" }, back + 2000);
       expect((await r.users.get(u.id))?.lastVisitAt).toBe(left);
       for (let t = back; t < back + 3 * VISIT_GAP_MS; t += SESSION_TOUCH_MS)
-        expect((await resolveSession(r, token, t))?.user.lastVisitAt).toBe(left);
+        expect((await resolveSession(r, token, t, undefined, true))?.user.lastVisitAt).toBe(left);
+      // Anything else keeps the session alive and says nothing about the member (ADR 0034).
+      const before = (await r.users.get(u.id))!;
+      const night = back + 9 * VISIT_GAP_MS;
+      const found = (await resolveSession(r, token, night))!;
+      expect(found.user).toMatchObject({ lastSeenAt: before.lastSeenAt, lastVisitAt: left });
+      expect((await r.sessions.get(found.session.id))?.lastSeenAt).toBe(night);
+      // Nor does it hide the page opened a minute later.
+      expect((await resolveSession(r, token, night + 60_000, undefined, true))?.user).toMatchObject({
+        lastSeenAt: night + 60_000,
+        lastVisitAt: before.lastSeenAt,
+      });
     });
 
     it("ends sessions of users who are no longer active, and purges expired ones", async () => {

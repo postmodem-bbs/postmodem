@@ -34,8 +34,11 @@ each: they don't sort text alike, and Meilisearch has no "any word" that finds e
 - **Searches by author alone and the shortcuts read the board's own tables**, whichever
   provider is installed: they look for no words.
 - **"New posts" counts from the end of the member's previous visit**, in every profile. As in
-  phpBB2, a visit ends after 60 minutes without activity. The board keeps that one moment per
-  member (`users.last_visit_at`) and shows it only to them.
+  phpBB2, a visit ends 60 minutes after its last page. Only opening a page starts or continues
+  one, decided by the route in one place (`apps/server/src/lib/server/visits.ts`): an open tab
+  updates its header and event stream by itself, also at night, and posts written before that
+  would never be listed. The board keeps the one moment per member (`users.last_visit_at`) and
+  shows it only to them.
 - **The shortcuts are linked at the top of the board index**, where phpBB2 showed them, and on
   the search page.
 
@@ -52,5 +55,8 @@ each: they don't sort text alike, and Meilisearch has no "any word" that finds e
 - A search reads up to 1001 small rows instead of one page of them. On 300,000 posts the worst
   "any word" search took about half a second on SQLite; `core.search.perMinute` limits it, and
   it counts the shortcuts too.
+- `users.last_seen_at`, the profile's "last seen", is now when the member last opened a page. A
+  tab left open no longer moves it. Sessions, and "online now" with them, still count every
+  request.
 - An order by title or author covers the newest 1000 matching posts, not every match.
 - A new provider has one thing to do: find the newest matching posts in the given forums.

@@ -136,6 +136,8 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 - **Find all posts by** on a profile lists the member's posts instead of asking for words to
   search for (#PR).
+- **Last seen** on a profile is when the member last opened a page. A tab left open no longer
+  moves it (#PR).
 - Text typed while a page was still loading, such as a post on a slow connection, is no longer
   erased when loading finishes (#222).
 - In Safari, a post or other form sent at the moment the header's message count was updating could

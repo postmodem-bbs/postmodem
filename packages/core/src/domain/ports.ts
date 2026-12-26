@@ -239,7 +239,7 @@ export interface UserRepository {
   byEmail(email: string): Promise<User | undefined>;
   update(id: Id, patch: Partial<Omit<User, "id" | "usernameKey" | "createdAt">>): Promise<User>;
   /**
-   * Records that the member is here. After more than `gap` ms away this starts a new visit, and
+   * Records that the member opened a page or signed in. After more than `gap` ms away this starts a new visit, and
    * `lastVisitAt` becomes the end of the one before. One statement, so devices and replicas can't
    * move it twice. Returns both times as they are now; undefined if there is no such member.
    */
