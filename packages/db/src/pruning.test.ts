@@ -119,7 +119,8 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
     for (let next: PrunePayload[] = [first]; next.length; next = await jobs()) {
       expect(next).toHaveLength(1);
       await pruneBatch(r, next[0]!, hooks);
-      batches++;
+      // A topic that is still prunable after it went would keep the run going for ever.
+      expect(++batches).toBeLessThan(10);
     }
     return batches;
   }

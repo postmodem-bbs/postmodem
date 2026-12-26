@@ -43,6 +43,7 @@ import { demoAccountsTable, demoFiles, isDemoBoard, setupDemo } from "../lib/ser
 import { availableThemes } from "../lib/server/extensions.ts";
 import { sendDigests } from "../lib/server/notifications.ts";
 import { INSTALLED_PACKAGES, packageMigrations, packagePermissions } from "../lib/server/packages.ts";
+import { startPruningSchedule } from "../lib/server/pruning.ts";
 import { seedDefaultRanks } from "../lib/server/ranks.ts";
 import { rebuildSearch, searchPlan } from "../lib/server/search.ts";
 import { copyLegacyFiles, uploadsDir } from "../lib/server/uploads.ts";
@@ -490,6 +491,7 @@ function startRole(ctx: AppContext, role: "worker" | "scheduler") {
   };
   void digests();
   setInterval(digests, 10 * 60_000).unref();
+  startPruningSchedule(ctx);
 }
 
 /**

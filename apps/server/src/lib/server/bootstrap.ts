@@ -25,6 +25,7 @@ import {
   MEMBER_MAIL_POLICY,
   type Permissions,
   POSTING_POLICY,
+  PRUNE_JOB,
   permissionsFor,
   postsPerHour,
   REGISTER_POLICY,
@@ -51,6 +52,7 @@ import {
 } from "./packages.ts";
 import { createPlatform, type Platform } from "./platform.ts";
 import { type BoardFields, boardFields } from "./profile-fields.ts";
+import { pruneJob } from "./pruning.ts";
 import { rebuildSearch, searchPlan } from "./search.ts";
 import { type BoardSmilies, boardSmilies } from "./smilies.ts";
 
@@ -230,6 +232,7 @@ export async function createContext(opts: {
         const posts = await rebuildSearch(db.repos, undefined, plan, false);
         log.info("rebuilt package search index", { posts });
       },
+      [PRUNE_JOB]: pruneJob(db.repos, settings, () => packages.contentHooks()),
     },
     log,
   );
