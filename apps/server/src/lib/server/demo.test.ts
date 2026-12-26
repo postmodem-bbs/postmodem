@@ -4,7 +4,7 @@
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { authenticate } from "@postmodem/core";
+import { authenticate, VISIT_GAP_MS } from "@postmodem/core";
 import { reportsStore } from "@postmodem/modules";
 import { afterEach, describe, expect, it } from "vitest";
 import { type AppContext, createContext } from "./bootstrap.ts";
@@ -97,6 +97,17 @@ describe("demo seed", () => {
     expect((await repos.messages.inbox(kasia.id, { page: 1, perPage: 10 })).items.length).toBe(1);
 
     expect((await reportsStore(repos.raw).open()).length).toBe(1);
+  });
+
+  it("has something new for Kasia's next visit, and a topic nobody answered (#143)", async () => {
+    const { repos } = await seeded();
+    const topic = TOUR_TOPICS.find((t) => t.newFor)!;
+    const kasia = (await repos.users.byUsername("Kasia"))!;
+    const visit = await repos.users.seen(kasia.id, Date.now(), VISIT_GAP_MS);
+    const forums = (await repos.nodes.tree()).map((n) => n.id);
+    const fresh = await repos.topics.activeSince(forums, visit!.lastVisitAt!, 100);
+    expect(fresh.at(-1)?.title).toBe(topic.title);
+    expect((await repos.topics.unanswered(forums, 100)).map((t) => t.title)).toContain(topic.title);
   });
 
   it("posts a thread per released version in the Release notes forum, newest on top", async () => {

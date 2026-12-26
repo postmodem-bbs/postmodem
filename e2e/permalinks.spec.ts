@@ -135,6 +135,20 @@ test.describe(`permalinks with the ${STYLE} style`, () => {
     await expectNoAxeViolations(page);
   });
 
+  test("phpBB2's search links (#143)", async ({ page, request }) => {
+    const moved = await request.get("/search.php?search_id=lastvisit", { maxRedirects: 0 });
+    expect(moved.status()).toBe(301);
+    expect(moved.headers().location).toBe("/search.php?search_id=newposts");
+    // A saved result set belonged to one visitor of the old board.
+    await open(page, "/search.php?search_id=1903474214&start=15");
+    await expect(page.getByRole("alert")).toHaveText("This saved search has expired. Search again below.");
+    await expect(page.getByLabel("Words to find")).toBeVisible();
+    await open(page, "/search.php?search_author=retro_fan&search_forum=-1&sid=0123456789abcdef");
+    await expect(page.getByRole("status")).toHaveText(/posts found/);
+    await open(page, "/search.php?search_id=unanswered");
+    await expect(page.locator("a.topic-title").first()).toBeVisible();
+  });
+
   test("unknown things are 404, in every style", async ({ request }) => {
     for (const p of [
       "/viewtopic.php?t=999999",

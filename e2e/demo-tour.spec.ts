@@ -418,3 +418,15 @@ test("groups: one of each kind, and a request Kasia can answer (#141)", async ({
   await expect(page.getByRole("button", { name: "Accept Tom" })).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+test("the search shortcuts: a topic without an answer, new to Kasia (#143)", async ({ page }) => {
+  const title = "Nobody has answered this yet";
+  await page.goto("/");
+  await page.getByRole("link", { name: "Unanswered topics" }).click();
+  await expect(page.getByRole("row", { name: title })).toContainText("English corner");
+  await signInAs(page, "Kasia");
+  await page.goto("/");
+  await page.getByRole("link", { name: "New posts since your last visit" }).click();
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

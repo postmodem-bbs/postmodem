@@ -438,6 +438,8 @@ pm.search.filter('seeker:author-since', { params: { userId: 'id', since: 'date' 
 ```
 
 - Filters use the predicate AST (§2.2), so they work on DB FTS and Meilisearch.
+- Filters apply to searches of posts: by words, by author, and "your posts". "New posts" and
+  "unanswered topics" are lists of topics, not searches, and don't read them (ADR 0034).
 - Visibility states and reader filters apply to search automatically.
 - Reindexing is a job; packages that change what they contribute bump a
   `searchSchemaVersion`, which schedules a background reindex.

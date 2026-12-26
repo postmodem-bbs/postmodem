@@ -97,6 +97,12 @@ unchanged, with no redirect: `viewtopic.php?t=123&start=30`, `viewtopic.php?p=45
 new internal numbers, but `index.php?c=` keeps using the old ones. Przemo's sub-forum
 categories became their forum, so their `index.php?c=` links go to that forum.
 
+Search links work too: `search.php?search_author=…`, `search_keywords=…`,
+`search_id=egosearch`, `unanswered` and `newposts`. Przemo's `search_id=lastvisit` leads to
+`newposts`. A link with a number (`search_id=1903474214`) was one visitor's saved result list
+and is gone: the page says so and offers a new search. Each member's first "new posts" list
+starts at their last visit to the old board.
+
 Prefer readable links? `postmodem settings set core.urls.style numbered` gives
 `/t/123-topic-title`, and `slug` gives `/topic/topic-title`. Every style keeps working
 in every setting: old links get a permanent (301) redirect to the current style, so

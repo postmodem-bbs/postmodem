@@ -469,6 +469,7 @@ async function seedTour(r: Repositories, c: TourContext) {
       await r.polls.addVoters(poll.id, (t.poll.votedBy ?? []).map(id));
     }
     for (const watcher of t.watchedBy ?? []) await r.watches.watch(id(watcher), created.id);
+    for (const key of t.newFor ?? []) await r.users.update(id(key), { lastSeenAt: created.createdAt - 1 });
   }
 
   for (const { moderators, members, asking, ...g } of TOUR_GROUPS) {
