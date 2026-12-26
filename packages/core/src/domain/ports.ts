@@ -121,6 +121,10 @@ export interface TopicRepository {
   listByNode(nodeId: Id, page: PageRequest, opts?: { visibility?: VisibilityState[] }): Promise<Page<Topic>>;
   /** Public topics a user started in the given nodes, newest first (profiles). */
   recentByAuthor(authorId: Id, nodeIds: Id[], limit: number): Promise<Topic[]>;
+  /** Public topics nobody has answered in the given nodes, the latest activity first (#143). */
+  unanswered(nodeIds: Id[], limit: number): Promise<Topic[]>;
+  /** Public topics with a public post at or after `since`, the latest activity first (#143). */
+  activeSince(nodeIds: Id[], since: Millis, limit: number): Promise<Topic[]>;
   /** Recomputes reply count, first/last post and last activity from posts. */
   recount(id: Id): Promise<Topic>;
   /**
@@ -186,6 +190,8 @@ export interface PostRepository {
   allInTopic(topicId: Id): Promise<Post[]>;
   /** When the user last posted (flood interval). */
   lastByAuthor(authorId: Id): Promise<Millis | undefined>;
+  /** What a list of posts is ordered by, without their texts (#143). */
+  headings(ids: Id[]): Promise<{ id: Id; subject: string; author: string }[]>;
   /** The topic's latest public posts, newest first (the topic review under the reply form). */
   latestInTopic(topicId: Id, limit: number): Promise<Post[]>;
   /** Bulk insert with explicit ids and node (importers); no per-row lookups. */
@@ -232,6 +238,12 @@ export interface UserRepository {
   lookalike(username: string): Promise<User | undefined>;
   byEmail(email: string): Promise<User | undefined>;
   update(id: Id, patch: Partial<Omit<User, "id" | "usernameKey" | "createdAt">>): Promise<User>;
+  /**
+   * Records that the member is here. After more than `gap` ms away this starts a new visit, and
+   * `lastVisitAt` becomes the end of the one before. One statement, so devices and replicas can't
+   * move it twice. Returns both times as they are now; undefined if there is no such member.
+   */
+  seen(id: Id, now: Millis, gap: Millis): Promise<Pick<User, "lastSeenAt" | "lastVisitAt"> | undefined>;
   adjustPostCount(id: Id, by: number): Promise<void>;
   /**
    * Active local members for the member list, in one of its orders or by a sortable profile
@@ -536,6 +548,26 @@ export interface SearchFilter {
   value: number;
 }
 
+/** What a search looks for. With no terms it is one author's posts; with neither, nothing. */
+export interface SearchQuery {
+  /** Folded words of [a-z0-9] only (see searchTerms); each matches as a prefix. */
+  terms: string[];
+  /** Whether a post needs every term (the default) or one of them. */
+  match?: "all" | "any";
+  /** The forums to look in: nothing outside them is found or counted. */
+  nodeIds: Id[];
+  authorId?: Id | null;
+  /** Only posts written at or after this. */
+  since?: Millis;
+  filters?: readonly SearchFilter[];
+}
+export interface SearchHit {
+  postId: Id;
+  topicId: Id;
+  nodeId: Id;
+  createdAt: Millis;
+}
+
 /** Search provider (registry #7): the database's full-text index until another is installed. */
 export interface SearchRepository {
   /** Adds or replaces documents. */
@@ -545,16 +577,10 @@ export interface SearchRepository {
   /** The member is gone: their posts stay searchable, but no longer by author. */
   forgetAuthor(authorId: Id): Promise<void>;
   /**
-   * Public posts matching every term (prefixes too), in the given nodes, newest first.
-   * Terms are folded words of [a-z0-9] only (see searchTerms).
+   * The newest matching public posts, newest first: at most SEARCH_RESULTS_MAX + 1, the last
+   * one saying that there are more. Showing and ordering them is the caller's job (ADR 0034).
    */
-  query(q: {
-    terms: string[];
-    nodeIds: Id[];
-    authorId?: Id | null;
-    filters?: readonly SearchFilter[];
-    page: PageRequest;
-  }): Promise<Page<Id>>;
+  query(q: SearchQuery): Promise<SearchHit[]>;
   /** Atomically queue one rebuild when the configured package search schema has changed. */
   scheduleRebuild(version: string): Promise<boolean>;
   finishRebuild(version: string): Promise<void>;

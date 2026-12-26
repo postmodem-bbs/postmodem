@@ -30,7 +30,7 @@ test("search finds posts by word prefix, author and forum, never in hidden forum
   await page.goto("/search.php?search_keywords=sensible&search_author=nobody-at-all");
   await expect(page.getByRole("alert")).toHaveText("There's no member with that name.");
   await page.goto("/search.php?search_keywords=a");
-  await expect(page.getByRole("alert")).toHaveText("Enter at least one word of two or more letters.");
+  await expect(page.getByRole("alert")).toHaveText("Enter a word of two or more letters, or an author.");
 
   await page.goto("/search.php?search_keywords=sobote");
   await expect(page.getByRole("status")).toHaveText("Nothing found.");
@@ -39,6 +39,13 @@ test("search finds posts by word prefix, author and forum, never in hidden forum
   await expect(
     page.locator(".search-results").getByRole("link", { name: "Tajny zlot użytkowników" }),
   ).toBeVisible();
+});
+
+test('a profile\'s "Find all posts" lists them, without any words', async ({ page }) => {
+  await page.goto("/profile.php?mode=viewprofile&u=3");
+  await page.getByRole("link", { name: "Find all posts by retro_fan" }).click();
+  await expect(page.getByRole("status")).toHaveText(/^\d+ posts found\.$/);
+  await expect(page.locator(".search-results li").first()).toContainText("retro_fan");
 });
 
 test("the member list sorts by name, join date and posts", async ({ page }) => {

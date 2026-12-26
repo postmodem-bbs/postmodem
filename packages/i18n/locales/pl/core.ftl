@@ -617,7 +617,7 @@ account-error-current = To nie jest Twoje obecne hasło.
 ## Search
 search-title = Szukaj
 search-keywords = Szukane słowa
-search-hint = Muszą wystąpić wszystkie słowa; wystarczy początek słowa, polskie znaki nie mają znaczenia.
+search-hint = Wystarczy początek słowa, polskie znaki nie mają znaczenia.
 search-author = Autor
 search-forum = W forum
 search-all-forums = Wszystkie fora
@@ -629,10 +629,51 @@ search-found = { $count ->
     [many] Znaleziono { $count } postów.
    *[other] Znaleziono { $count } posta.
 }
-search-found-more = Znaleziono ponad { $count } postów. Dodaj słowa albo wybierz forum, żeby zawęzić wyniki.
-search-error-terms = Wpisz przynajmniej jedno słowo z co najmniej dwóch liter.
+search-found-more = Znaleziono ponad { $count } postów: to { $count } najnowszych. Dodaj słowa albo wybierz forum, żeby zawęzić wyniki.
+search-error-terms = Wpisz słowo z co najmniej dwóch liter albo autora.
 search-error-author = Nie ma użytkownika o takiej nazwie.
 search-error-throttled = Za dużo wyszukiwań. Spróbuj za { $seconds } s.
+search-shortcuts = Skróty wyszukiwania
+search-newposts = Nowe posty od ostatniej wizyty
+search-egosearch = Twoje posty
+search-unanswered = Tematy bez odpowiedzi
+search-by-words = Szukaj słów lub autora
+search-new-since = Liczone od: { $date }.
+search-options = Opcje
+search-terms = Słowa
+search-terms-all = Wszystkie słowa
+search-terms-any = Dowolne słowo
+search-time = Napisane
+search-time-0 = Kiedykolwiek
+search-time-1 = W ostatnim dniu
+search-time-7 = W ostatnich 7 dniach
+search-time-14 = W ostatnich 2 tygodniach
+search-time-30 = W ostatnim miesiącu
+search-time-90 = W ostatnich 3 miesiącach
+search-time-180 = W ostatnich 6 miesiącach
+search-time-364 = W ostatnim roku
+search-show = Pokaż wyniki jako
+search-show-posts = Posty
+search-show-topics = Tematy
+search-sort = Sortuj według
+search-sort-0 = Czas
+search-sort-1 = Temat posta
+search-sort-2 = Tytuł tematu
+search-sort-3 = Autor
+search-sort-4 = Forum
+search-order = Kolejność
+search-order-desc = Malejąco
+search-order-asc = Rosnąco
+search-found-topics = { $count ->
+    [0] Nic nie znaleziono.
+    [one] Znaleziono jeden temat.
+    [few] Znaleziono { $count } tematy.
+    [many] Znaleziono { $count } tematów.
+   *[other] Znaleziono { $count } tematu.
+}
+search-more-topics = Pasuje ponad { $count } postów: to tematy { $count } najnowszych z nich.
+search-found-more-topics = Ponad { $count } tematów: to { $count } najnowszych.
+search-error-expired = Te wyniki wyszukiwania wygasły. Wyszukaj ponownie poniżej.
 members-title = Użytkownicy
 members-name = Nazwa użytkownika
 members-top = Najaktywniejsi
@@ -927,7 +968,7 @@ setting-core-accounts-deletedPosts = Posty usuniętego użytkownika (keep: jako 
 privacy-default =
     { $board } działa na Postmodemie. Ta strona mówi, co przechowujemy o Tobie i po co.
 
-    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia i ostatniej wizyty oraz wersję zaakceptowanego regulaminu. Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
+    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia, ostatniej wizyty i końca poprzedniej wizyty oraz wersję zaakceptowanego regulaminu. Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
 
     To, co piszesz: posty, prywatne wiadomości i pola profilu. Posty są publiczne w forach, w których piszesz; prywatne wiadomości widzisz tylko Ty i druga osoba.
 

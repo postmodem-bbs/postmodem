@@ -109,6 +109,11 @@ export interface User {
   status: UserStatus;
   createdAt: Millis;
   lastSeenAt: Millis | null;
+  /**
+   * When their previous visit ended: what "new posts since your last visit" counts from (#143).
+   * Null until they come back for the first time. Shown to nobody else.
+   */
+  lastVisitAt: Millis | null;
   postCount: number;
   rankId: Id | null;
   signatureSource: string;

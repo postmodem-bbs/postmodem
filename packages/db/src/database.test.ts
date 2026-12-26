@@ -25,6 +25,7 @@ import {
   Throttle,
   TOKEN_TTL,
   TreeError,
+  VISIT_GAP_MS,
   verifyEmail,
 } from "@postmodem/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -624,6 +625,62 @@ describe.each(testEngines())("%s", (engine) => {
       expect(await resolveSession(r, a.token, t0)).not.toBeNull();
       await endSession(r, a.token);
       expect(await resolveSession(r, a.token, t0)).toBeNull();
+    });
+
+    it("remembers when the previous visit ended (#143)", async () => {
+      const HOUR = 60 * 60_000;
+      const u = await r.users.create({ username: "Ola", email: null });
+      const times = async () => {
+        const { lastSeenAt, lastVisitAt } = (await r.users.get(u.id))!;
+        return { lastSeenAt, lastVisitAt };
+      };
+      const t0 = 1_000 * HOUR;
+      // The first visit has none before it; what is new counts from its start.
+      expect(await r.users.seen(u.id, t0, VISIT_GAP_MS)).toEqual({ lastSeenAt: t0, lastVisitAt: null });
+      expect(await r.users.seen(u.id, t0 + 1, VISIT_GAP_MS)).toEqual({
+        lastSeenAt: t0 + 1,
+        lastVisitAt: t0,
+      });
+      // The same visit, up to an hour's silence: the boundary stays.
+      const t1 = t0 + VISIT_GAP_MS;
+      expect(await r.users.seen(u.id, t1, VISIT_GAP_MS)).toEqual({ lastSeenAt: t1, lastVisitAt: t0 });
+      // Away for an hour: a new visit, on two devices (or replicas) at once.
+      const t2 = t1 + VISIT_GAP_MS;
+      await Promise.all([
+        r.users.seen(u.id, t2, VISIT_GAP_MS),
+        r.users.seen(u.id, t2, VISIT_GAP_MS),
+        r.users.seen(u.id, t2 + 5, VISIT_GAP_MS),
+      ]);
+      expect(await times()).toEqual({ lastSeenAt: t2 + 5, lastVisitAt: t1 });
+      // A server whose clock is behind changes nothing, and still learns the boundary.
+      expect(await r.users.seen(u.id, t2 - 10, VISIT_GAP_MS)).toEqual({
+        lastSeenAt: t2 + 5,
+        lastVisitAt: t1,
+      });
+      expect(await r.users.seen(999, t2, VISIT_GAP_MS)).toBeUndefined();
+      // An imported member's first visit here follows their last one on the old board.
+      const old = await r.users.create({ username: "old", email: null, lastSeenAt: 5 * HOUR });
+      expect((await r.users.seen(old.id, t0, VISIT_GAP_MS))?.lastVisitAt).toBe(5 * HOUR);
+    });
+
+    it("starts a new visit with its first request, and keeps the boundary during it (#143)", async () => {
+      const u = await r.users.create({ username: "Ola", email: null });
+      const t0 = 1_000_000_000;
+      const { token } = await startSession(r, u.id, { userAgent: "phone", ip: "" }, t0);
+      const pc = await startSession(r, u.id, { userAgent: "pc", ip: "" }, t0 + 60_000);
+      const left = t0 + 2 * SESSION_TOUCH_MS;
+      await resolveSession(r, token, left);
+      const back = left + VISIT_GAP_MS + 1;
+      expect((await resolveSession(r, token, back))?.user).toMatchObject({
+        lastSeenAt: back,
+        lastVisitAt: left,
+      });
+      // The other device, and signing in again, belong to the same visit.
+      expect((await resolveSession(r, pc.token, back + 1000))?.user.lastVisitAt).toBe(left);
+      await startSession(r, u.id, { userAgent: "tablet", ip: "" }, back + 2000);
+      expect((await r.users.get(u.id))?.lastVisitAt).toBe(left);
+      for (let t = back; t < back + 3 * VISIT_GAP_MS; t += SESSION_TOUCH_MS)
+        expect((await resolveSession(r, token, t))?.user.lastVisitAt).toBe(left);
     });
 
     it("ends sessions of users who are no longer active, and purges expired ones", async () => {

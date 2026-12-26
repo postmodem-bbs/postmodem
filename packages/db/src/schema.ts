@@ -45,6 +45,7 @@ export interface UsersTable {
   status: string;
   createdAt: number;
   lastSeenAt: number | null;
+  lastVisitAt: number | null;
   postCount: number;
   rankId: number | null;
   signatureSource: string;

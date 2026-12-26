@@ -32,6 +32,7 @@ import {
   type Repositories,
   type Role,
   rootPath,
+  SEARCH_RESULTS_MAX,
   type Session,
   type Smiley,
   SORTABLE_KEY,
@@ -45,9 +46,6 @@ import {
   type UserStatus,
 } from "@postmodem/core";
 import { type ExpressionBuilder, type Insertable, type Kysely, type Selectable, sql } from "kysely";
-
-/** Search results are counted (and paged) up to this many, as phpBB2 did. */
-export const SEARCH_RESULTS_MAX = 1000;
 
 import { fieldStore } from "./platform.ts";
 import type {
@@ -278,6 +276,7 @@ const toUser = (r: Selectable<UsersTable>): User => ({
   status: r.status as UserStatus,
   createdAt: n(r.createdAt),
   lastSeenAt: r.lastSeenAt === null ? null : n(r.lastSeenAt),
+  lastVisitAt: r.lastVisitAt === null ? null : n(r.lastVisitAt),
   postCount: n(r.postCount),
   rankId: r.rankId,
   signatureSource: r.signatureSource,
@@ -643,6 +642,39 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
       return rows.map(toTopic);
     },
+    async unanswered(nodeIds, limit) {
+      if (!nodeIds.length) return [];
+      const rows = await db
+        .selectFrom("topics")
+        .selectAll()
+        // Literals, the same as in the index topics_unanswered (0028): with bound values SQLite
+        // can't tell that the partial index covers them.
+        .where(sql<boolean>`reply_count = 0 and moved_to_topic_id is null and visibility = 'core:public'`)
+        .where("lastPostAt", "is not", null)
+        // The plus keeps SQLite from going forum by forum and sorting: with it, the partial index
+        // gives the latest topics in order, and reading stops at the limit.
+        .where(sql<boolean>`+node_id in (${sql.join(nodeIds)})`)
+        .orderBy("lastPostAt", "desc")
+        .orderBy("id", "desc")
+        .limit(limit)
+        .execute();
+      return rows.map(toTopic);
+    },
+    async activeSince(nodeIds, since, limit) {
+      if (!nodeIds.length) return [];
+      const rows = await db
+        .selectFrom("topics")
+        .selectAll()
+        .where("nodeId", "in", nodeIds)
+        .where("visibility", "in", PUBLIC)
+        .where("movedToTopicId", "is", null)
+        .where("lastPostAt", ">=", since)
+        .orderBy("lastPostAt", "desc")
+        .orderBy("id", "desc")
+        .limit(limit)
+        .execute();
+      return rows.map(toTopic);
+    },
     async recount(id) {
       const visible = db.selectFrom("posts").where("topicId", "=", id).where("visibility", "in", PUBLIC);
       const count = await visible.select((eb) => eb.fn.countAll().as("c")).executeTakeFirstOrThrow();
@@ -936,6 +968,16 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
       return rows.map(toPost);
     },
+    async headings(ids) {
+      if (!ids.length) return [];
+      const rows = await db
+        .selectFrom("posts")
+        .leftJoin("users", "users.id", "posts.authorId")
+        .select(["posts.id", "posts.subject", "posts.authorName", "users.username"])
+        .where("posts.id", "in", ids)
+        .execute();
+      return rows.map((r) => ({ id: r.id, subject: r.subject, author: r.username || r.authorName }));
+    },
     async lastByAuthor(authorId) {
       const r = await db
         .selectFrom("posts")
@@ -962,6 +1004,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           status: input.status ?? "active",
           createdAt: input.createdAt ?? Date.now(),
           lastSeenAt: input.lastSeenAt ?? null,
+          lastVisitAt: null,
           postCount: input.postCount ?? 0,
           rankId: input.rankId ?? null,
           signatureSource: input.signatureSource ?? "",
@@ -1091,6 +1134,33 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       const user = await users.get(id);
       if (!user) throw new Error(`user ${id} does not exist`);
       return user;
+    },
+    async seen(id, now, gap) {
+      // Both columns are set from the row as it was, so a second caller finds the visit started.
+      await db
+        .updateTable("users")
+        .set({
+          lastVisitAt: sql<
+            number | null
+          >`case when last_visit_at is null or last_seen_at <= ${now - gap} then last_seen_at else last_visit_at end`,
+          lastSeenAt: now,
+        })
+        .where("id", "=", id)
+        // A request still under way when the account is deleted must not write to it again.
+        .where("status", "!=", "deleted")
+        .where((eb) => eb.or([eb("lastSeenAt", "is", null), eb("lastSeenAt", "<", now)]))
+        .execute();
+      const r = await db
+        .selectFrom("users")
+        .select(["lastSeenAt", "lastVisitAt"])
+        .where("id", "=", id)
+        .executeTakeFirst();
+      return (
+        r && {
+          lastSeenAt: r.lastSeenAt === null ? null : n(r.lastSeenAt),
+          lastVisitAt: r.lastVisitAt === null ? null : n(r.lastVisitAt),
+        }
+      );
     },
     async list(q) {
       const base = db.selectFrom("users").where("origin", "=", "local").where("status", "=", "active");
@@ -2012,46 +2082,63 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       await db.deleteFrom("searchMeta").execute();
     },
     async query(q) {
-      const terms = q.terms.filter((t) => /^[a-z0-9]+$/.test(t));
-      if (!terms.length || !q.nodeIds.length) return paginate([], 0, q.page);
+      if (!q.nodeIds.length) return [];
+      const integer = (value: number) => {
+        if (!Number.isSafeInteger(value)) throw new Error("invalid search value");
+        return value;
+      };
       // Only folded [a-z0-9] words reach here, so the match expressions can't be injected.
-      const match = sqlite
-        ? sql`m.post_id in (select rowid from search_fts where search_fts match ${terms.map((t) => `"${t}"*`).join(" ")})`
-        : sql`m.document @@ to_tsquery('simple', ${terms.map((t) => `${t}:*`).join(" & ")})`;
+      const terms = q.terms.filter((t) => /^[a-z0-9]+$/.test(t));
+      // Dropping a bad term must not turn a search by words into one by author alone.
+      if (!terms.length && (q.terms.length || q.authorId == null)) return [];
+      const any = q.match === "any";
+      const match = !terms.length
+        ? sql`p.author_id = ${integer(q.authorId!)}`
+        : sqlite
+          ? sql`m.post_id in (select rowid from search_fts where search_fts match ${terms.map((t) => `"${t}"*`).join(any ? " OR " : " ")})`
+          : sql`m.document @@ to_tsquery('simple', ${terms.map((t) => `${t}:*`).join(any ? " | " : " & ")})`;
+      // By author alone the board's own table answers; by words, the index.
+      const from = terms.length
+        ? sql`search_meta m
+          join posts p on p.id = m.post_id and p.topic_id = m.topic_id
+          join topics t on t.id = p.topic_id and t.node_id = m.node_id`
+        : sql`posts p join topics t on t.id = p.topic_id`;
+      const source = terms.length ? "m" : "p";
       const fields = {
-        authorId: "m.author_id",
-        topicId: "m.topic_id",
-        postId: "m.post_id",
-        createdAt: "m.created_at",
+        authorId: `${source}.author_id`,
+        topicId: `${source}.topic_id`,
+        postId: terms.length ? "m.post_id" : "p.id",
+        createdAt: `${source}.created_at`,
       };
       const operators = { eq: sql`=`, gte: sql`>=`, lte: sql`<=` };
-      const filters = (q.filters ?? []).map(({ field, op, value }) => {
-        if (!Object.hasOwn(fields, field) || !Object.hasOwn(operators, op) || !Number.isSafeInteger(value))
+      const conditions = [
+        ...(q.filters ?? []),
+        ...(terms.length && q.authorId != null
+          ? [{ field: "authorId", op: "eq", value: q.authorId } as const]
+          : []),
+        ...(q.since !== undefined ? [{ field: "createdAt", op: "gte", value: q.since } as const] : []),
+      ].map(({ field, op, value }) => {
+        if (!Object.hasOwn(fields, field) || !Object.hasOwn(operators, op))
           throw new Error("invalid search filter");
-        return sql`and ${sql.ref(fields[field])} ${operators[op]} ${value}`;
+        return sql`and ${sql.ref(fields[field])} ${operators[op]} ${integer(value)}`;
       });
-      const base = sql`from search_meta m
-        join posts p on p.id = m.post_id and p.topic_id = m.topic_id and p.visibility = 'core:public'
-        join topics t on t.id = p.topic_id and t.visibility = 'core:public'
-          and t.moved_to_topic_id is null and t.node_id = m.node_id
-        where ${match} and t.node_id in (${sql.join(q.nodeIds)}) ${sql.join(filters, sql` `)}
-        ${q.authorId != null ? sql`and m.author_id = ${q.authorId}` : sql``}`;
-      // Like phpBB2, results stop at SEARCH_RESULTS_MAX: counting 50,000 matches costs more
-      // than anyone reads. The count says "more" with SEARCH_RESULTS_MAX + 1.
-      const total = await sql<{
-        c: number;
-      }>`select count(*) as c from (select 1 ${base} limit ${SEARCH_RESULTS_MAX + 1}) x`.execute(db);
-      // "pid", not post_id: the CamelCasePlugin renames result columns of raw queries too.
-      const rows = await sql<{
-        pid: number;
-      }>`select m.post_id as pid ${base} order by m.created_at desc, m.post_id desc limit ${q.page.perPage} offset ${offset(q.page)}`.execute(
-        db,
-      );
-      return paginate(
-        rows.rows.map((r) => Number(r.pid)),
-        n(total.rows[0]?.c ?? 0),
-        q.page,
-      );
+      // Like phpBB2, a search covers SEARCH_RESULTS_MAX posts: 50,000 matches cost more than
+      // anyone reads. One row over the limit says "more". The short names are there because the
+      // CamelCasePlugin renames the result columns of raw queries too.
+      const { rows } = await sql<{ pid: number; tid: number; nid: number; at: number }>`
+        select p.id as pid, p.topic_id as tid, t.node_id as nid, p.created_at as at
+        from ${from}
+        where ${match} and p.visibility = 'core:public' and t.visibility = 'core:public'
+          and t.moved_to_topic_id is null and t.node_id in (${sql.join(q.nodeIds)})
+          ${sql.join(conditions, sql` `)}
+        order by ${sql.ref(fields.createdAt)} desc, ${sql.ref(fields.postId)} desc
+        limit ${SEARCH_RESULTS_MAX + 1}`.execute(db);
+      return rows.map((r) => ({
+        postId: n(r.pid),
+        topicId: n(r.tid),
+        nodeId: n(r.nid),
+        createdAt: n(r.at),
+      }));
     },
   };
 

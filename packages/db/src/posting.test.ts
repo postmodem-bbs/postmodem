@@ -411,7 +411,12 @@ describe.each(testEngines())("posting on %s", (engine) => {
     );
     await r.watches.watch(bob.id, t.topic.id);
     await r.credentials.set(bob.id, "argon2id", "x");
-    await r.users.update(bob.id, { email: "bob@example.org", signatureSource: "sig" });
+    await r.users.update(bob.id, {
+      email: "bob@example.org",
+      signatureSource: "sig",
+      lastSeenAt: 2,
+      lastVisitAt: 1,
+    });
 
     await deleteAccount(r, (await r.users.get(bob.id))!, { posts: "keep", deletedName: "Deleted user" });
     expect(await r.users.get(bob.id)).toMatchObject({
@@ -419,7 +424,10 @@ describe.each(testEngines())("posting on %s", (engine) => {
       email: null,
       status: "deleted",
       signatureSource: "",
+      lastVisitAt: null,
     });
+    // Nor does a request that was under way bring it back (#143).
+    expect(await r.users.seen(bob.id, Date.now(), 1)).toEqual({ lastSeenAt: 2, lastVisitAt: null });
     expect(await r.credentials.get(bob.id)).toBeUndefined();
     expect(await r.watches.topicsOf(bob.id)).toEqual([]);
     expect(await r.messages.allFor(bob.id)).toEqual([]);

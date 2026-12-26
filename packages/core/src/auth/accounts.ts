@@ -127,6 +127,8 @@ export const SESSION_IDLE_MS = 30 * 24 * 3600_000;
 export const SESSION_ABSOLUTE_MS = 90 * 24 * 3600_000;
 /** Activity is written at most this often, not on every request. */
 export const SESSION_TOUCH_MS = 5 * 60_000;
+/** A visit ends after this long without activity (phpBB2's session_length; ADR 0034). */
+export const VISIT_GAP_MS = 60 * 60_000;
 
 export async function startSession(
   repos: Repositories,
@@ -145,7 +147,7 @@ export async function startSession(
     ip: meta.ip.slice(0, 64),
   };
   await repos.sessions.create(session);
-  await repos.users.update(userId, { lastSeenAt: now });
+  await repos.users.seen(userId, now, VISIT_GAP_MS);
   return { token, session };
 }
 
@@ -172,7 +174,8 @@ export async function resolveSession(
   if (now - session.lastSeenAt >= SESSION_TOUCH_MS) {
     const expiresAt = Math.min(now + SESSION_IDLE_MS, session.createdAt + SESSION_ABSOLUTE_MS);
     await repos.sessions.touch(session.id, now, expiresAt);
-    await repos.users.update(user.id, { lastSeenAt: now });
+    // This request already belongs to the new visit, if one starts here.
+    Object.assign(user, await repos.users.seen(user.id, now, VISIT_GAP_MS));
     Object.assign(session, { lastSeenAt: now, expiresAt });
   }
   return { session, user };
