@@ -1,6 +1,7 @@
 # ADR 0021 — Database-backed search provider v0
 
-- Status: accepted · records the decision shipped in 0.1.0
+- Status: accepted · records the decision shipped in 0.1.0 · [ADR 0034](0034-search-any-word-order-and-shortcuts.md)
+  proposes to amend it (any word, a chosen order)
 
 ## Context
 
