@@ -26,6 +26,7 @@ import {
   savePruning,
   scheduleDuePruning,
   setTopicType,
+  splitTopic,
   type User,
   viewerFor,
 } from "@postmodem/core";
@@ -89,20 +90,28 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
     }
     await r.topics.recount(t.id);
     await r.nodes.recount(t.nodeId);
+    await untouchedSince(t.id, times.at(-1) ?? t.createdAt);
     return t.id;
   }
+  /** As if the topic was last changed then. Changes made in a test itself come after NOW. */
+  const untouchedSince = (id: number, updatedAt = OLD) =>
+    db.kysely.updateTable("topics").set({ updatedAt }).where("id", "=", id).execute();
   const payload = (over: Partial<PrunePayload> = {}): PrunePayload => ({
     nodeId: forum.id,
     days: 30,
     before: BEFORE,
     actorId: mod.id,
     scheduled: false,
+    destination: null,
     ...over,
   });
   const preview = async (hooks?: ContentHooks) =>
-    previewPrune(r, { nodeId: forum.id, before: BEFORE, page: ALL }, hooks);
+    previewPrune(r, { nodeId: forum.id, days: 30, before: BEFORE, page: ALL }, hooks);
   const previewIds = async () => (await preview()).items.map((t) => t.id);
   const visibility = async (id: number) => (await r.topics.get(id))?.visibility;
+  /** What the schedule would take now: old topics, changed lately or not. */
+  const oldIds = async () =>
+    (await r.topics.prunable({ nodeId: forum.id, before: BEFORE }, ALL)).items.map((t) => t.id);
   const pruned = async () => (await r.audit.recent(500)).filter((e) => e.action === "moderation.pruned");
   /** Queued jobs, taken off the queue. */
   async function jobs() {
@@ -211,6 +220,7 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
     // A post a moderator deleted already left its author's count.
     const removed = (await r.posts.allInTopic(second))[1]!;
     await deletePost(r, await perms(mod), mod, removed.id);
+    await untouchedSince(second);
     const kept = await topic("fresh", [NOW - 1], { authors: [ann] });
     const count = async (u: User) => (await r.users.get(u.id))?.postCount;
     expect([await count(ann), await count(bob)]).toEqual([3, 2]);
@@ -243,7 +253,208 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
     const id = await topic("t", [OLD, NOW - DAY]);
     expect(await previewIds()).toEqual([]);
     await deletePost(r, await perms(mod), mod, (await r.posts.allInTopic(id))[1]!.id);
+    expect(await oldIds()).toEqual([id]);
+    await untouchedSince(id);
     expect(await previewIds()).toEqual([id]);
+  });
+
+  describe("by hand, leaves a topic the list didn't have", () => {
+    const cases: [
+      string,
+      () => Promise<{ id: number | (() => Promise<number>); change: () => Promise<unknown> }>,
+    ][] = [
+      [
+        "moved in",
+        async () => {
+          const id = await topic("t", [OLD], { nodeId: other.id });
+          return {
+            id,
+            change: async () =>
+              moveTopic(r, await perms(mod), mod, id, forum.id, { shadow: false, reason: "" }),
+          };
+        },
+      ],
+      [
+        "no longer sticky",
+        async () => {
+          const id = await topic("t", [OLD], { type: "sticky" });
+          return { id, change: async () => setTopicType(r, await perms(mod), mod, id, "normal", "") };
+        },
+      ],
+      [
+        "restored",
+        async () => {
+          const id = await topic("t", [OLD], { visibility: "trash-bin:trashed" });
+          return { id, change: () => r.topics.setVisibility(id, "core:public") };
+        },
+      ],
+      [
+        "whose new reply was deleted",
+        async () => {
+          const id = await topic("t", [OLD, NOW - DAY]);
+          const last = (await r.posts.allInTopic(id))[1]!;
+          return { id, change: async () => deletePost(r, await perms(mod), mod, last.id) };
+        },
+      ],
+      [
+        "split from another",
+        async () => {
+          const from = await topic("t", [OLD, OLD + 1, NOW - DAY]);
+          const postIds = [(await r.posts.allInTopic(from))[1]!.id];
+          return {
+            id: async () => (await oldIds())[0]!,
+            change: async () =>
+              splitTopic(r, await perms(mod), mod, { topicId: from, postIds, title: "Split", reason: "" }),
+          };
+        },
+      ],
+      [
+        "whose poll was removed",
+        async () => {
+          const id = await topic("t", [OLD]);
+          const poll = await r.polls.create({
+            topicId: id,
+            question: "?",
+            startsAt: OLD,
+            endsAt: null,
+            hideResults: false,
+            options: [{ position: 1, text: "x", votes: 0 }],
+          });
+          return { id, change: () => r.polls.remove(poll.id) };
+        },
+      ],
+    ];
+    it.each(cases)("%s", async (_, prepare) => {
+      const plain = await topic("plain", [OLD]);
+      await topic("other", [NOW], { nodeId: other.id });
+      const { id, change } = await prepare();
+      expect(await previewIds()).toEqual([plain]);
+      await untouchedSince(plain, NOW - 1);
+      await change();
+      const late = (await oldIds()).filter((t) => t !== plain);
+      expect(late).toHaveLength(1); // old enough: only the list keeps it
+      if (typeof id === "number") expect(late).toEqual([id]);
+      expect(await previewIds()).toEqual([plain]);
+      expect(await runAll(payload())).toBe(1);
+      expect(await visibility(plain)).toBe("core:deleted");
+      expect(await visibility(late[0]!)).toBe("core:public");
+      expect((await pruned()).flatMap((e) => e.details.topicIds)).toEqual([plain]);
+      // The schedule judges by age alone.
+      await savePruning(r, { nodeId: forum.id, enabled: true, days: 30, everyDays: 7, actorId: mod.id }, NOW);
+      expect(await pruneBatch(r, payload({ actorId: null, scheduled: true }))).toBe(1);
+      expect(await visibility(late[0]!)).toBe("core:deleted");
+    });
+  });
+
+  it("every page of a list agrees with the run, whatever changed since", async () => {
+    const ids: number[] = [];
+    for (let i = 0; i < 30; i++) ids.push(await topic(`t${i}`, [OLD + i]));
+    const late = await topic("late", [OLD - 5], { nodeId: other.id });
+    await moveTopic(r, await perms(mod), mod, late, forum.id, { shadow: false, reason: "" });
+    const seen: number[] = [];
+    for (const page of [1, 2, 3]) {
+      const list = await previewPrune(
+        r,
+        { nodeId: forum.id, days: 30, before: BEFORE, page: { page, perPage: 12 } },
+        undefined,
+      );
+      expect(list).toMatchObject({ total: 30, posts: 30 });
+      seen.push(...list.items.map((t) => t.id));
+    }
+    expect(seen).toEqual(ids);
+    await runAll(payload());
+    expect((await pruned()).flatMap((e) => e.details.topicIds)).toEqual(ids);
+  });
+
+  it("neither lists nor takes a topic changed in the millisecond the list was made", async () => {
+    const id = await topic("t", [OLD]);
+    await untouchedSince(id, NOW);
+    expect(await previewIds()).toEqual([]);
+    expect(await pruneBatch(r, payload())).toBe(0);
+    await untouchedSince(id, NOW - 1);
+    expect(await previewIds()).toEqual([id]);
+  });
+
+  describe("by hand, stops when topics would go elsewhere than confirmed", () => {
+    const toOther: ContentHooks = {
+      beforeDelete: async () => ({ nodeId: other.id, visibility: "trash-bin:trashed" }),
+    };
+    const stops = async (over: Partial<PrunePayload>, hooks: ContentHooks | undefined, details: object) => {
+      const read = async () => [
+        (await preview()).items,
+        await r.nodes.get(forum.id),
+        await r.users.get(ann.id),
+      ];
+      const before = await read();
+      const entries = (await pruned()).length;
+      expect(await pruneBatch(r, payload(over), hooks)).toBe(0);
+      expect(await read()).toEqual(before);
+      expect(await jobs()).toEqual([]);
+      expect(await pruned()).toHaveLength(entries);
+      expect((await r.audit.recent(1))[0]).toMatchObject({
+        actorId: mod.id,
+        action: "moderation.prune-stopped",
+        targetId: String(forum.id),
+        details: { reason: "destination-changed", days: 30, before: BEFORE, ...details },
+      });
+    };
+
+    it("told a forum, would now delete; told deleted, would now move; told nothing", async () => {
+      await topic("one", [OLD]);
+      await stops({ destination: other.id }, undefined, { confirmed: other.id, found: null });
+      await stops({ destination: null }, toOther, { confirmed: null, found: other.id });
+      await stops({ destination: undefined }, undefined, { found: null });
+      expect(await pruneBatch(r, payload({ destination: other.id }), toOther)).toBe(1);
+    });
+
+    it("undoes a batch whose second topic differs, and keeps the batches before it", async () => {
+      for (let i = 0; i < 52; i++) await topic(`t${i}`, [OLD]);
+      let calls = 0;
+      const hooks: ContentHooks = {
+        beforeDelete: async () =>
+          ++calls === 52 ? undefined : { nodeId: other.id, visibility: "trash-bin:trashed" },
+      };
+      expect(await pruneBatch(r, payload({ destination: other.id }), hooks)).toBe(50);
+      expect(await jobs()).toHaveLength(1);
+      await stops({ destination: other.id }, hooks, { confirmed: other.id, found: null });
+      expect((await preview()).total).toBe(2);
+    });
+
+    it("a schedule promised nobody a destination, and goes on", async () => {
+      await topic("one", [OLD]);
+      await savePruning(r, { nodeId: forum.id, enabled: true, days: 30, everyDays: 7, actorId: mod.id }, NOW);
+      expect(await pruneBatch(r, payload({ actorId: null, scheduled: true }), toOther)).toBe(1);
+    });
+  });
+
+  it("locks the forum before the authors, as a reply does", async () => {
+    const calls: string[] = [];
+    const recorded = (repos: Repositories): Repositories => ({
+      ...repos,
+      nodes: {
+        ...repos.nodes,
+        recount: (id) => {
+          calls.push(`forum ${id}`);
+          return repos.nodes.recount(id);
+        },
+      },
+      users: {
+        ...repos.users,
+        adjustPostCount: (id, by) => {
+          calls.push(`author ${id}`);
+          return repos.users.adjustPostCount(id, by);
+        },
+      },
+      transaction: (fn) => repos.transaction((tx) => fn(recorded(tx))),
+    });
+    const order = [`forum ${forum.id}`, `author ${ann.id}`, `author ${bob.id}`];
+    const one = await topic("one", [OLD, OLD], { authors: [bob, ann] });
+    await topic("two", [OLD, OLD], { authors: [bob, ann] });
+    expect((await deleteTopic(recorded(r), await perms(mod), mod, one, "")).ok).toBe(true);
+    expect(calls).toEqual(order);
+    calls.length = 0;
+    expect(await pruneBatch(recorded(r), payload())).toBe(1);
+    expect(calls).toEqual(order);
   });
 
   it("respects what happened between the preview and the run", async () => {
@@ -330,7 +541,7 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
         return { nodeId: other.id, visibility: "trash-bin:trashed" };
       },
     };
-    await expect(pruneBatch(r, payload(), hooks)).rejects.toThrow("boom");
+    await expect(pruneBatch(r, payload({ destination: other.id }), hooks)).rejects.toThrow("boom");
     expect(calls).toBe(2);
     expect([await r.topics.getMany(ids), await r.nodes.get(forum.id), await r.nodes.get(other.id)]).toEqual(
       before,
@@ -355,7 +566,7 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
     expect(await r.audit.recent(10)).toEqual([]);
     expect(asked).toBe(1);
     // Nothing to take: nothing to ask.
-    await previewPrune(r, { nodeId: other.id, before: BEFORE, page: ALL }, hooks);
+    await previewPrune(r, { nodeId: other.id, days: 30, before: BEFORE, page: ALL }, hooks);
     expect(asked).toBe(1);
   });
 
@@ -363,7 +574,15 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
     const ask = (over: object) =>
       requestPrune(
         r,
-        { nodeId: forum.id, days: 30, before: BEFORE, topics: 1, actorId: mod.id, ...over },
+        {
+          nodeId: forum.id,
+          days: 30,
+          before: BEFORE,
+          topics: 1,
+          destination: null,
+          actorId: mod.id,
+          ...over,
+        },
         NOW,
       );
     for (const days of [0, -1, 1.5, Number.NaN, 36_501]) expect(await ask({ days })).toBe("days");
@@ -380,7 +599,7 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
       actorId: mod.id,
       action: "node.prune-requested",
       targetId: String(forum.id),
-      details: { days: 30, before: BEFORE, topics: 1 },
+      details: { days: 30, before: BEFORE, topicsWhenConfirmed: 1, destination: null },
     });
   });
 

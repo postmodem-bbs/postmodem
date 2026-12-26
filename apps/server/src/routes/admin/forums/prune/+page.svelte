@@ -15,7 +15,7 @@
   const wrong = $derived(form && "errors" in form ? form.errors : null);
   const problem = $derived(form && "error" in form ? form.error : null);
   const typed = $derived(refused?.values ?? data.rule);
-  const running = $derived(data.started && !problem && !!preview?.total);
+  const running = $derived(data.started && !problem && !!preview?.total && !preview.stopped);
 </script>
 
 <svelte:head><title>{t("admin-prune")} · {data.forum.title} · {data.boardName}</title></svelte:head>
@@ -49,6 +49,9 @@
     {#if problem && problem !== "confirm"}
       <p class="form-error" role="alert">{t(problem === "nothing" ? "admin-prune-none" : `admin-prune-error-${problem}`)}</p>
     {/if}
+    {#if preview.total && preview.stopped && !problem}
+      <p class="form-error" role="alert">{t("admin-prune-stopped")}</p>
+    {/if}
     {#if running}
       <p class="notice" role="status">{t("admin-prune-started")} {t("admin-prune-left", { count: preview.total })}</p>
     {:else if !preview.total}
@@ -74,7 +77,7 @@
         total={preview.total}
         perPage={preview.perPage}
         start={preview.start}
-        href={(s) => `${here}${listed}${data.started ? "&started=1" : ""}${s ? `&start=${s}` : ""}`}
+        href={(s) => `${here}${listed}${data.started ? `&to=${preview.to}&started=1` : ""}${s ? `&start=${s}` : ""}`}
         {t}
       />
     {/if}
@@ -82,6 +85,7 @@
       <form method="POST" action={`?/prune&forum=${data.forum.id}${listed}`} class="form">
         <input type="hidden" name="days" value={preview.days} />
         <input type="hidden" name="before" value={preview.before} />
+        <input type="hidden" name="to" value={preview.to} />
         <label class="check">
           <input
             type="checkbox"

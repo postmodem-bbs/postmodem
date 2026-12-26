@@ -1007,7 +1007,9 @@ admin-prune-hidden = Nie masz dostępu do czytania tego forum, więc tytuły są
 admin-prune-error-days = Podaj liczbę całkowitą od 1 do 36 500.
 admin-prune-error-expired = Ta lista jest nieaktualna. Sprawdź ją ponownie i potwierdź.
 admin-prune-error-confirm = Zaznacz pole, żeby potwierdzić.
+admin-prune-error-destination = Odkąd widzisz tę listę, zmieniło się miejsce, do którego trafią tematy. Sprawdź je poniżej i potwierdź ponownie.
 admin-prune-error-not-found = Tego forum już nie ma.
+admin-prune-stopped = Czyszczenie zostaje przerwane: po potwierdzeniu zmieniło się miejsce, do którego trafią tematy. Sprawdź je poniżej i potwierdź ponownie.
 
 ip-logging-title = Historia adresów IP
 ip-logging-address = Adres IP

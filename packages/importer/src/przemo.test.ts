@@ -10,6 +10,7 @@ import {
   evaluate,
   GUEST,
   loadSnapshot,
+  previewPrune,
   type Repositories,
   scheduleDuePruning,
   viewerFor,
@@ -426,6 +427,21 @@ describe.skipIf(!URL || !MANIFEST).each(testEngines())("Przemo fixture import (%
       );
       expect(can(adminViewer, "node.read"), `admin reads forum ${f.id}`).toBe(true);
     }
+  });
+
+  it("leaves every old topic for pruning by hand to list (#145)", async () => {
+    // A list leaves out what changed after it was made; importing comes before any list.
+    await new Promise((done) => setTimeout(done, 5));
+    const days = 1;
+    const before = Date.now() - days * 86_400_000;
+    let listed = 0;
+    for (const { id: nodeId } of manifest.forums) {
+      const page = { page: 1, perPage: 1 };
+      const { total } = await previewPrune(r, { nodeId, days, before, page });
+      expect(total).toBe((await r.topics.prunable({ nodeId, before }, page)).total);
+      listed += total;
+    }
+    expect(listed).toBeGreaterThan(0);
   });
 
   it("is resumable: running again imports nothing twice", async () => {

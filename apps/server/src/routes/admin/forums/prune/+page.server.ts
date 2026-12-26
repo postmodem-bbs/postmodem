@@ -34,6 +34,9 @@ function readCutoff(value: Field, days: number, now: number): number | null {
   return freshCutoff(Number(value), days, now) ? Number(value) : null;
 }
 
+/** Where topics go, as the page and its form write it: a forum's id, or "" for deleted. */
+const written = (destination: number | null) => (destination === null ? "" : String(destination));
+
 /** What was typed, to show it again next to the message. */
 const typed = (value: Field) => (typeof value === "string" ? value.slice(0, 20) : "");
 
@@ -69,7 +72,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const list = (start: number) =>
     previewPrune(
       repos,
-      { nodeId: forum.id, before, page: { page: start / PER_PAGE + 1, perPage: PER_PAGE } },
+      { nodeId: forum.id, days, before, page: { page: start / PER_PAGE + 1, perPage: PER_PAGE } },
       ctx.packages.contentHooks(),
     );
   // A run in progress shortens the list, so the page asked for may be gone.
@@ -93,6 +96,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       perPage: PER_PAGE,
       readable,
       destination: destination?.title ?? null,
+      to: written(found.destination),
+      // The run this page follows stops: its topics would go elsewhere than confirmed.
+      stopped: page.started && url.searchParams.get("to") !== written(found.destination),
       topics: readable
         ? found.items.map((topic) => ({
             id: topic.id,
@@ -139,7 +145,7 @@ export const actions: Actions = {
   },
   prune: async (event) => {
     const { admin, forum, form, ctx } = await guarded(event);
-    const refuse = (problem: PruningProblem | "confirm" | "nothing") =>
+    const refuse = (problem: PruningProblem | "confirm" | "nothing" | "destination") =>
       fail(400, { action: "prune" as const, error: problem });
     const days = readDays(form.get("days"));
     if (days === null) return refuse("days");
@@ -147,17 +153,27 @@ export const actions: Actions = {
     if (before === null) return refuse("expired");
     if (form.get("confirm") !== "on") return refuse("confirm");
     const { repos } = ctx.db;
-    const { total } = await repos.topics.prunable(forum.id, before, { page: 1, perPage: 1 });
+    const { total, destination } = await previewPrune(
+      repos,
+      { nodeId: forum.id, days, before, page: { page: 1, perPage: 1 } },
+      ctx.packages.contentHooks(),
+    );
     if (!total) return refuse("nothing");
+    // Only compared: where topics go is always what the server finds.
+    if (form.get("to") !== written(destination)) return refuse("destination");
     const problem = await requestPrune(repos, {
       nodeId: forum.id,
       days,
       before,
       topics: total,
+      destination,
       actorId: admin.id,
     });
     if (problem) return refuse(problem);
     ctx.worker.nudge();
-    redirect(303, `/admin/forums/prune?forum=${forum.id}&days=${days}&before=${before}&started=1`);
+    redirect(
+      303,
+      `/admin/forums/prune?forum=${forum.id}&days=${days}&before=${before}&to=${written(destination)}&started=1`,
+    );
   },
 };

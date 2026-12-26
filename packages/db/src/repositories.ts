@@ -27,6 +27,7 @@ import {
   type PostOptions,
   type PrivateMessage,
   type ProfileField,
+  type PrunableTopics,
   type PruningRule,
   planMove,
   type Rank,
@@ -516,9 +517,10 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
 
   /**
    * The topics pruning takes (#145): one condition for the preview and the run. `type = 'normal'`
-   * keeps stickies and announcements, and any type a package adds.
+   * keeps stickies and announcements, and any type a package adds. A change in the very millisecond
+   * the list was made counts as later: such a topic is neither listed nor taken.
    */
-  const prunableTopics = (nodeId: Id, before: number) =>
+  const prunableTopics = ({ nodeId, before, unchangedSince }: PrunableTopics) =>
     db
       .selectFrom("topics")
       .where("nodeId", "=", nodeId)
@@ -526,6 +528,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       .where("type", "=", "normal")
       .where("movedToTopicId", "is", null)
       .where(sql<number>`coalesce(last_post_at, topics.created_at)`, "<", before)
+      .$if(unchangedSince !== undefined, (q) => q.where("updatedAt", "<", unchangedSince!))
       .where((eb) =>
         eb.not(
           eb.exists(eb.selectFrom("polls").select("polls.id").whereRef("polls.topicId", "=", "topics.id")),
@@ -684,6 +687,8 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           firstPostId: first?.id ?? null,
           lastPostId: last?.id ?? null,
           lastPostAt: last ? n(last.createdAt) : null,
+          // A deleted reply or a split can make a topic old at once: pruning must see that (#145).
+          updatedAt: Date.now(),
         })
         .where("id", "=", id)
         .execute();
@@ -737,8 +742,8 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .where("id", "=", id)
         .execute();
     },
-    async prunable(nodeId, before, page) {
-      const base = prunableTopics(nodeId, before);
+    async prunable(which, page) {
+      const base = prunableTopics(which);
       const sums = await base
         .select((eb) => eb.fn.countAll().as("topics"))
         // A topic with no public post left has a reply count of 0, like one with a single post.
@@ -753,10 +758,10 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
       return { ...paginate(rows.map(toTopic), n(sums.topics), page), posts: n(sums.posts) };
     },
-    async takePrunable(nodeId, before, limit) {
+    async takePrunable(which, limit) {
       // By id: the order mergeTopics locks topics in. On Postgres the condition is checked again
       // after waiting for a row, so a topic that just got a reply isn't taken.
-      const query = prunableTopics(nodeId, before).selectAll("topics").orderBy("id").limit(limit);
+      const query = prunableTopics(which).selectAll("topics").orderBy("id").limit(limit);
       return (await (dialect === "pg" ? query.forUpdate("topics") : query).execute()).map(toTopic);
     },
   };
@@ -2239,6 +2244,12 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     async remove(pollId) {
       // Options and voters first, in one transaction, rather than relying on the cascade.
       await atomic(db, async (tx) => {
+        // Without its poll the topic can be pruned: that is a change of the topic (#145).
+        await tx
+          .updateTable("topics")
+          .set({ updatedAt: Date.now() })
+          .where("id", "in", tx.selectFrom("polls").select("topicId").where("id", "=", pollId))
+          .execute();
         await tx.deleteFrom("pollVoters").where("pollId", "=", pollId).execute();
         await tx.deleteFrom("pollOptions").where("pollId", "=", pollId).execute();
         await tx.deleteFrom("polls").where("id", "=", pollId).execute();

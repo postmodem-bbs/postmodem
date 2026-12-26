@@ -129,14 +129,21 @@ export interface TopicRepository {
    */
   insertMany(rows: (NewTopic & { id: Id })[]): Promise<void>;
   addViews(id: Id, n: number): Promise<void>;
-  /**
-   * What pruning a forum would take (#145), oldest activity first: public topics of type
-   * "normal" in the forum itself, without a poll, whose last post is older than `before`.
-   * `posts` counts the public posts in all of them.
-   */
-  prunable(nodeId: Id, before: Millis, page: PageRequest): Promise<Page<Topic> & { posts: number }>;
+  /** What pruning would take (#145), oldest activity first; `posts` counts their public posts. */
+  prunable(which: PrunableTopics, page: PageRequest): Promise<Page<Topic> & { posts: number }>;
   /** Up to `limit` of the same topics by id, locked until the transaction ends (Postgres). */
-  takePrunable(nodeId: Id, before: Millis, limit: number): Promise<Topic[]>;
+  takePrunable(which: PrunableTopics, limit: number): Promise<Topic[]>;
+}
+
+/**
+ * Public topics of type "normal" in the forum itself, without a poll, whose last post is older than
+ * `before` (#145).
+ */
+export interface PrunableTopics {
+  nodeId: Id;
+  before: Millis;
+  /** Only topics last changed (`updatedAt`) before this moment: when the admin's list was made. */
+  unchangedSince?: Millis;
 }
 
 export interface NewPost extends Partial<PostOptions> {

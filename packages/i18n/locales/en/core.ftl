@@ -982,7 +982,9 @@ admin-prune-hidden = You can't read this forum, so its titles aren't shown.
 admin-prune-error-days = Enter a whole number from 1 to 36,500.
 admin-prune-error-expired = This list is out of date. Check it again, then confirm.
 admin-prune-error-confirm = Tick the box to confirm.
+admin-prune-error-destination = Where these topics go has changed since you saw the list. Check it below, then confirm again.
 admin-prune-error-not-found = This forum is gone.
+admin-prune-stopped = Pruning stops: where these topics go has changed since you confirmed. Check it below, then confirm again.
 
 ip-logging-title = IP history
 ip-logging-address = IP address

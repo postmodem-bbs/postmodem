@@ -3,7 +3,8 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { censorWords, type Id, PRUNE_JOB, type PrunePayload } from "@postmodem/core";
+import { censorWords, enabledPackagesSetting, type Id, PRUNE_JOB, type PrunePayload } from "@postmodem/core";
+import { trashDestination } from "@postmodem/modules";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type AppContext, createContext } from "#lib/server/bootstrap.ts";
 import { actions, load } from "./+page.server.ts";
@@ -175,7 +176,7 @@ describe("the list", () => {
 
 describe("a run by hand", () => {
   it("refuses bad days, a stale or made-up cut-off, a missing tick, and an empty list", async () => {
-    const good = { days: "30", before: String(Date.now() - 30 * DAY - 1000), confirm: "on" };
+    const good = { days: "30", before: String(Date.now() - 30 * DAY - 1000), confirm: "on", to: "" };
     const refused = async (form: Record<string, string>, error: string) =>
       expect(await post("prune", form), JSON.stringify(form)).toMatchObject({ status: 400, data: { error } });
     for (const days of BAD_DAYS) await refused({ ...good, days }, "days");
@@ -200,18 +201,51 @@ describe("a run by hand", () => {
 
   it("queues exactly the list that was shown", async () => {
     const before = (await page(`forum=${forum}&days=30`)).preview!.before;
-    const answer = await post("prune", { days: "30", before: String(before), confirm: "on" });
+    const answer = await post("prune", { days: "30", before: String(before), confirm: "on", to: "" });
     expect(answer).toMatchObject({
       status: 303,
-      location: `/admin/forums/prune?forum=${forum}&days=30&before=${before}&started=1`,
+      location: `/admin/forums/prune?forum=${forum}&days=30&before=${before}&to=&started=1`,
     });
     expect((await ctx.db.repos.topics.get(topicId))?.visibility).toBe("core:public");
-    expect(await jobs()).toEqual([{ nodeId: forum, days: 30, before, actorId: user.id, scheduled: false }]);
+    expect(await jobs()).toEqual([
+      { nodeId: forum, days: 30, before, actorId: user.id, scheduled: false, destination: null },
+    ]);
     expect((await ctx.db.repos.audit.recent(1))[0]).toMatchObject({
       actorId: user.id,
       action: "node.prune-requested",
-      details: { days: 30, before, topics: 1 },
+      details: { days: 30, before, topicsWhenConfirmed: 1, destination: null },
     });
+  });
+
+  it("asks again when topics would go elsewhere than the page said, and never obeys the form", async () => {
+    const trash = (await ctx.db.repos.nodes.create({ parentId: null, kind: "forum", title: "Trash" })).id;
+    const form = { days: "30", before: String(Date.now() - 30 * DAY), confirm: "on" };
+    const refused = async (to: Record<string, string>) => {
+      expect(await post("prune", { ...form, ...to })).toMatchObject({
+        status: 400,
+        data: { error: "destination" },
+      });
+      expect(await jobs()).toEqual([]);
+    };
+    // Topics would be deleted: a forum the form names is no target.
+    for (const to of [{}, { to: String(trash) }, { to: "null" }, { to: " " }, { to: "0" }]) await refused(to);
+    await ctx.settings.set(enabledPackagesSetting, ["trash-bin"]);
+    await ctx.db.repos.fields.save("forum", forum, trashDestination.key, trash);
+    expect((await page(`forum=${forum}&days=30`)).preview).toMatchObject({
+      destination: "Trash",
+      to: String(trash),
+    });
+    for (const to of [{}, { to: "" }, { to: String(forum) }, { to: ` ${trash}` }, { to: `${trash}.0` }])
+      await refused(to);
+    expect(await post("prune", { ...form, to: String(trash) })).toMatchObject({ status: 303 });
+    expect(await jobs()).toMatchObject([{ destination: trash }]);
+  });
+
+  it("the page that follows a run says when it stops", async () => {
+    const at = async (rest: string) => (await page(`forum=${forum}&days=30${rest}`)).preview!.stopped;
+    expect(await at("")).toBe(false);
+    expect(await at("&to=&started=1")).toBe(false);
+    expect(await at("&to=5&started=1")).toBe(true);
   });
 });
 

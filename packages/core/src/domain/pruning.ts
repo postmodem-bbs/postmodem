@@ -6,12 +6,13 @@
 //   by hand: preview ──► requestPrune ──┐
 //   on a schedule: scheduleDuePruning ──┴─► job "forum.prune" ──► pruneBatch, again until none
 //
-// The cut-off is fixed when the run is asked for, so what the preview listed is the most that can
-// go. A run works in small transactions: a job's lease is two minutes and isn't renewed, and
+// The cut-off is fixed when the run is asked for. A run by hand also leaves topics that changed since
+// the list was made (moved in, no longer sticky, restored), and stops if they would go elsewhere than
+// the admin was told: what the preview listed is the most that can go. A run works in small transactions: a job's lease is two minutes and isn't renewed, and
 // SQLite serves pages from the same thread.
 import type { ContentHooks } from "./hooks.ts";
 import { removeTopics } from "./moderation.ts";
-import type { Page, PruningRule, Repositories } from "./ports.ts";
+import type { Page, PrunableTopics, PruningRule, Repositories } from "./ports.ts";
 import type { Id, Millis, Topic } from "./types.ts";
 
 export const PRUNE_JOB = "forum.prune";
@@ -32,6 +33,8 @@ export interface PrunePayload {
   /** The admin who asked; null: the schedule. */
   actorId: Id | null;
   scheduled: boolean;
+  /** By hand: the forum the admin was told topics go to, or null for deleted. */
+  destination?: Id | null;
 }
 
 export type PruningProblem = "not-found" | "days" | "expired";
@@ -47,17 +50,40 @@ export function freshCutoff(before: number, days: number, now: Millis): boolean 
   return Number.isSafeInteger(before) && before <= latest && before >= latest - PREVIEW_MS;
 }
 
+/**
+ * The topics of a list made for `days` with this cut-off, and of the run that confirms it. The cut-off
+ * says when the list was made. A topic changed since isn't on it, however old its last post is.
+ */
+const listed = (nodeId: Id, days: number, before: Millis): PrunableTopics => ({
+  nodeId,
+  before,
+  unchangedSince: before + days * DAY,
+});
+
 class Rollback extends Error {}
+
+class OtherDestination extends Error {
+  readonly found: Id | null;
+  constructor(found: Id | null) {
+    super("pruned topics would go elsewhere than confirmed");
+    this.found = found;
+  }
+}
 
 /** What would go and where to: `destination` is a forum's id, or null when topics are deleted. */
 export async function previewPrune(
   repos: Repositories,
-  input: { nodeId: Id; before: Millis; page: { page: number; perPage: number } },
+  input: { nodeId: Id; days: number; before: Millis; page: { page: number; perPage: number } },
   hooks?: ContentHooks,
 ): Promise<Page<Topic> & { posts: number; destination: Id | null }> {
-  const found = await repos.topics.prunable(input.nodeId, input.before, input.page);
+  const which = listed(input.nodeId, input.days, input.before);
+  const found = await repos.topics.prunable(which, input.page);
   let destination: Id | null = null;
-  const topic = found.items[0];
+  // The oldest topic is asked about, so every page of the list gives the same answer.
+  const topic =
+    input.page.page === 1
+      ? found.items[0]
+      : (await repos.topics.prunable(which, { page: 1, perPage: 1 })).items[0];
   const node = topic && (await repos.nodes.get(topic.nodeId));
   if (topic && node && hooks?.beforeDelete) {
     // A hook may write; a preview never does. Asked in a transaction that is always undone.
@@ -73,25 +99,36 @@ export async function previewPrune(
   return { ...found, destination };
 }
 
-/** Queues a run by hand. `topics` is how many the admin was shown, for the audit log. */
+/**
+ * Queues a run by hand. For the audit log, `topics` is how many the list held when it was confirmed:
+ * no more than the admin was shown, and fewer if some changed since. `destination` is where the admin
+ * was told they go.
+ */
 export async function requestPrune(
   repos: Repositories,
-  input: { nodeId: Id; days: number; before: Millis; topics: number; actorId: Id },
+  input: {
+    nodeId: Id;
+    days: number;
+    before: Millis;
+    topics: number;
+    destination: Id | null;
+    actorId: Id;
+  },
   now: Millis = Date.now(),
 ): Promise<PruningProblem | null> {
-  const { nodeId, days, before, topics, actorId } = input;
+  const { nodeId, days, before, topics, destination, actorId } = input;
   if (!validPruneDays(days)) return "days";
   if (!freshCutoff(before, days, now)) return "expired";
   return repos.transaction(async (r) => {
     if ((await r.nodes.get(nodeId))?.kind !== "forum") return "not-found";
-    const payload: PrunePayload = { nodeId, days, before, actorId, scheduled: false };
+    const payload: PrunePayload = { nodeId, days, before, actorId, scheduled: false, destination };
     await r.jobs.enqueue(PRUNE_JOB, payload);
     await r.audit.append({
       actorId,
       action: "node.prune-requested",
       targetType: "node",
       targetId: String(nodeId),
-      details: { days, before, topics },
+      details: { days, before, topicsWhenConfirmed: topics, destination },
     });
     return null;
   });
@@ -161,14 +198,42 @@ export async function scheduleDuePruning(repos: Repositories, now: Millis = Date
 /**
  * One batch of a run, in one transaction with its audit entry and the job for the next batch: a
  * crash leaves whole batches done or not done. Run twice, it finds only what is left. Returns how
- * many topics went.
+ * many topics went. A run by hand whose topics would now go elsewhere than confirmed ends here: the
+ * batch is undone, no other follows, and the audit log says so.
  */
 export async function pruneBatch(
   repos: Repositories,
   payload: PrunePayload,
   hooks?: ContentHooks,
 ): Promise<number> {
+  if (payload.scheduled) return takeBatch(repos, payload, hooks);
+  const { nodeId, days, before, actorId, destination } = payload;
+  const confirmed: ContentHooks = {
+    async beforeDelete(context, r) {
+      const redirect = await hooks?.beforeDelete?.(context, r);
+      const found = redirect?.nodeId ?? null;
+      if (found !== destination) throw new OtherDestination(found);
+      return redirect;
+    },
+  };
+  try {
+    return await takeBatch(repos, payload, confirmed);
+  } catch (e) {
+    if (!(e instanceof OtherDestination)) throw e;
+    await repos.audit.append({
+      actorId,
+      action: "moderation.prune-stopped",
+      targetType: "node",
+      targetId: String(nodeId),
+      details: { reason: "destination-changed", days, before, confirmed: destination, found: e.found },
+    });
+    return 0;
+  }
+}
+
+async function takeBatch(repos: Repositories, payload: PrunePayload, hooks?: ContentHooks): Promise<number> {
   const { nodeId, days, before, actorId, scheduled } = payload;
+  const which = scheduled ? { nodeId, before } : listed(nodeId, days, before);
   return repos.transaction(async (r) => {
     const node = await r.nodes.get(nodeId);
     if (node?.kind !== "forum") return 0;
@@ -179,7 +244,7 @@ export async function pruneBatch(
     }
     const topics: Topic[] = [];
     let posts = 0;
-    for (const topic of await r.topics.takePrunable(nodeId, before, BATCH_TOPICS)) {
+    for (const topic of await r.topics.takePrunable(which, BATCH_TOPICS)) {
       if (topics.length && posts + topic.replyCount + 1 > BATCH_POSTS) break;
       topics.push(topic);
       posts += topic.replyCount + 1;
@@ -207,7 +272,7 @@ export async function pruneBatch(
     }
     // Asked again rather than told from the batch's size: on Postgres a topic that got a reply
     // while we waited for it drops out, and a short batch doesn't mean the last one.
-    const left = await r.topics.prunable(nodeId, before, { page: 1, perPage: 1 });
+    const left = await r.topics.prunable(which, { page: 1, perPage: 1 });
     if (left.total) await r.jobs.enqueue(PRUNE_JOB, payload);
     return topics.length;
   });

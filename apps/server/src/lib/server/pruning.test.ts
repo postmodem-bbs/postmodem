@@ -51,17 +51,22 @@ async function topics(ctx: AppContext, count: number) {
     return ids;
   });
 }
+/** A list made in the same millisecond as the topics leaves them out. */
+const later = () => new Promise((done) => setTimeout(done, 5));
 const states = async (ctx: AppContext, ids: Id[]) => [
   ...new Set([...(await ctx.db.repos.topics.getMany(ids)).values()].map((t) => t.visibility)),
 ];
-const ask = (ctx: AppContext, count: number) =>
-  requestPrune(ctx.db.repos, {
+const ask = async (ctx: AppContext, count: number, destination: Id | null = null) => {
+  await later();
+  return requestPrune(ctx.db.repos, {
     nodeId: forumId,
     days: 30,
     before: pruneCutoff(30, Date.now()),
     topics: count,
+    destination,
     actorId: adminId,
   });
+};
 async function untilIdle(ctx: AppContext) {
   let runs = 0;
   while (await ctx.worker.runOnce()) expect(++runs).toBeLessThan(20);
@@ -108,12 +113,29 @@ it("uses a trash bin that was switched on after the worker started", async () =>
   const ids = await topics(web, 3);
   await web.settings.set(enabledPackagesSetting, ["trash-bin"]);
   await web.db.repos.fields.save("forum", forumId, trashDestination.key, trashId);
-  await ask(web, ids.length);
+  await ask(web, ids.length, trashId);
   await untilIdle(worker);
   expect(await states(web, ids)).toEqual([TRASHED]);
   expect((await web.db.repos.audit.recent(1))[0]).toMatchObject({
     action: "moderation.pruned",
     details: { trashed: 3, deleted: 0, to: [trashId] },
+  });
+});
+
+it("deletes nothing when the trash bin it was confirmed with is switched off before the run", async () => {
+  const [web] = open as [AppContext];
+  const worker = await start();
+  const ids = await topics(web, 3);
+  await web.settings.set(enabledPackagesSetting, ["trash-bin"]);
+  await web.db.repos.fields.save("forum", forumId, trashDestination.key, trashId);
+  await ask(web, ids.length, trashId);
+  await web.settings.set(enabledPackagesSetting, []);
+  expect(await untilIdle(worker)).toBe(1);
+  expect(await states(web, ids)).toEqual(["core:public"]);
+  expect((await web.db.repos.audit.recent(1))[0]).toMatchObject({
+    actorId: adminId,
+    action: "moderation.prune-stopped",
+    details: { confirmed: trashId, found: null },
   });
 });
 
