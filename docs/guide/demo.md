@@ -168,6 +168,10 @@ Use a normal window and a private window to be two people at once.
     once, and see that "Tłumacze · Translators" is still waiting for an answer. As `Kasia`, open
     that group and accept or refuse Tom. She also sees "Organizatorzy zlotu", a hidden group;
     Tom doesn't.
+22. **Pruning.** As `Admin`, **Admin** → **Forums** → "Ogłoszenia drobne · Classifieds" →
+    **Pruning** → **Show what would go**: 14 days would take the two old ads, but not the sticky
+    or Kasia's new ad. Tick the box, press **Prune** and reload: they are gone, and the
+    **Audit log** says which. Automatic pruning, below, is off until you switch it on.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

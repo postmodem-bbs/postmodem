@@ -11,6 +11,8 @@ import {
   loadSnapshot,
   packageRoleGrants,
   permissionsFor,
+  previewPrune,
+  pruneBatch,
   type Repositories,
   reply,
   Settings,
@@ -144,6 +146,99 @@ describe.each(testEngines())("first-party packages on %s", (engine) => {
       ok: true,
       topic: { nodeId: forum.id, visibility: "core:deleted" },
     });
+  });
+
+  it("pruning sends topics to the trash bin, and restoring brings them back whole (#145)", async () => {
+    const trash = await r.nodes.create({ parentId: null, kind: "forum", title: "Trash" });
+    const hooks = (await trashBin.setup!({} as never)).content;
+    const DAY = 86_400_000;
+    const before = Date.now() - 30 * DAY;
+    const old = async (title: string) => {
+      const made = await createTopic(
+        r,
+        await perms(alice),
+        alice,
+        { nodeId: forum.id, title, source: "first" },
+        { ...RULES, now: before - DAY },
+      );
+      if (!made.ok) throw new Error(made.problem);
+      return made.topic.id;
+    };
+    const first = await old("One");
+    const answer = await reply(
+      r,
+      await perms(bob),
+      bob,
+      { topicId: first, source: "second" },
+      { ...RULES, now: before - 1 },
+    );
+    expect(answer.ok).toBe(true);
+    const run = {
+      nodeId: forum.id,
+      days: 30,
+      before,
+      actorId: null,
+      scheduled: false,
+      destination: trash.id,
+    };
+    const seen = () =>
+      previewPrune(r, { nodeId: forum.id, days: 30, before, page: { page: 1, perPage: 10 } }, hooks);
+
+    // Without a destination the package lets the topic be deleted.
+    expect((await seen()).destination).toBeNull();
+    await r.fields.save("forum", forum.id, trashDestination.key, trash.id);
+    expect(await seen()).toMatchObject({ total: 1, posts: 2, destination: trash.id });
+    expect(await r.topics.get(first)).toMatchObject({ nodeId: forum.id, visibility: "core:public" });
+    expect(await r.audit.recent(5)).toEqual([]);
+
+    expect(await pruneBatch(r, run, hooks)).toBe(1);
+    expect(await r.topics.get(first)).toMatchObject({ nodeId: trash.id, visibility: TRASHED });
+    expect((await r.audit.recent(1))[0]).toMatchObject({
+      actorId: null,
+      action: "moderation.pruned",
+      details: { trashed: 1, deleted: 0, to: [trash.id], topicIds: [first], posts: 2 },
+    });
+    expect((await r.users.get(alice.id))?.postCount).toBe(0);
+    expect(await r.nodes.get(forum.id)).toMatchObject({ topicCount: 0, postCount: 0 });
+    // The bin itself is never pruned.
+    expect(await pruneBatch(r, { ...run, nodeId: trash.id }, hooks)).toBe(0);
+
+    // The forum is locked before the authors, as in every delete.
+    const calls: string[] = [];
+    const recorded = (repos: Repositories): Repositories => ({
+      ...repos,
+      nodes: {
+        ...repos.nodes,
+        recount: (id) => {
+          calls.push("forum");
+          return repos.nodes.recount(id);
+        },
+      },
+      users: {
+        ...repos.users,
+        adjustPostCount: (id, by) => {
+          calls.push("author");
+          return repos.users.adjustPostCount(id, by);
+        },
+      },
+      transaction: (fn) => repos.transaction((tx) => fn(recorded(tx))),
+    });
+    expect(await restoreTrashedTopic(recorded(r), first, forum.id, bob.id)).toBe(true);
+    expect(calls).toEqual(["forum", "author", "author"]);
+    expect(await r.topics.get(first)).toMatchObject({ nodeId: forum.id, replyCount: 1 });
+    // The list was made before it came back.
+    expect(await pruneBatch(r, run, hooks)).toBe(0);
+    expect(await r.nodes.get(forum.id)).toMatchObject({ topicCount: 1, postCount: 2 });
+    for (const who of [alice, bob]) expect((await r.users.get(who.id))?.postCount).toBe(1);
+
+    await r.fields.remove("forum", forum.id, trashDestination.key);
+    await new Promise((done) => setTimeout(done, 5));
+    const again = { ...run, before: Date.now() - 30 * DAY };
+    // Told the trash, would delete: stops. Told so, deletes.
+    expect(await pruneBatch(r, again, hooks)).toBe(0);
+    expect(await r.topics.get(first)).toMatchObject({ nodeId: forum.id, visibility: "core:public" });
+    expect(await pruneBatch(r, { ...again, destination: null }, hooks)).toBe(1);
+    expect(await r.topics.get(first)).toMatchObject({ nodeId: forum.id, visibility: "core:deleted" });
   });
 
   it("reports: members may report, only moderators of the forum see the queue", async () => {

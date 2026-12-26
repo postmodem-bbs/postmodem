@@ -169,6 +169,15 @@ export interface TopicsTable {
   updatedAt: number;
 }
 
+/** A forum's automatic pruning (#145). */
+export interface ForumPruningTable {
+  nodeId: number;
+  enabled: Bool;
+  days: number;
+  everyDays: number;
+  nextRunAt: number | null;
+}
+
 export interface PostsTable {
   id: Generated<number>;
   topicId: number;
@@ -383,6 +392,7 @@ export interface Schema {
   roleCapabilities: RoleCapabilitiesTable;
   grants: GrantsTable;
   topics: TopicsTable;
+  forumPruning: ForumPruningTable;
   posts: PostsTable;
   ranks: RanksTable;
   profileFields: ProfileFieldsTable;

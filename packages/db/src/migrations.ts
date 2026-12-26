@@ -779,5 +779,20 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
         await sql`update groups set kind = 'closed' where kind = 'open'`.execute(db);
       },
     },
+    "0029_forum_pruning": {
+      // Each forum's automatic pruning (#145). No row means off, so nothing is pruned on a board
+      // that updates. A table and not a setting: the scheduler claims one forum's run by moving
+      // its date on, which takes a conditional update of one row.
+      async up(db: Db) {
+        await db.schema
+          .createTable("forum_pruning")
+          .addColumn("node_id", "bigint", (c) => c.primaryKey().references("nodes.id").onDelete("cascade"))
+          .addColumn("enabled", "integer", zero)
+          .addColumn("days", "integer", notNull)
+          .addColumn("every_days", "integer", notNull)
+          .addColumn("next_run_at", "bigint")
+          .execute();
+      },
+    },
   };
 }

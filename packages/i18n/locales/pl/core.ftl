@@ -971,6 +971,46 @@ admin-trash-restore-to = Przywróć „{ $title }” do
 admin-trash-pick-forum = Wybierz forum
 admin-trash-restore = Przywróć temat
 
+# Forum pruning (#145)
+admin-prune = Czyszczenie
+admin-prune-help = Usuwa tematy, w których od podanej liczby dni nikt nie odpisał. Przyklejone, ogłoszenia i tematy z ankietą zostają. Podfora mają własne ustawienia. Temat znika tak samo, jak po usunięciu przez moderatora: nikt go nie widzi, ale zostaje w bazie danych.
+admin-prune-auto = Automatyczne czyszczenie
+admin-prune-enabled = Czyść to forum automatycznie
+admin-prune-days = Dni bez odpowiedzi
+admin-prune-every = Sprawdzaj co (dni)
+admin-prune-next = Następne czyszczenie: { $date }
+admin-prune-off = Automatyczne czyszczenie jest wyłączone.
+admin-prune-badge = { $count ->
+    [one] czyszczone po { $count } dniu
+   *[other] czyszczone po { $count } dniach
+}
+admin-prune-now = Wyczyść teraz
+admin-prune-preview = Pokaż, co zniknie
+admin-prune-list = { $count ->
+    [one] Bez odpowiedzi od { $count } dnia
+   *[other] Bez odpowiedzi od { $count } dni
+}
+admin-prune-found = Do usunięcia: { $topics }, a w nich { $posts }.
+admin-prune-none = Nie ma tak starych tematów.
+admin-prune-to-deleted = Zostaną usunięte. Na forum nie ma przycisku, który je przywróci.
+admin-prune-to-forum = Zostaną ukryte i przeniesione do „{ $forum }”.
+admin-prune-confirm = Tak, usuń te tematy
+admin-prune-submit = Wyczyść
+admin-prune-started = Czyszczenie trwa. Odśwież stronę, żeby zobaczyć, ile tematów zostało.
+admin-prune-left = { $count ->
+    [one] Został { $count } temat.
+    [few] Zostały { $count } tematy.
+    [many] Zostało { $count } tematów.
+   *[other] Zostało { $count } tematu.
+}
+admin-prune-hidden = Nie masz dostępu do czytania tego forum, więc tytuły są ukryte.
+admin-prune-error-days = Podaj liczbę całkowitą od 1 do 36 500.
+admin-prune-error-expired = Ta lista jest nieaktualna. Sprawdź ją ponownie i potwierdź.
+admin-prune-error-confirm = Zaznacz pole, żeby potwierdzić.
+admin-prune-error-destination = Odkąd widzisz tę listę, zmieniło się miejsce, do którego trafią tematy. Sprawdź je poniżej i potwierdź ponownie.
+admin-prune-error-not-found = Tego forum już nie ma.
+admin-prune-stopped = Czyszczenie zostaje przerwane: po potwierdzeniu zmieniło się miejsce, do którego trafią tematy. Sprawdź je poniżej i potwierdź ponownie.
+
 ip-logging-title = Historia adresów IP
 ip-logging-address = Adres IP
 ip-logging-event = Zdarzenie

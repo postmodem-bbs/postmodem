@@ -948,6 +948,44 @@ admin-trash-restore-to = Restore “{ $title }” to
 admin-trash-pick-forum = Choose a forum
 admin-trash-restore = Restore topic
 
+# Forum pruning (#145)
+admin-prune = Pruning
+admin-prune-help = Removes topics nobody has replied to for a number of days. Stickies, announcements and topics with a poll stay. Sub-forums have their own settings. A pruned topic goes the way a moderator's deletion does: it is hidden from everyone, and stays in the database.
+admin-prune-auto = Automatic pruning
+admin-prune-enabled = Prune this forum automatically
+admin-prune-days = Days without a reply
+admin-prune-every = Check every (days)
+admin-prune-next = Next run: { $date }
+admin-prune-off = Automatic pruning is off.
+admin-prune-badge = { $count ->
+    [one] pruned after { $count } day
+   *[other] pruned after { $count } days
+}
+admin-prune-now = Prune now
+admin-prune-preview = Show what would go
+admin-prune-list = { $count ->
+    [one] No reply for { $count } day
+   *[other] No reply for { $count } days
+}
+admin-prune-found = Would go: { $topics } with { $posts }.
+admin-prune-none = No topics are that old.
+admin-prune-to-deleted = They will be deleted. The board has no button to bring them back.
+admin-prune-to-forum = They will be moved out of sight to “{ $forum }”.
+admin-prune-confirm = Yes, remove these topics
+admin-prune-submit = Prune
+admin-prune-started = Pruning has started. Reload the page to see how many topics are left.
+admin-prune-left = { $count ->
+    [one] { $count } topic left.
+   *[other] { $count } topics left.
+}
+admin-prune-hidden = You can't read this forum, so its titles aren't shown.
+admin-prune-error-days = Enter a whole number from 1 to 36,500.
+admin-prune-error-expired = This list is out of date. Check it again, then confirm.
+admin-prune-error-confirm = Tick the box to confirm.
+admin-prune-error-destination = Where these topics go has changed since you saw the list. Check it below, then confirm again.
+admin-prune-error-not-found = This forum is gone.
+admin-prune-stopped = Pruning stops: where these topics go has changed since you confirmed. Check it below, then confirm again.
+
 ip-logging-title = IP history
 ip-logging-address = IP address
 ip-logging-event = Event

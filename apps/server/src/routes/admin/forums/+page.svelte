@@ -20,7 +20,7 @@
       <details>
         <summary>
           <strong>{n.title}</strong>
-          <span class="muted">· {t(`admin-kind-${n.kind}`)} · #{n.id}{#if n.kind === "forum"} · {t("topics-count", { count: n.topics })}{/if}{#if n.locked} · {t("topic-locked")}{/if}</span>
+          <span class="muted">· {t(`admin-kind-${n.kind}`)} · #{n.id}{#if n.kind === "forum"} · {t("topics-count", { count: n.topics })}{/if}{#if n.locked} · {t("topic-locked")}{/if}{#if n.prunedAfter !== null} · {t("admin-prune-badge", { count: n.prunedAfter })}{/if}</span>
         </summary>
         <form method="POST" action="?/update" class="form">
           <input type="hidden" name="id" value={n.id} />
@@ -39,6 +39,7 @@
           <div class="actions"><button type="submit">{t("posting-save")}</button></div>
         </form>
         {#if n.kind === "forum"}<p><a href={`/admin/forums/trash?forum=${n.id}`}>{t("admin-trash-view")}</a></p>{/if}
+        {#if n.kind === "forum"}<p><a href={`/admin/forums/prune?forum=${n.id}`}>{t("admin-prune")}</a></p>{/if}
         {#if data.trashEnabled && n.kind === "forum"}
           <form method="POST" action="?/trash" class="form">
             <input type="hidden" name="id" value={n.id} />
