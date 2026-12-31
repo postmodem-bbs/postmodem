@@ -7,7 +7,7 @@
 // Pages load with `open`, which waits for the client to start: most of them arrive through a
 // redirect, and on WebKit the client's start can interrupt the next goto (#120).
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { expectNoAxeViolations, guardCsp, open } from "./helpers.ts";
+import { expectNoAxeViolations, guardCsp, open, signIn } from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
@@ -120,6 +120,24 @@ test.describe(`permalinks with the ${STYLE} style`, () => {
       await open(page, from);
       expect(path(page), `from ${from}`).toBe(want.category);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ogólne");
+    }
+  });
+
+  test("who's online keeps phpBB2's address, and links in the current style (#142)", async ({
+    page,
+    browser,
+  }) => {
+    const member = await browser.newContext({ locale: "en-US" });
+    try {
+      const reader = await member.newPage();
+      await signIn(reader, "Łukasz Żółć", "postmodem-demo");
+      await open(page, "/viewonline.php?sid=0123456789abcdef0123456789abcdef");
+      expect(new URL(page.url()).pathname).toBe("/viewonline.php");
+      await expect(
+        page.getByRole("table").getByRole("link", { name: "Łukasz Żółć", exact: true }),
+      ).toHaveAttribute("href", want.user);
+    } finally {
+      await member.close();
     }
   });
 

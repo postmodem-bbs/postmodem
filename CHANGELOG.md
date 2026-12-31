@@ -9,6 +9,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Who's online, as in phpBB2: the index counts members, hidden members and guests, and shows the
+  record with its date, which an import brings along. **See where everyone is** lists the members
+  and the forum or topic each is reading, if you may read it too. Guests are only counted, never
+  by a stored address. If your board has its own privacy notice, add a paragraph about this:
+  the built-in notice has one to copy (#234).
 - Groups for members, as in phpBB2: **Groups** in the header lists them, and you can join an open
   group, ask to join a closed one, or leave. Group moderators answer requests and add or remove
   members without admin access, and e-mails tell them about requests and members about answers.

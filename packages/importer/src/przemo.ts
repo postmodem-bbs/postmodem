@@ -256,6 +256,8 @@ const CONFIG_USED = [
   "allow_sig",
   "max_sig_chars",
   "max_poll_options",
+  "record_online_users",
+  "record_online_date",
   "avatar_path",
   "avatar_gallery_path",
 ];
@@ -318,6 +320,22 @@ export function importSignatureSettings(config: ReadonlyMap<string, unknown>): S
 export function importMaxPollOptions(config: ReadonlyMap<string, unknown>): number | undefined {
   const max = String(config.get("max_poll_options") ?? "").trim();
   return /^\d+$/.test(max) ? Math.min(100, Math.max(2, Number(max))) : undefined;
+}
+
+/**
+ * phpBB2's "most users ever online" (#142): record_online_users and record_online_date (seconds,
+ * UTC). A new phpBB2 board has 0 in both; anything that can't be a record is no record.
+ */
+export function importOnlineRecord(
+  config: ReadonlyMap<string, unknown>,
+  now: number,
+): { total: number; at: number } | undefined {
+  const [total, seconds] = ["record_online_users", "record_online_date"].map((key) => {
+    const value = String(config.get(key) ?? "").trim();
+    return /^\d{1,10}$/.test(value) ? Number(value) : 0;
+  }) as [number, number];
+  const at = seconds * 1000;
+  return total >= 1 && total <= 1_000_000 && at > 0 && at <= now ? { total, at } : undefined;
 }
 
 /**
@@ -526,6 +544,11 @@ export async function importPrzemo(
       signatures: importSignatureSettings(new Map([...config].map(([key, value]) => [key, plain(value)]))),
       maxPollOptions: importMaxPollOptions(new Map([...config].map(([key, value]) => [key, plain(value)]))),
     };
+    const online = importOnlineRecord(
+      new Map([...config].map(([key, value]) => [key, plain(value)])),
+      started,
+    );
+    if (online) await r.online.raiseRecord(online.total, online.at);
     report.notImported.config = [...config.keys()]
       .filter((k) => !CONFIG_USED.includes(k) && !loginSecurity.used.has(k))
       .sort();

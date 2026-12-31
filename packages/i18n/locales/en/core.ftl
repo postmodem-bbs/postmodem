@@ -67,8 +67,30 @@ users-count = { $count ->
 stats-heading = Statistics
 stats-totals = Our users have written { $posts } in { $topics }. We have { $users }.
 stats-newest-label = Newest member:
-stats-online = Signed in during the last { $minutes } minutes: { $count }
 online-hidden = hidden
+# Who's online (#142): on the index and on /viewonline.php.
+online-title = Who is online
+online-summary = On the board in the last { $minutes } minutes: { $total } ({ $members }, { $hidden }, { $guests })
+online-total = { $count ->
+    [one] { $count } person
+   *[other] { $count } people
+}
+online-members = { $count } registered
+online-hidden-count = { $count } hidden
+online-guests = { $count ->
+    [one] { $count } guest
+   *[other] { $count } guests
+}
+online-more = and { $count } more
+online-record = Most users ever online: { $count }
+online-link = See where everyone is
+online-caption = Members online
+online-last-activity = Last activity
+online-location = Location
+online-nobody = No members to show.
+online-place-profile = Reading a profile
+online-place-online = Who is online
+online-place-elsewhere = Elsewhere on the board
 
 forum-topic = Topic
 forum-author = Author
@@ -911,6 +933,8 @@ privacy-default =
     Cookies: one session cookie when you sign in, and two for your language and theme if you choose them. No tracking, no advertising, no third-party scripts.
 
     Sessions remember the kind of browser you use, so you can see where you're signed in. Moderators may keep a record of moderation actions with their reasons.
+
+    While you are signed in, the board keeps the last page you opened and when. Everyone, visitors who aren't signed in included, can see on the board index and the Who is online page that you are here, by name, when you were last active and what kind of page you are on, such as the search. Which forum or topic it is, only people who may read it can see. You can hide this in your account settings: you are then only counted as a hidden member, but administrators still see it, and your profile still shows your last visit. The last page you opened is forgotten soon after you leave. Visitors who aren't signed in are only counted: the board keeps a scrambled form of their network address, which can't be turned back without the board's secret key, and deletes it within the hour.
 
     You can download everything about you and delete your account in your account settings. Deleting it erases your profile, e-mail address, password, private messages and settings; your posts stay under "Deleted user" unless this board removes them.
 register-privacy = What we store about you, and why:
