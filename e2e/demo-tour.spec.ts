@@ -104,6 +104,23 @@ test("Admin has an unread message and an open report", async ({ page }) => {
   await expect(page.locator(".report-queue li", { hasText: "Spam: reklama zegarków." })).toBeVisible();
 });
 
+test("Kasia's conversations: one Tom hasn't read, the board's, and one in the archive (#149)", async ({
+  page,
+}) => {
+  await signInAs(page, "Kasia");
+  await page.goto("/privmsg.php");
+  await expect(page.locator("tr", { hasText: "Amiga 500 parts" })).toContainText("not read yet");
+  await page.getByRole("link", { name: "Amiga 500 parts" }).click();
+  await expect(page.locator(".pm-message")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.goto("/privmsg.php");
+  await page.getByRole("link", { name: "Twoje zgłoszenie zostało rozpatrzone" }).click();
+  await expect(page.getByText("The board wrote this message. It can't be answered.")).toBeVisible();
+  await page.goto("/privmsg.php?folder=savebox");
+  await expect(page.locator("tr", { hasText: "Zlot w Krakowie" })).toContainText("Ola");
+});
+
 test("Admin's board settings have the signature switch and limit", async ({ page }) => {
   await signInAs(page, "Admin");
   await page.goto("/admin/settings");

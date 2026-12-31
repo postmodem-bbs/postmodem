@@ -174,6 +174,11 @@ Commands with before-filters in v1: `post.create/update/delete/append/move`,
 `topic.create/update/move/lock/unlock/split/merge/delete`,
 `user.register/update/delete`, `pm.send`, `poll.vote`, `node.*`, `group.join/leave`.
 
+`pm.send` gets the sender, the recipient, the draft and the conversation it is a reply in, or none
+for a new one, whose subject only then can be changed
+([ADR 0035](adr/0035-private-conversations.md)). Its event is `message.sent`: the ids of the
+message, the conversation and its two members, never the text.
+
 Drafts are **typed and immutable**: filters return a new object. A filter may
 only change fields it declared in `writes: ['body', 'fields.post-icons:icon']`;
 the core rejects undeclared changes. This keeps "who changed my post?" answerable.

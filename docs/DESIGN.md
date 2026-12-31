@@ -408,7 +408,7 @@ disabled, which is how we keep feature parity with Przemo.
 | `attachments` | Attachment Mod, quotas, extension groups | Content-type sniffing, image resize/strip EXIF, S3 storage |
 | `profiles` | custom fields, avatars, photos, signatures, gender | Field builder in core, privacy per field, alt text for images ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |
 | `ranks` | ranks, group ranks, custom ranks, name colours | |
-| `messages` | privmsgs (inbox/sent/save) | Threaded conversations, multi-recipient, block lists |
+| Private messages (core) | privmsgs (inbox/sent/save) | Conversations between two members with an archive, no limits and no attachments; unread messages can be edited or withdrawn ([ADR 0035](adr/0035-private-conversations.md)). Blocking someone is `ignore-users` |
 | `notifications` | topic watch, email notify, GG notify | In-app, email digests, web push, webhook/Matrix notifiers |
 | `moderation` | modcp, reports, logs, ban tron, disallow, word censor, mod spy, post expiry, delete/move notices | Queue-based report inbox, audit log, IP/ASN/email-domain bans, shadow-hold for new users; topic spy off by default and itself audit-logged |
 | `warnings` | users_warnings | Point-based with decay and automated actions |

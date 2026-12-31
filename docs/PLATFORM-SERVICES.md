@@ -429,6 +429,7 @@ A **versioned slot catalog** (`slots@1`) is part of the SDK: `head`,
 `header.after`, `nav.items`, `index.top`, `index.sidebar`, `index.bottom`,
 `forum.top`, `topicList.row.afterTitle`, `topic.titlePrefix`,
 `topic.post.authorCard`, `topic.post.afterBody`, `topic.post.actions`,
+`message.actions` (under a private message its reader has opened, [ADR 0035](adr/0035-private-conversations.md)),
 `editor.toolbar`, `profile.tabs`, `ucp.sections`, `acp.nav`, `footer`… Each slot
 documents its data context and layout constraints (inline vs block, max width).
 Themes may hide or move slots but must render them in the catalog's order

@@ -146,7 +146,7 @@ Vanilla phpBB2 or a §0.2 exception, planned in core.
 | 51 | Gender | core profile fields | A select field an admin adds; imported from Przemo ([ADR 0027](adr/0027-minimal-registration-and-board-defined-profile-fields.md)) |
 | 72 | Lock/Unlock in Posting Body | core moderation |  |
 | 75 | Log in Box on Succesfull Registration | core registration |  |
-| 77 | Major Size for Pm's and Signature Chars for Admin and Mod | core roles and quotas | PACKAGES.md §2.10 |
+| 77 | Major Size for Pm's and Signature Chars for Admin and Mod | core roles and quotas | Signatures only: private messages have no limit on how many are kept ([ADR 0035](adr/0035-private-conversations.md)) |
 | 79 | Mass Smilies Add | core smilies admin | M2c |
 | 90 | Optimize Database | core CLI | `postmodem doctor` |
 | 111 | Rebuild Search | core CLI |  |

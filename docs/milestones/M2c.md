@@ -84,12 +84,11 @@ covers package data only).
 | [#146](https://github.com/postmodem-bbs/postmodem/issues/146) | Mass e-mail to all members or a group |
 | [#147](https://github.com/postmodem-bbs/postmodem/issues/147) | Jump-to-forum box |
 | [#148](https://github.com/postmodem-bbs/postmodem/issues/148) | FAQ the admins edit, and a BBCode guide built from the renderer's tags ([ADR 0029](../adr/0029-faq-editor-in-core.md)) |
-| [#149](https://github.com/postmodem-bbs/postmodem/issues/149) | PM outbox and save box (**decision**) |
+| [#149](https://github.com/postmodem-bbs/postmodem/issues/149) | Private messages as conversations with an archive; unread ones can be edited or withdrawn ([ADR 0035](../adr/0035-private-conversations.md)) |
 
 ## Open decisions
 
-1. **PM folders** (#149): phpBB2's four folders, or the conversations with an archive that
-   [PARITY.md §7](../PARITY.md#7-private-messages) planned.
+None.
 
 ## Decided
 
@@ -112,6 +111,10 @@ covers package data only).
    readers can look for any of the words and choose the order. The shortcuts are linked at the
    top of the board index and on the search page, not in the header, which is already tight on a
    phone. "New posts" always counts from the end of the member's previous visit.
+5. **PM folders** (#149, 2026-12-31, [ADR 0035](../adr/0035-private-conversations.md)): private
+   messages are conversations between two members, with an archive, instead of phpBB2's four
+   folders. No limits, no attachments, nobody can be added. Until it is read, a message can be
+   edited or withdrawn. A search of one's own messages comes later (#238).
 
 ## Done when
 

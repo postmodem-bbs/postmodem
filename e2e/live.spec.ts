@@ -66,7 +66,7 @@ test("the header counts private messages as they arrive", async ({ page, browser
   await sender.getByLabel("Subject").fill(`Na żywo ${unique()}`);
   await sender.getByLabel("Message").fill("Ta wiadomość dochodzi bez przeładowania.");
   await sender.getByRole("button", { name: "Send" }).click();
-  await sender.waitForURL(/folder=sent/);
+  await sender.waitForURL(/done=sent/);
 
   await expect(messages).toHaveText(new RegExp(`Messages\\s*${before + 1}$`));
   await sender.context().close();

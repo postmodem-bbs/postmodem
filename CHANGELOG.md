@@ -9,6 +9,13 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Private messages are conversations: a message and its answers are on one page, and **Archive** puts
+  a conversation away until the next message. You can edit or withdraw a message until the other
+  member has opened it, delete several conversations at once, and report a message to the board's
+  staff. There is no limit on how many you keep, so the inbox limit setting is gone. Existing
+  messages are grouped into conversations by their subjects when the board is updated, and an
+  import brings phpBB2's four folders. If your board has its own privacy notice, add what happens
+  to a reported message: the built-in notice has text to copy (#PR).
 - Forum pruning, as in phpBB2: **Admin** → **Forums** → **Pruning** lists a forum's topics without
   a reply for a number of days and removes them once you confirm, or does it on a schedule, which
   is off until you switch it on. Stickies, announcements and polls stay. Pruned topics go to the

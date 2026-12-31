@@ -43,7 +43,7 @@ again: it continues where it stopped. A board of 200,000 posts takes a few minut
   deleted, posts by deleted users, text stored in the wrong charset, counters phpBB2 got
   wrong. Each lists example ids, never content.
 - **Not imported** lists every table, column and setting the core didn't read, sorted by
-  origin: Przemo features (private messages, attachments, Przemo's extras) that their
+  origin: Przemo features (attachments, Przemo's extras) that their
   packages will import, stock data nothing needs (search index, sessions, themes), and
   **data from other mods**, which nothing will import. Check that last line before you
   switch boards. If something is missing that you need, open an issue.
@@ -59,6 +59,15 @@ their original numbers and who voted in them (so nobody votes twice), the board 
 description and default language, and its avatar, signature and poll settings, the
 list of censored words (HTML in their replacements is dropped), and the record of most users
 ever online with its date.
+
+Private messages come over from all four folders and become conversations between two members
+([ADR 0035](../adr/0035-private-conversations.md)). A reply ("Re: …") joins the latest conversation
+of the same two members with the same subject; any other message starts its own. Each member sees
+what they had in their folders, and a conversation they had saved completely is in their archive.
+Messages nobody had read yet are still unread, and their authors can still change them. The report
+counts replies that found no conversation (`unmatched-reply`: they start one), messages to deleted
+members, which are left out (`orphan-message`), and files attached to messages, which aren't
+imported (`message-attachment`).
 
 Each forum's pruning settings come over **switched off**, so the new board deletes nothing by
 itself. The report lists the forums where pruning was on (`pruning-switched-off`): switch it on

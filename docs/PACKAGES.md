@@ -31,7 +31,8 @@ Categories/forums · topics (normal/sticky/announcement) · posts · single-choi
 polls · BBCode (vanilla tag set) · smilies · word censor · users, profiles with
 board-defined fields (§0.2) · avatars · signatures · ranks (post-count & special) ·
 groups (open/closed/hidden, group moderators) · per-forum, per-group and per-user permissions ·
-private messages · email topic notifications · search · who's online (with
+private messages (conversations between two members,
+[ADR 0035](adr/0035-private-conversations.md)) · email topic notifications · search · who's online (with
 record) · memberlist · moderator CP (lock/move/split/delete) · ban (user/IP/email) ·
 disallowed names · prune · mass email · styles · i18n · visual-confirmation
 CAPTCHA (vanilla had it from 2.0.11; it becomes a provider interface) ·
@@ -137,7 +138,7 @@ Legend — **T1** add-on · **T2** module · Data: **R** relational (low write),
 | `ranks-plus` | T2 | `rank_group`, `special_rank`, `user_custom_rank`, `can_custom_ranks`, `custom_rank_mod` | R | rank resolution filter |
 | `name-colours` | T1 | `user_custom_color`, `can_custom_color`, `custom_color_*`, `name_color`, `fontcolor_admin/jradmin/mod` | entity field + capability | contrast check against the active theme |
 | `groups-plus` | T2 | `group_order/count/count_enable/mail_enable/no_unsub/color/prefix/style` | R + **J** (auto-join by post count) | `post.created` events; group mail via notifications |
-| `ignore-users` | T2 | `ignores`, `cignore` | R (pairs) | **render filter with viewer context** (posts, PMs, shoutbox) |
+| `ignore-users` | T2 | `ignores`, `cignore` | R (pairs) | **render filter with viewer context** (posts, shoutbox); refuses new private messages through the `pm.send` before-filter and says so, existing conversations stay (ADR 0035) |
 | `ignore-topics` | T2 | `topics_ignore`, `ignore_topics` | R (pairs) | listing query modifier |
 | `unread-tracking` | T2 | `read_history`, `rh_*`, `read_tracking_last_update`, `poster_posts` | **C/R high write** (per user×topic watermark) + **J** prune | listing decorator; topic open event. Core alone gives vanilla "new since last visit" |
 | `activity-stats` | T2 | `user_spend_time`, `user_visit`, `user_session_start` | **C** | session heartbeat event |
@@ -163,7 +164,7 @@ Legend — **T1** add-on · **T2** module · Data: **R** relational (low write),
 
 | Package | Tier | Replaces | Data | Needs |
 |---|---|---|---|---|
-| `attachments` | T2 | 8 tables (`attachments*`, `attach_quota`, `extensions`, `extension_groups`, `forbidden_extensions`, `quota_limits`), `auth_attachments`, `auth_download`, `post_attachment`, `topic_attachment`, `privmsgs_attachment`, download.php, uacp.php, attach_rules.php | R + **B** + C (downloads) + **J** (thumbnails, scan, orphan GC) | storage provider; image pipeline; optional malware scan; upload streaming with quotas; signed download URLs; posting and PM slots |
+| `attachments` | T2 | 8 tables (`attachments*`, `attach_quota`, `extensions`, `extension_groups`, `forbidden_extensions`, `quota_limits`), `auth_attachments`, `auth_download`, `post_attachment`, `topic_attachment`, `privmsgs_attachment`, download.php, uacp.php, attach_rules.php | R + **B** + C (downloads) + **J** (thumbnails, scan, orphan GC) | storage provider; image pipeline; optional malware scan; upload streaming with quotas; signed download URLs; posting slot (none in private messages: they have no attachments, ADR 0035) |
 
 The heaviest package: it's the main reason for blob storage, image processing
 and (optionally) antivirus in the stack.
@@ -222,7 +223,8 @@ Not a Przemo feature; listed here because it shapes the core and the stack.
 | check_files.php, check_data.php, dbloader, db_backup, `autorepair_tables`, `rbuild_search`, scripts/update.php, admin_uninstall.php | `postmodem doctor` / `backup` / `repair` / `import` CLI |
 | admin_sql.php / `sql` (PhpMyAdmin), `protection_get`, `clog_post`, `refresh`, `cload`, `open_in_windows`, `auto_date`, `header_enable`, `width_*`, `table_border`, `onmouse`, `glow_box`, `size_box`, `graphic`, `post_footer` | Dropped or turned into theme tokens (PARITY.md) |
 | `anti_robotic_reg` | Core CAPTCHA provider (vanilla had visual confirmation) |
-| `jr_admin_users`, `disallow_forums`, `user_jr`, PM limit multipliers | Absorbed by core roles and quotas |
+| `jr_admin_users`, `disallow_forums`, `user_jr` | Absorbed by core roles and quotas |
+| PM limit multipliers | Dropped: private messages have no limit (ADR 0035) |
 
 ### 2.11 Priority (2026-11-18, [ADR 0019](adr/0019-package-tiers-and-essentials-profile.md))
 

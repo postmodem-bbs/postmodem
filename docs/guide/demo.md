@@ -104,7 +104,9 @@ Use a normal window and a private window to be two people at once.
 5. **Unread.** In the private window, sign in as `retro_fan`: Łukasz's new topic shows a
    "new" badge, in the forum list and on the index. Open it; the badge goes.
 6. **Private messages.** As `retro_fan`, click **Messages** → **New message** to
-   `Łukasz Żółć`. In the other window the header shows a count; open, reply (it quotes).
+   `Łukasz Żółć`. Until he opens it you can **Edit** or **Withdraw** it. In the other window the
+   header shows a count; open it and reply: the answer stays in the same conversation. **Archive**
+   puts it away until the next message.
 7. **Reports and moderation.** As `retro_fan`, open "Gry retro" → "Najlepsza gra na Amigę?"
    and **Report** Łukasz's reply. Sign in as `Ola`: **Reports 1** in the header. Close the
    report (retro_fan gets a message saying so). On the topic, **Moderate**: lock it, split a
@@ -125,7 +127,7 @@ Use a normal window and a private window to be two people at once.
     for each feature: avatars (uploaded and from the gallery), signatures and a special rank in
     "Przedstaw się", polls (one to vote in) and members in other time zones in "English corner", a locked
     topic, a banned member's post and an open report in "Moderacja na pokaz". Sign in as
-    `Admin` for an unread message and the report, or as `Kasia` for her conversation with Tom.
+    `Admin` for an unread message and the report, or as `Kasia` for her messages (step 25).
     `Mika` hides her online status: signed in as her, she isn't in "who is online" for anyone
     else, while `Admin` sees her name there in italics. `uspiony_czlonek` was switched off by
     an admin and can't sign in: as `Admin`, find them under **Admin** → **Members**, choose
@@ -182,6 +184,11 @@ Use a normal window and a private window to be two people at once.
     **Pruning** → **Show what would go**: 14 days would take the two old ads, but not the sticky
     or Kasia's new ad. Tick the box, press **Prune** and reload: they are gone, and the
     **Audit log** says which. Automatic pruning, below, is off until you switch it on.
+25. **Conversations.** As `Kasia`, **Messages**: her answer in "Amiga 500 parts" is "not read yet",
+    so she can still change it. Sign in as `Tom` and open it, then try to edit it as `Kasia`: too
+    late. Her inbox also has a message from the board itself, which can't be answered, and the
+    **Archive** has "Zlot w Krakowie". As `Tom`, **Report** Kasia's message: `Admin` gets a copy
+    under **Reports**, and opening it goes into the **Audit log**.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

@@ -114,7 +114,7 @@ and everything above Core must be switchable off, as in Przemo.
 | Custom rank text (+ length, mods allowed) | Module `ranks` | |
 | Custom username colour (+ mods, view-only switch) | Module `ranks` | Contrast-checked against the active theme |
 | User levels/ranks under avatar, post count, joined, location, online status in topic view | Theme | One "post author card" component with per-field toggles |
-| Ignore users (button toggle) | Module `read-tracking` → rename `ignore` | Also hides them in PMs and the shoutbox |
+| Ignore users (button toggle) | Module `read-tracking` → rename `ignore` | Also refuses new private messages from them, and says so; conversations they already have stay ([ADR 0035](adr/0035-private-conversations.md)). Hides them in the shoutbox |
 | Ignore topics | Module `read-tracking` | |
 | Email user via board form | Core setting | Relayed, sender address never exposed |
 | "Tell a friend" | Add-on `share` | |
@@ -159,9 +159,9 @@ and everything above Core must be switchable off, as in Przemo.
 
 | Przemo feature | Where | Notes |
 |---|---|---|
-| Inbox/sent/save boxes with limits (admin ×6, mod ×3) | Module `messages` | Conversations replace boxes; quotas per role, archive instead of "savebox" |
-| PM attachments | Module `messages` + `attachments` | |
-| PM graphic quota bar | Theme | |
+| Inbox/sent/save boxes with limits (admin ×6, mod ×3) | Core | Conversations between two members replace the boxes, with an archive instead of the "savebox" and no limits ([ADR 0035](adr/0035-private-conversations.md)) |
+| PM attachments | Dropped | The import report counts them (ADR 0035) |
+| PM graphic quota bar | Dropped | There is no quota |
 | ACP PM viewer (`admin_priv_msgs`) | Dropped → reworked | Staff read PMs only when a participant **reports** them; privacy by default. Reviewing is a capability (staff roles by default); the report keeps a copy with context; each opening is audited |
 
 ## 8. Attachments

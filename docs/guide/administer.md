@@ -190,13 +190,31 @@ the data. The release notes in [docs/releases/](../releases/) say what changed.
    when they were last active, unless they hide it (administrators still see it, and
    profiles still show the last visit); only the forum or topic is limited to people who may read it. If the
    board asks for a minimum age, it must also say that each new member's account keeps the age
-   they confirmed and when, never a date of birth. The built-in notice has text for both to copy
+   they confirmed and when, never a date of birth. If your board has the `reports` package, say
+   that a reported private message is copied for the staff
+   ([Private messages](#private-messages)). The built-in notice has text for all of them to copy
    (`/privacy`).
 6. Scheduled backups, copied off the machine, and `/readyz` in your monitoring.
 
 Spam protection is on by default: a proof-of-work check on registration, e-mail confirmation,
 no links or private messages for new members' first posts, and limits on posts, searches,
 sign-ins and registrations per member and per address.
+
+## Private messages
+
+Private messages are conversations between two members ([ADR 0035](../adr/0035-private-conversations.md)).
+There is no limit on how many a member keeps, and nobody else can read them, administrators
+included. A member may send as many an hour as they may post (`core.posting.perHour`), and new
+members can't send any until they have a few posts (`core.newMembers.posts`).
+
+With the `reports` package on, a member can report a message they received. The staff then get a copy
+of it and of up to three messages before it, as that member saw them. Reported messages are listed
+under **Reports** for administrators and for moderators of the whole board (the
+`moderate.messages` capability), not for moderators of single forums. The list shows who reported and
+when; opening one shows the text, and each time the audit log records it. Closing the report deletes
+the copy, so write down in the outcome what you decided: the member who reported it gets the outcome.
+
+`postmodem backup` includes private messages, reported or not.
 
 ## Checking that mail arrives
 
