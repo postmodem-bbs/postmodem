@@ -9,6 +9,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Forum pruning, as in phpBB2: **Admin** → **Forums** → **Pruning** lists a forum's topics without
+  a reply for a number of days and removes them once you confirm, or does it on a schedule, which
+  is off until you switch it on. Stickies, announcements and polls stay. Pruned topics go to the
+  forum's trash destination if it has one, else they are deleted, as by a moderator. An import
+  brings phpBB2's settings, switched off (#237).
 - Search shortcuts, as in phpBB2, at the top of the board index: new posts since your last visit,
   your posts, and unanswered topics. Search can also look for any of the words, show topics
   instead of posts, keep to a time range, and sort by time, subject, title, author or forum.

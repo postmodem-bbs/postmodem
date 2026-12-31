@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Who's online (#142, ADR 0033) needs the scheduler to clear it and the shutdown to save it.
+// Who's online (#142, ADR 0033) needs the scheduler to clear it and the shutdown to save it, and
+// forum pruning (#145) needs the scheduler to queue it.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PRUNE_JOB } from "@postmodem/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type AppContext, createContext } from "../lib/server/bootstrap.ts";
 import { ONLINE_WINDOW_MS } from "../lib/server/online.ts";
@@ -43,6 +45,20 @@ it("the scheduler clears guests who left, at start and every ten minutes", async
     expect(await cleared()).toEqual([]);
   } finally {
     vi.clearAllTimers();
+    await ctx.db.close();
+  }
+});
+
+it("the scheduler queues a forum whose pruning is due, at start", async () => {
+  const { repos } = ctx.db;
+  const { id } = await repos.nodes.create({ parentId: null, kind: "forum", title: "Ads" });
+  await repos.pruning.save({ nodeId: id, enabled: true, days: 30, everyDays: 7, nextRunAt: Date.now() - 1 });
+  const queued = async () =>
+    ctx.db.kysely.selectFrom("jobs").select("id").where("type", "=", PRUNE_JOB).execute();
+  try {
+    startRole(ctx, "scheduler");
+    await expect.poll(queued).toHaveLength(1);
+  } finally {
     await ctx.db.close();
   }
 });

@@ -178,6 +178,10 @@ Use a normal window and a private window to be two people at once.
     answered this yet". As `Kasia`, **New posts since your last visit** lists it as well, and
     **Your posts** the topics she wrote in. In **Search**, look for `amiga pentium` with **Any
     word**, show the results as topics and sort them by author.
+24. **Pruning.** As `Admin`, **Admin** → **Forums** → "Ogłoszenia drobne · Classifieds" →
+    **Pruning** → **Show what would go**: 14 days would take the two old ads, but not the sticky
+    or Kasia's new ad. Tick the box, press **Prune** and reload: they are gone, and the
+    **Audit log** says which. Automatic pruning, below, is off until you switch it on.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

@@ -33,6 +33,7 @@ import {
   TOUR_MEMBERS,
   TOUR_MESSAGES,
   TOUR_ONLINE_RECORD,
+  TOUR_PRUNING,
   TOUR_RANK,
   TOUR_REPORTS,
   TOUR_TOPICS,
@@ -190,15 +191,23 @@ export async function seedDemo(
       type: string,
       posts: [Id | null, string, Partial<PostOptions>?][],
       guestName = "Gość",
+      age?: number,
     ) => {
       const first = posts[0]!;
+      // A topic with an age of its own doesn't move the others' clock.
+      let own = age === undefined ? null : now - age * DAY;
+      const next = (ms?: number) => {
+        if (own === null) return tick(ms);
+        own += ms ?? 0;
+        return own;
+      };
       const created = await r.topics.create({
         nodeId,
         title,
         type,
         authorId: first[0],
         authorName: first[0] === null ? guestName : "",
-        createdAt: tick(),
+        createdAt: next(),
       });
       for (const [authorId, source, options] of posts) {
         await r.posts.create({
@@ -208,7 +217,7 @@ export async function seedDemo(
           authorName: authorId === null ? guestName : "",
           source,
           format: "bbcode-phpbb2",
-          createdAt: tick(31 * 60_000),
+          createdAt: next(31 * 60_000),
         });
         postCount++;
         if (authorId !== null) authored.set(authorId, (authored.get(authorId) ?? 0) + 1);
@@ -334,6 +343,8 @@ interface TourContext {
     title: string,
     type: string,
     posts: [Id | null, string, Partial<PostOptions>?][],
+    guestName?: string,
+    age?: number,
   ) => Promise<Awaited<ReturnType<Repositories["topics"]["recount"]>>>;
   credential: Awaited<ReturnType<typeof hashPassword>>;
   original: Record<"admin" | "ola" | "lukasz" | "fan", { id: Id }>;
@@ -444,6 +455,9 @@ async function seedTour(r: Repositories, c: TourContext) {
       }),
     );
 
+  const { forum: prunedForum, ...pruning } = TOUR_PRUNING;
+  await r.pruning.save({ nodeId: forums.get(prunedForum)!.id, enabled: false, ...pruning, nextRunAt: null });
+
   const topics = new Map<string, Id>();
   for (const t of TOUR_TOPICS) {
     const forum = forums.get(t.forum);
@@ -453,6 +467,8 @@ async function seedTour(r: Repositories, c: TourContext) {
       t.title,
       t.type ?? "normal",
       t.posts.map(([author, source, options]) => [id(author), source, options]),
+      undefined,
+      t.age,
     );
     if (!created) continue;
     topics.set(t.title, created.id);

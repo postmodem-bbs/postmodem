@@ -21,6 +21,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         [trashDestination.key],
       )
     : new Map<number, Record<string, unknown>>();
+  const pruned = new Map(
+    (await repos.pruning.all()).filter((rule) => rule.enabled).map((rule) => [rule.nodeId, rule.days]),
+  );
   return {
     trashEnabled,
     nodes: tree.map((n) => ({
@@ -36,6 +39,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       posts: n.postCount,
       linkUrl: n.linkUrl ?? "",
       trashDestination: Number(destinations.get(n.id)?.[trashDestination.key]) || null,
+      prunedAfter: pruned.get(n.id) ?? null,
     })),
   };
 };
