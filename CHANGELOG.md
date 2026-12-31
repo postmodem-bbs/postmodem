@@ -13,6 +13,15 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
   your posts, and unanswered topics. Search can also look for any of the words, show topics
   instead of posts, keep to a time range, and sort by time, subject, title, author or forum.
   Old `search.php?search_id=…` links work (#236).
+- A minimum age for registration: under **Admin** → **Board settings** → **Registration** choose
+  13, 16 or 18, and new members have to tick "I am at least N years old". The account keeps the
+  confirmed age and when, never a date of birth. Off by default; existing members aren't asked
+  (#235).
+- Who's online, as in phpBB2: the index counts members, hidden members and guests, and shows the
+  record with its date, which an import brings along. **See where everyone is** lists the members
+  and the forum or topic each is reading, if you may read it too. Guests are only counted, never
+  by a stored address. If your board has its own privacy notice, add a paragraph about this:
+  the built-in notice has one to copy (#234).
 - Groups for members, as in phpBB2: **Groups** in the header lists them, and you can join an open
   group, ask to join a closed one, or leave. Group moderators answer requests and add or remove
   members without admin access, and e-mails tell them about requests and members about answers.

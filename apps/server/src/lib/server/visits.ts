@@ -29,12 +29,17 @@ const NOT_PAGES: ReadonlySet<string> = new Set([
   "/watch",
 ]);
 
+/** A browser that says it only reads ahead is believed; nothing depends on it saying so. */
+export const readsAhead = ({ headers }: Request) =>
+  /prefetch/i.test(headers.get("sec-purpose") ?? headers.get("purpose") ?? "");
+
 /**
  * Whether this request opens a page. Decided by the route, before the page is made, because the
- * first page of a visit already shows what is new since the last one. A browser that says it only
- * reads ahead is believed; nothing depends on it saying so.
+ * first page of a visit already shows what is new since the last one. Who's online asks something
+ * else, which page the visitor was served, and only after it was made (isPageView in online.ts,
+ * ADR 0033): a form post, a refused page or a redirect continues a visit, but is no place to be.
  */
 export function opensPage({ route, request }: Pick<RequestEvent, "route" | "request">): boolean {
   if (route.id === null || route.id.startsWith(SCRIPT_ROUTES) || NOT_PAGES.has(route.id)) return false;
-  return !/prefetch/i.test(request.headers.get("sec-purpose") ?? "");
+  return !readsAhead(request);
 }

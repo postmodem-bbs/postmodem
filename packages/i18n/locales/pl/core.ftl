@@ -71,8 +71,38 @@ users-count = { $count ->
 stats-heading = Statystyki
 stats-totals = Nasi użytkownicy napisali { $posts } w { $topics }. Mamy { $users }.
 stats-newest-label = Najnowszy użytkownik:
-stats-online = Zalogowani w ciągu ostatnich { $minutes } minut: { $count }
 online-hidden = status ukryty
+# Kto jest na forum (#142): na stronie głównej i na /viewonline.php.
+online-title = Kto jest na forum
+online-summary = Na forum w ciągu ostatnich { $minutes } minut: { $total } ({ $members }, { $hidden }, { $guests })
+online-total = { $count ->
+    [one] { $count } osoba
+    [few] { $count } osoby
+    [many] { $count } osób
+   *[other] { $count } osoby
+}
+online-members = { $count ->
+    [one] { $count } zarejestrowany
+   *[other] { $count } zarejestrowanych
+}
+online-hidden-count = { $count ->
+    [one] { $count } ukryty
+   *[other] { $count } ukrytych
+}
+online-guests = { $count ->
+    [one] { $count } gość
+   *[other] { $count } gości
+}
+online-more = i jeszcze { $count }
+online-record = Najwięcej osób naraz: { $count }
+online-link = Zobacz, kto gdzie jest
+online-caption = Użytkownicy na forum
+online-last-activity = Ostatnia aktywność
+online-location = Gdzie
+online-nobody = Brak użytkowników do pokazania.
+online-place-profile = Przegląda profil
+online-place-online = Kto jest na forum
+online-place-elsewhere = W innym miejscu forum
 
 forum-topic = Temat
 forum-author = Autor
@@ -141,6 +171,7 @@ register-password = Hasło
 register-password-hint = Co najmniej 10 znaków. Kilka niezwiązanych ze sobą słów to mocne hasło.
 register-rules = Regulamin forum
 register-accept-rules = Przeczytałem(-am) i akceptuję regulamin forum
+register-minimum-age = Mam co najmniej { $age } lat
 register-submit = Załóż konto
 register-have-account = Masz już konto?
 register-error-throttled = Zbyt wiele rejestracji z Twojej sieci. Spróbuj ponownie za { $minutes ->
@@ -163,6 +194,8 @@ password-error-too-short = Hasło musi mieć co najmniej 10 znaków.
 password-error-too-long = Hasło jest za długie.
 password-error-same-as-name = Hasło nie może być Twoją nazwą użytkownika ani adresem e-mail.
 rules-error-required = Aby się zarejestrować, musisz zaakceptować regulamin.
+minimum-age-error-required = Aby się zarejestrować, potwierdź, że masz co najmniej { $age } lat.
+minimum-age-error-changed = Minimalny wiek zmienił się, gdy formularz był otwarty. Potwierdź, że masz co najmniej { $age } lat.
 rules-default =
     Bądź życzliwy(-a). Spieraj się z poglądami, nie z ludźmi.
 
@@ -760,6 +793,12 @@ setting-core-registration-inviteOnly = Tylko z linkiem z zaproszeniem
 setting-core-registration-verifyEmail = Nowi użytkownicy potwierdzają adres e-mail
 setting-core-registration-rules = Regulamin (pokazywany przy rejestracji)
 setting-core-registration-rulesVersion = Wersja regulaminu (zwiększ przy zmianie)
+setting-core-registration-minimumAge = Minimalny wiek, potwierdzany przy rejestracji
+setting-core-registration-minimumAge-option = { $age ->
+    [0] Wyłączony
+   *[other] { $age } lat
+}
+setting-core-registration-minimumAge-help = Nowi użytkownicy zaznaczają „Mam co najmniej N lat”; nikt nie pyta o datę urodzenia. Późniejsze podniesienie wieku nie blokuje dotychczasowych użytkowników ani nie pyta ich ponownie.
 setting-core-registration-disallowedUsernames = Zakazane nazwy użytkowników, po jednej w wierszu (* jako wieloznacznik)
 setting-core-posting-floodSeconds = Sekundy między dwoma postami jednej osoby
 setting-core-posting-perHour = Posty na osobę na godzinę (0: bez limitu)
@@ -968,13 +1007,15 @@ setting-core-accounts-deletedPosts = Posty usuniętego użytkownika (keep: jako 
 privacy-default =
     { $board } działa na Postmodemie. Ta strona mówi, co przechowujemy o Tobie i po co.
 
-    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia, ostatniej wizyty i końca poprzedniej wizyty oraz wersję zaakceptowanego regulaminu. Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
+    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia, ostatniej wizyty i końca poprzedniej wizyty, wersję zaakceptowanego regulaminu oraz, jeśli forum wymaga minimalnego wieku, jaki wiek potwierdzasz i kiedy (nigdy datę urodzenia). Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
 
     To, co piszesz: posty, prywatne wiadomości i pola profilu. Posty są publiczne w forach, w których piszesz; prywatne wiadomości widzisz tylko Ty i druga osoba.
 
     Ciasteczka: jedno ciasteczko sesji po zalogowaniu i dwa na język i motyw, jeśli je wybierzesz. Bez śledzenia, bez reklam, bez skryptów zewnętrznych.
 
     Sesje zapamiętują rodzaj przeglądarki, żebyś widział, gdzie jesteś zalogowany. Moderatorzy mogą prowadzić zapis działań moderacyjnych z powodami.
+
+    Gdy jesteś zalogowany, forum pamięta ostatnią otwartą przez Ciebie stronę i czas jej otwarcia. Każdy, także niezalogowani goście, widzi na stronie głównej forum i na stronie „Kto jest na forum”, że tu jesteś, pod swoją nazwą, kiedy ostatnio coś robiłeś i jakiego rodzaju stronę oglądasz, na przykład wyszukiwarkę. Które to forum lub który temat, widzą tylko osoby, które mogą je czytać. Możesz to ukryć w ustawieniach konta: liczymy Cię wtedy tylko jako ukrytą osobę, ale administratorzy nadal to widzą, a Twój profil nadal pokazuje ostatnią wizytę. Ostatnio otwartą stronę forum zapomina wkrótce po Twoim wyjściu. Niezalogowanych gości tylko liczymy: forum przechowuje skrót ich adresu sieciowego, z którego bez tajnego klucza forum nie da się odtworzyć adresu, i usuwa go w ciągu godziny.
 
     W ustawieniach konta możesz pobrać wszystkie swoje dane i usunąć konto. Usunięcie kasuje profil, adres e-mail, hasło, prywatne wiadomości i ustawienia; posty zostają jako „Usunięty użytkownik”, chyba że to forum je usuwa.
 register-privacy = Co przechowujemy o Tobie i po co:

@@ -72,7 +72,7 @@ covers package data only).
 | Issue | What |
 |---|---|
 | [#141](https://github.com/postmodem-bbs/postmodem/issues/141) | Group control panel: join, leave and moderate groups |
-| [#142](https://github.com/postmodem-bbs/postmodem/issues/142) | Who's online: names, guests, the record, the online page |
+| [#142](https://github.com/postmodem-bbs/postmodem/issues/142) | Who's online: names, guests, the record, the online page ([ADR 0033](../adr/0033-whos-online.md)) |
 | [#143](https://github.com/postmodem-bbs/postmodem/issues/143) | Search shortcuts (your posts, unanswered, new) and the remaining options ([ADR 0034](../adr/0034-search-any-word-order-and-shortcuts.md)) |
 | [#144](https://github.com/postmodem-bbs/postmodem/issues/144) | Memberlist: the remaining sort orders and top posters |
 
@@ -104,7 +104,11 @@ covers package data only).
    list of questions and answers the board's admins edit in core, starting from a built-in
    list in English and Polish, instead of static text with the editor in the `pages` add-on.
    The BBCode guide is generated from the renderer's tags.
-3. **Search** (#143, 2026-12-31, [ADR 0034](../adr/0034-search-any-word-order-and-shortcuts.md)):
+3. **Who's online** (#142, 2026-12-24, [ADR 0033](../adr/0033-whos-online.md)): the online page
+   names the topic a member is reading, not only its forum as phpBB2 did, to viewers who may
+   read it. Guests may open the page; they are themselves only counted, by a keyed hash of
+   their address that is deleted within the hour.
+4. **Search** (#143, 2026-12-31, [ADR 0034](../adr/0034-search-any-word-order-and-shortcuts.md)):
    readers can look for any of the words and choose the order. The shortcuts are linked at the
    top of the board index and on the search page, not in the header, which is already tight on a
    phone. "New posts" always counts from the end of the member's previous visit.

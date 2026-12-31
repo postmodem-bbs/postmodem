@@ -58,6 +58,8 @@ export interface UsersTable {
   timezone: string | null;
   rulesVersion: number | null;
   rulesAcceptedAt: number | null;
+  confirmedAge: number | null;
+  ageConfirmedAt: number | null;
   notifyPm: Bool;
   allowEmail: Bool;
   autoWatch: Bool;
@@ -110,6 +112,22 @@ export interface SessionsTable {
   expiresAt: number;
   userAgent: string;
   ip: string;
+  /** The last page the member opened (who's online, ADR 0033): "" when there is none. */
+  place: Generated<string>;
+  placeId: Generated<number | null>;
+  placeAt: Generated<number | null>;
+}
+
+export interface OnlineGuestsTable {
+  id: string; // keyed hash of the address
+  seenAt: number;
+  present: Bool; // 0 = signed in since
+}
+
+export interface OnlineRecordTable {
+  id: number; // always 1
+  total: number;
+  at: number;
 }
 
 export interface GroupsTable {
@@ -378,6 +396,8 @@ export interface Schema {
   jobs: JobsTable;
   throttle: ThrottleTable;
   sessions: SessionsTable;
+  onlineGuests: OnlineGuestsTable;
+  onlineRecord: OnlineRecordTable;
   groups: GroupsTable;
   memberships: MembershipsTable;
   roles: RolesTable;

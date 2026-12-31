@@ -151,7 +151,7 @@ test("Mika hides her online status (#134)", async ({ page, browser }) => {
   try {
     const other = await guest.newPage();
     await other.goto("/");
-    await expect(other.locator("p.online")).not.toContainText("Mika");
+    await expect(other.locator(".stats")).not.toContainText("Mika");
     await other.goto(page.url());
     await expect(other.locator(".profile-card")).not.toContainText("Online now");
   } finally {
@@ -416,6 +416,59 @@ test("groups: one of each kind, and a request Kasia can answer (#141)", async ({
   await expectNoAxeViolations(page);
   await page.getByRole("link", { name: "Tłumacze · Translators" }).click();
   await expect(page.getByRole("button", { name: "Accept Tom" })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test("who's online: the record, where Tom is, and Mika counted but not named (#142)", async ({
+  page: guest,
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  const [tom, mika] = [
+    await browser.newContext({ locale: "en-US" }),
+    await browser.newContext({ locale: "en-US" }),
+  ];
+  try {
+    await signIn(await mika.newPage(), "Mika", "postmodem-demo");
+    const reader = await tom.newPage();
+    // Tom: no other test here signs in as him, so his last page is this one.
+    await signIn(reader, "Tom", "postmodem-demo");
+    await openTopic(reader, "English corner", "All the smilies we have");
+
+    await guest.goto("/");
+    const stats = guest.locator(".stats");
+    await expect(stats.locator(".online-record")).toContainText("Most users ever online: 137");
+    await expect(stats.locator(".online-counts")).toContainText(/[1-9]\d* hidden/);
+    await expect(stats).not.toContainText("Mika");
+    await expectNoAxeViolations(guest);
+
+    await guest.getByRole("link", { name: "See where everyone is" }).click();
+    await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Who is online");
+    const row = guest.getByRole("row", { name: /Tom/ });
+    await expect(async () => {
+      await guest.reload();
+      await expect(row.getByRole("cell").last().getByRole("link")).toHaveText("All the smilies we have", {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 30_000 });
+    await expect(guest.locator("main")).not.toContainText("Mika");
+    await expectNoAxeViolations(guest);
+  } finally {
+    await tom.close();
+    await mika.close();
+  }
+});
+
+test("registration asks for the minimum age, a board setting (#192)", async ({ page }) => {
+  await page.goto("/register");
+  await expect(page.getByRole("checkbox", { name: "I am at least 16 years old" })).not.toBeChecked();
+  await expectNoAxeViolations(page);
+  await signInAs(page, "Admin");
+  await page.goto("/admin/settings");
+  const age = page.getByLabel("Minimum age, confirmed at registration");
+  await expect(age).toHaveValue("16");
+  await expect(age.locator("option")).toHaveText(["Off", "13 years", "16 years", "18 years"]);
+  await expect(age).toHaveAccessibleDescription(/doesn't lock out existing members/);
   await expectNoAxeViolations(page);
 });
 

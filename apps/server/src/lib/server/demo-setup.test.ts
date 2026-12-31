@@ -4,7 +4,13 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { authenticate, demoBoard, floodSeconds, verifyEmailOnRegistration } from "@postmodem/core";
+import {
+  authenticate,
+  demoBoard,
+  floodSeconds,
+  minimumAge,
+  verifyEmailOnRegistration,
+} from "@postmodem/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { type AppContext, createContext } from "./bootstrap.ts";
 import { DEMO_PASSWORD } from "./demo.ts";
@@ -37,6 +43,9 @@ describe("demo setup", () => {
     expect(c.settings.get(demoBoard)).toBe(true);
     expect(c.settings.get(verifyEmailOnRegistration)).toBe(false);
     expect(c.settings.get(floodSeconds)).toBe(0);
+    // Registration on the demo asks for an age; its own members were never asked (#192).
+    expect(c.settings.get(minimumAge)).toBe(16);
+    expect((await c.db.repos.users.byUsername("Kasia"))?.confirmedAge).toBeNull();
     expect(await isDemoBoard(c)).toBe(true);
   });
 

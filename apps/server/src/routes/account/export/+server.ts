@@ -24,7 +24,13 @@ export const GET: RequestHandler = async ({ locals }) => {
   );
   const groups = await Promise.all((await repos.groups.groupsOf(user.id)).map((id) => repos.groups.get(id)));
   const watched = await repos.topics.getMany(await repos.watches.topicsOf(user.id));
+  const lastPages = await repos.online.lastPages(user.id);
   const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
+  // Who's online (ADR 0033). The id, not the title: the member may no longer be allowed to read it.
+  const lastPage = (sessionId: string) => {
+    const p = lastPages.get(sessionId);
+    return p ? { page: p.place.kind, id: p.place.id, at: iso(p.at) } : null;
+  };
   const data = {
     exportedAt: new Date().toISOString(),
     board: locals.ctx.config.publicUrl,
@@ -42,6 +48,8 @@ export const GET: RequestHandler = async ({ locals }) => {
       locale: user.locale,
       rulesAccepted:
         user.rulesVersion === null ? null : { version: user.rulesVersion, at: iso(user.rulesAcceptedAt) },
+      minimumAgeConfirmed:
+        user.confirmedAge === null ? null : { age: user.confirmedAge, at: iso(user.ageConfirmedAt) },
       notifications: { privateMessages: user.notifyPm, watchOwnTopics: user.autoWatch },
     },
     groups: groups.filter((g) => !!g).map((g) => g!.name),
@@ -49,6 +57,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       started: iso(s.createdAt),
       lastSeen: iso(s.lastSeenAt),
       userAgent: s.userAgent,
+      lastPage: lastPage(s.id),
     })),
     watchedTopics: [...watched.values()].map((t) => ({ id: t.id, title: t.title })),
     posts: posts.map((p) => ({

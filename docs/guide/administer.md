@@ -157,7 +157,11 @@ the data. The release notes in [docs/releases/](../releases/) say what changed.
 4. Invite-only while you start (`postmodem settings set core.registration.inviteOnly true`,
    links from **Admin** → Bans and invites or `postmodem invite create`).
 5. The privacy notice: **Admin** → Board settings, if the built-in one doesn't fit; name who
-   runs the board in it.
+   runs the board in it. A notice of your own must also say what "Who is online" keeps and
+   shows: the last page each member opened, until soon after they leave, and a scrambled form of
+   guests' addresses for less than an hour. Everyone, guests included, sees members' names and
+   when they were last active, unless they hide it (administrators still see it, and
+   profiles still show the last visit); only the forum or topic is limited to people who may read it. The built-in notice has a paragraph to copy (`/privacy`).
 6. Scheduled backups, copied off the machine, and `/readyz` in your monitoring.
 
 Spam protection is on by default: a proof-of-work check on registration, e-mail confirmation,

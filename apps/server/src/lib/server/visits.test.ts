@@ -134,6 +134,8 @@ it("knows every route that isn't a page", () => {
 
 it("believes a browser that says it only reads ahead", () => {
   const route = { id: "/" } as const;
-  const request = new Request("http://localhost/", { headers: { "sec-purpose": "prefetch;prerender" } });
-  expect(opensPage({ route, request })).toBe(false);
+  for (const header of ["sec-purpose", "purpose"]) {
+    const request = new Request("http://localhost/", { headers: { [header]: "prefetch;prerender" } });
+    expect(opensPage({ route, request }), header).toBe(false);
+  }
 });
