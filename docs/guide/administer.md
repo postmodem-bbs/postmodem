@@ -161,7 +161,10 @@ the data. The release notes in [docs/releases/](../releases/) say what changed.
    shows: the last page each member opened, until soon after they leave, and a scrambled form of
    guests' addresses for less than an hour. Everyone, guests included, sees members' names and
    when they were last active, unless they hide it (administrators still see it, and
-   profiles still show the last visit); only the forum or topic is limited to people who may read it. The built-in notice has a paragraph to copy (`/privacy`).
+   profiles still show the last visit); only the forum or topic is limited to people who may read it. If the
+   board asks for a minimum age, it must also say that each new member's account keeps the age
+   they confirmed and when, never a date of birth. The built-in notice has text for both to copy
+   (`/privacy`).
 6. Scheduled backups, copied off the machine, and `/readyz` in your monitoring.
 
 Spam protection is on by default: a proof-of-work check on registration, e-mail confirmation,
