@@ -511,6 +511,8 @@ a lean image with every other extension downloaded ([ADR 0031](adr/0031-lean-ima
 Decided 2026-12-24: who's online, with last pages on sessions, guests as keyed
 hashes and the record in a table ([ADR 0033](adr/0033-whos-online.md)).
 
+Open: mass e-mail at most once per member ([ADR 0036](adr/0036-mass-mail-at-most-once.md), proposed).
+
 No other architecture decisions are open. Owner actions still open:
 register `postmodem.app` (#46), create the `@postmodem` npm organisation (#47), and get the
 licence's extension exception reviewed (#48). The `postmodem-bbs` GitHub organisation exists.

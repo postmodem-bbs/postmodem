@@ -347,6 +347,23 @@ main:focus {
   overflow-x: auto;
   white-space: pre;
 }
+/* A mass e-mail as members get it (#146): plain text, so its own lines, wrapped on a phone. */
+.mail-text {
+  margin: var(--pm-space-2) 0;
+  padding: var(--pm-space-2) var(--pm-space-3);
+  max-height: 30rem;
+  overflow-y: auto;
+  font-family: var(--pm-font-mono);
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--pm-color-surface-alt);
+  border: 1px solid var(--pm-color-border);
+}
+.mail-sent h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .bb-list {
   margin: var(--pm-space-2) 0;
   padding-inline-start: 1.5em;

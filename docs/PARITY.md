@@ -144,7 +144,7 @@ and everything above Core must be switchable off, as in Przemo.
 | **Topic spy** (mods see which topics a user viewed; admins protected) | Module `moderation` | Kept but off by default; capability `user.viewActivity`; admins exempt by rule; the access itself is audit-logged |
 | Junior Admin | Core | Role with a subset of `admin.*` |
 | Admin/mod action logs | Core | Audit log |
-| Mass e-mail | Module `notifications` | Queued, throttled, unsubscribe link |
+| Mass e-mail | Core | To everyone or a group; queued, throttled, unsubscribe link, at most once each ([ADR 0036](adr/0036-mass-mail-at-most-once.md)) |
 | Prune inactive users, delete users, prune a user's posts | Module `moderation` | With dry-run previews |
 | Post count resync, forum stats resync | Infra / CLI | `postmodem repair` jobs, also runnable from the ACP |
 | Search index rebuild | Module `search` | Background job with progress |

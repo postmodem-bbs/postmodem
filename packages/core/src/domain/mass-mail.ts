@@ -211,6 +211,8 @@ export interface MassMailTools {
   /** Whether this member may still send mass e-mail. */
   maySend(userId: Id): Promise<boolean>;
   send(mailing: MassMailing, to: User): Promise<MailOutcome>;
+  /** Whether the mail server answers. Asked after an outage, before anyone else is taken in hand. */
+  ready(): Promise<boolean>;
   now?(): Millis;
 }
 
@@ -257,6 +259,10 @@ export async function runMassMail(
   if (!ours) return 0;
 
   await settleLost(repos, clock());
+  if (found.outages && !(await tools.ready())) {
+    await stillDown(repos, mailingId, clock());
+    return 0;
+  }
   const until = clock() + RUN_BUDGET_MS;
   let tried = 0;
   while (tried < batch && (tried === 0 || clock() < until)) {
@@ -355,6 +361,18 @@ async function record(
       patch.refusals >= REFUSALS_MAX ? "refused" : patch.outages >= OUTAGES_MAX ? "unreachable" : null;
     if (reason) await end(r, { ...m, ...patch }, { status: "stopped", reason, actorId: null }, now);
     return !reason && !down;
+  });
+}
+
+/** Another look at a mail server that doesn't answer: a longer pause, or the end. */
+async function stillDown(repos: Repositories, id: Id, now: Millis) {
+  await repos.transaction(async (r) => {
+    const m = await r.massMail.get(id, { forUpdate: true });
+    if (m?.status !== "sending") return;
+    const outages = m.outages + 1;
+    await r.massMail.update(id, { outages, pausedUntil: now + pause(outages) });
+    if (outages >= OUTAGES_MAX)
+      await end(r, { ...m, outages }, { status: "stopped", reason: "unreachable", actorId: null }, now);
   });
 }
 

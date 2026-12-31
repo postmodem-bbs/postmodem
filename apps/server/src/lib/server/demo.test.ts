@@ -13,6 +13,7 @@ import {
   RELEASE_NOTES,
   TOUR_FORUMS,
   TOUR_GALLERY,
+  TOUR_MAILING,
   TOUR_MEMBERS,
   TOUR_ONLINE_RECORD,
   TOUR_RANK,
@@ -104,6 +105,13 @@ describe("demo seed", () => {
     expect((await repos.messages.inbox(kasia.id, { page: 1, perPage: 10 })).items.length).toBe(1);
 
     expect((await reportsStore(repos.raw).open()).length).toBe(1);
+  });
+
+  it("has a mass e-mail that went out, and sends nothing for it (#146)", async () => {
+    const { repos } = await seeded();
+    expect(await repos.massMail.recent(5)).toMatchObject([{ ...TOUR_MAILING, status: "done" }]);
+    expect(await repos.massMail.sending()).toBeUndefined();
+    expect(await repos.jobs.claim(["mail.mass"], "test", Date.now() + 1e9, 1)).toBeUndefined();
   });
 
   it("has something new for Kasia's next visit, and a topic nobody answered (#143)", async () => {

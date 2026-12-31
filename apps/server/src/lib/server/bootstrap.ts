@@ -22,6 +22,7 @@ import {
   loadSnapshot,
   MAIL_IP_POLICY,
   MAIL_POLICY,
+  MASS_MAIL_JOB,
   MEMBER_MAIL_POLICY,
   type Permissions,
   POSTING_POLICY,
@@ -42,6 +43,7 @@ import { extensionsDir } from "./extension-files.ts";
 import { createExtensions, type Extensions } from "./extension-registry.ts";
 import { Worker } from "./jobs.ts";
 import { createMailer, defaultSender, type Mailer, type MailMessage } from "./mail.ts";
+import { massMailJob } from "./mass-mail.ts";
 import { Meilisearch } from "./meilisearch.ts";
 import { OnlineTracker } from "./online.ts";
 import {
@@ -80,6 +82,8 @@ export interface AppContext {
     mentionMail: Throttle;
     /** E-mails about joining a group, per group and member (#141). */
     groupMail: Throttle;
+    /** Test copies of a mass e-mail, per administrator (#146). */
+    massMailTest: Throttle;
     search: Pick<Throttle, "wait" | "fail" | "reset">;
     posting: Pick<Throttle, "wait" | "fail" | "reset">;
   };
@@ -235,6 +239,7 @@ export async function createContext(opts: {
         const posts = await rebuildSearch(db.repos, undefined, plan, false);
         log.info("rebuilt package search index", { posts });
       },
+      [MASS_MAIL_JOB]: (payload) => massMailJob(ctx, payload),
       [PRUNE_JOB]: pruneJob(db.repos, settings, () => packages.contentHooks()),
     },
     log,
@@ -277,6 +282,7 @@ export async function createContext(opts: {
       memberMail: new Throttle(MEMBER_MAIL_POLICY, db.repos.throttle, "member-mail"),
       mentionMail: new Throttle(MEMBER_MAIL_POLICY, db.repos.throttle, "mention-mail"),
       groupMail: new Throttle(MEMBER_MAIL_POLICY, db.repos.throttle, "group-mail"),
+      massMailTest: new Throttle(MEMBER_MAIL_POLICY, db.repos.throttle, "mass-mail-test"),
     },
     mailer,
     externalSearch: config.searchUrl === "builtin://" ? null : new Meilisearch(config, db, log),

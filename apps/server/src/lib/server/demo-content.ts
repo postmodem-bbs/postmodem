@@ -556,6 +556,15 @@ export const TOUR_REPORTS = [
  */
 export const TOUR_ONLINE_RECORD = 137;
 
+/** A mass e-mail from some time ago (#146), for Admin → Mass e-mail. Nothing is sent for it. */
+export const TOUR_MAILING = {
+  subject: "Zlot w sobotę · Meet-up on Saturday",
+  body: "Spotykamy się w sobotę o 18:00 w Klubie Pod Modemem.\n\nWe meet on Saturday at 6 pm at the Modem Club.",
+  recipients: 12,
+  sent: 11,
+  failed: 1,
+};
+
 // ── release notes (#175) ──────────────────────────────────────────────────────────────────
 
 /**

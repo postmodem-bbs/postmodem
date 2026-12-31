@@ -1017,6 +1017,8 @@ privacy-default =
 
     Gdy jesteś zalogowany, forum pamięta ostatnią otwartą przez Ciebie stronę i czas jej otwarcia. Każdy, także niezalogowani goście, widzi na stronie głównej forum i na stronie „Kto jest na forum”, że tu jesteś, pod swoją nazwą, kiedy ostatnio coś robiłeś i jakiego rodzaju stronę oglądasz, na przykład wyszukiwarkę. Które to forum lub który temat, widzą tylko osoby, które mogą je czytać. Możesz to ukryć w ustawieniach konta: liczymy Cię wtedy tylko jako ukrytą osobę, ale administratorzy nadal to widzą, a Twój profil nadal pokazuje ostatnią wizytę. Ostatnio otwartą stronę forum zapomina wkrótce po Twoim wyjściu. Niezalogowanych gości tylko liczymy: forum przechowuje skrót ich adresu sieciowego, z którego bez tajnego klucza forum nie da się odtworzyć adresu, i usuwa go w ciągu godziny.
 
+    Administratorzy mogą wysłać e-mail do wszystkich użytkowników albo do grupy. W każdej takiej wiadomości jest link do rezygnacji, a w ustawieniach konta możesz je wyłączyć. Forum przechowuje Twój wybór, a to, że wiadomość jest w drodze do Ciebie, tylko do jej doręczenia albo rezygnacji z prób, nigdy listę odbiorców.
+
     W ustawieniach konta możesz pobrać wszystkie swoje dane i usunąć konto. Usunięcie kasuje profil, adres e-mail, hasło, prywatne wiadomości i ustawienia; posty zostają jako „Usunięty użytkownik”, chyba że to forum je usuwa.
 register-privacy = Co przechowujemy o Tobie i po co:
 
@@ -1534,3 +1536,83 @@ mail-group-added-body =
 admin-group-page = Strona grupy: członkowie i prośby
 admin-groups-kinds = Do grupy otwartej może dołączyć każdy zalogowany i dostaje wszystko, do czego grupa ma dostęp. O przyjęcie do zamkniętej trzeba poprosić, a odpowiada moderator grupy. Ukrytą widzą tylko jej członkowie i administratorzy.
 admin-groups-error-last-admin = Forum zostałoby bez administratora.
+
+# Mass e-mail (#146)
+admin-mail = Masowy e-mail
+admin-mail-help = Wysyła e-mail do wszystkich użytkowników albo do jednej grupy. Każdy dostaje osobną wiadomość, najwyżej { $rate } na minutę; nikt nie widzi cudzych adresów. Najpierw zobaczysz, jak wygląda i ile osób ją dostanie.
+admin-mail-logged = E-maile nie są doręczane: to forum zapisuje je w logu. Masowy e-mail przejdzie wszystkie kroki, ale do nikogo nie dotrze. Aby je doręczać, ustaw POSTMODEM_MAIL_URL na adres smtp://.
+admin-mail-one-at-a-time = Trwa wysyłka innego e-maila. Możesz już pisać następny, ale ruszy dopiero po jej zakończeniu.
+admin-mail-write = Napisz e-mail
+admin-mail-to = Do
+admin-mail-everyone = Wszyscy użytkownicy
+admin-mail-group = Grupa: { $group }
+admin-mail-group-gone = Grupa, której już nie ma
+admin-mail-subject = Temat
+admin-mail-body = Treść
+admin-mail-body-help = Zwykły tekst, do 20 000 znaków. Forum doda powitanie, informację o nadawcy i link do rezygnacji, w języku każdego odbiorcy.
+admin-mail-preview = Podgląd
+admin-mail-check = Sprawdź przed wysłaniem
+admin-mail-to-everyone = Do wszystkich użytkowników.
+admin-mail-to-group = Do grupy „{ $group }”.
+admin-mail-people = { $count ->
+    [one] { $count } odbiorca
+   *[other] { $count } odbiorców
+}
+admin-mail-who = Nie liczymy kont nieaktywnych i bez poprawnego adresu, zbanowanych oraz osób, które wyłączyły takie e-maile. Kto zrobi to, zanim wyjdzie wiadomość do niego, też jej nie dostanie.
+admin-mail-test = Wyślij próbny do mnie
+admin-mail-tested = Próbny e-mail jest w drodze na Twój adres.
+admin-mail-edit = Zmień
+admin-mail-confirm-title = Wyślij
+admin-mail-confirm = Tak, wyślij ten e-mail ({ $people })
+admin-mail-password = Twoje hasło
+admin-mail-send = Wyślij teraz
+admin-mail-error-subject-missing = Wpisz temat.
+admin-mail-error-subject-long = Temat może mieć najwyżej 100 znaków.
+admin-mail-error-body-missing = Wpisz treść.
+admin-mail-error-body-long = Treść może mieć najwyżej 20 000 znaków.
+admin-mail-error-group = Wybierz odbiorców.
+admin-mail-error-nobody = Nikt nie dostałby tego e-maila: nie ma aktywnego użytkownika z adresem, który chce takich wiadomości.
+admin-mail-error-count = Liczba odbiorców się zmieniła. Nic nie wysłano. Sprawdź ją i potwierdź ponownie.
+admin-mail-error-running = Trwa wysyłka innego e-maila. Poczekaj, aż się skończy, albo ją zatrzymaj.
+admin-mail-error-no-address = Twoje konto nie ma adresu e-mail, na który można wysłać próbną wiadomość.
+admin-mail-error-test-limit = Wysłano już kilka próbnych wiadomości. Odczekaj kilka minut przed następną.
+admin-mail-error-confirm = Zaznacz pole, żeby potwierdzić.
+admin-mail-error-password = Złe hasło. Nic nie wysłano.
+admin-mail-error-throttled = Za dużo błędnych haseł. Spróbuj ponownie za { $seconds } s.
+admin-mail-sent-title = Wysłane e-maile
+admin-mail-none = Nie wysłano jeszcze żadnego masowego e-maila.
+admin-mail-status-sending = Trwa wysyłka
+admin-mail-status-stopped = Zatrzymano
+admin-mail-status-done = Zakończono
+admin-mail-stopped-admin = na polecenie administratora.
+admin-mail-stopped-sender = bo administrator, który zaczął wysyłkę, nie może już wysyłać masowych e-maili.
+admin-mail-stopped-group = bo grupa została usunięta.
+admin-mail-stopped-late = bo forum nie działało przez wiele godzin albo odtworzono je z kopii. Dalsza wysyłka mogłaby trafić do niektórych dwa razy.
+admin-mail-stopped-refused = bo serwer poczty odrzucał wiadomość za wiadomością. Zajrzyj do logu forum.
+admin-mail-stopped-unreachable = bo przez około dobę nie dało się użyć serwera poczty.
+admin-mail-paused = Serwer poczty jest teraz niedostępny. Forum samo spróbuje ponownie.
+admin-mail-progress = Wysłano: { $sent } ({ $people }).
+admin-mail-failed = Niedoręczone: { $count }.
+admin-mail-unclear = Niepewne, bo zerwało się połączenie: { $count }. Forum nie ponawia ich, żeby nikt nie dostał wiadomości dwa razy.
+admin-mail-reload = Odśwież stronę, żeby zobaczyć postęp.
+admin-mail-stop = Zatrzymaj wysyłkę
+admin-mail-stop-help = Tego nie można cofnąć: pozostali nie dostaną wiadomości.
+setting-core-email-massPerMinute = Masowy e-mail: najwyżej tyle wiadomości na minutę (1–300)
+pref-core-boardMail = E-maile od administratorów do wielu użytkowników (na przykład wieści z forum)
+mail-mass-subject = [{ $board }] { $subject }
+mail-mass-body =
+    Witaj { $name },
+
+    Administratorzy forum { $board } wysłali tę wiadomość do użytkowników.
+
+    -----
+    { $message }
+    -----
+
+    Jeśli nie chcesz już takich e-maili, zrezygnuj tutaj, bez logowania: { $unsubscribe }
+unsubscribe-title = Rezygnacja z e-maili
+unsubscribe-text = Nie chcesz już e-maili, które administratorzy forum { $board } wysyłają do wielu użytkowników? Potwierdzenia, resety hasła i wybrane przez Ciebie powiadomienia nadal będą przychodzić.
+unsubscribe-submit = Rezygnuję
+unsubscribe-done = Gotowe. Forum { $board } nie będzie Ci już wysyłać takich e-maili.
+unsubscribe-again = Możesz je znowu włączyć w ustawieniach konta:
+unsubscribe-invalid = Ten link jest niepełny albo nie pochodzi z tego forum. Skopiuj cały adres z e-maila albo wyłącz te e-maile w ustawieniach konta.

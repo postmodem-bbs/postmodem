@@ -40,6 +40,7 @@ const GROUPS: { label: string; fields: Field[] }[] = [
       { key: "core.accounts.deletedPosts", type: "select", options: ["keep", "remove"] },
       { key: "core.notify.digestHour", type: "number" },
       { key: "core.email.members", type: "boolean" },
+      { key: "core.email.massPerMinute", type: "number" },
     ],
   },
   {

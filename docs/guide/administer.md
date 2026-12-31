@@ -93,6 +93,33 @@ topics nobody has replied to for a number of days, as in phpBB2.
 - After an import, automatic pruning is off everywhere ([importing.md](importing.md)).
 - Settings, requests and every batch of removed topics are in the audit log.
 
+## Mass e-mail
+
+**Admin** → **Mass e-mail** sends a plain-text e-mail to all members or to one group, as in phpBB2.
+It needs the permission `admin.mail`, which only full administrators have at first.
+
+1. Write it and press **Preview**. You see the e-mail as members get it and exactly how many get it.
+   **Send a test to me** sends it to your own address.
+2. Tick the box, enter your password and press **Send now**. The page shows how far it is; reload it.
+
+- **Who gets it:** active members with an e-mail address. Not accounts that never confirmed theirs,
+  banned members, or members who switched these e-mails off. This is checked again just before each
+  message, so opting out helps until the last moment. Whoever registers after you pressed the button
+  doesn't get it.
+- **Unsubscribing:** every message has a link that works without signing in, and mail programs
+  can offer a button. Members find the same switch on their account page.
+- **Speed:** at most `core.email.massPerMinute` messages a minute (60), one recipient each. Password
+  resets and confirmations go out in between.
+- **Once each:** nobody gets it twice. If the connection to the mail server breaks at the wrong
+  moment, the board can't know whether a message arrived: it is listed as unclear and not repeated.
+- **Trouble:** a member's mail server that says "later" is tried again, five times over some hours. If your
+  own mail server can't be used, sending pauses and goes on by itself, for about a day.
+- **Stop sending** can't be undone, and only one e-mail is sent at a time. The board stops by itself if
+  the administrator who started it is banned or loses the permission, if the group is deleted, if
+  the mail server refuses 20 messages in a row, or if the board was down for more than six hours.
+  The last also protects you after you restore a backup made while an e-mail was being sent.
+- The audit log says who sent one and to how many members, never to whom.
+
 ## Smilies
 
 Under **Admin** → **Smilies** (`/admin/smilies`, for those who may change board settings) you
@@ -190,8 +217,8 @@ the data. The release notes in [docs/releases/](../releases/) say what changed.
    when they were last active, unless they hide it (administrators still see it, and
    profiles still show the last visit); only the forum or topic is limited to people who may read it. If the
    board asks for a minimum age, it must also say that each new member's account keeps the age
-   they confirmed and when, never a date of birth. The built-in notice has text for both to copy
-   (`/privacy`).
+   they confirmed and when, never a date of birth. It should also mention the e-mails you may send to
+   all members and how to unsubscribe. The built-in notice has text for all of these to copy (`/privacy`).
 6. Scheduled backups, copied off the machine, and `/readyz` in your monitoring.
 
 Spam protection is on by default: a proof-of-work check on registration, e-mail confirmation,

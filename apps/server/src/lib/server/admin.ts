@@ -8,7 +8,8 @@ export type AdminCapability =
   | "admin.forums"
   | "admin.users"
   | "admin.permissions"
-  | "admin.packages";
+  | "admin.packages"
+  | "admin.mail";
 
 /** The signed-in admin, or a redirect to sign in / a 403. */
 export function requireAdmin(locals: App.Locals, url: URL, capability?: AdminCapability) {
@@ -47,6 +48,7 @@ export const ADMIN_SECTIONS: { path: string; label: string; capability?: AdminCa
   { path: "/admin/avatars", label: "admin-avatars", capability: "admin.users" },
   { path: "/admin/permissions", label: "admin-permissions", capability: "admin.permissions" },
   { path: "/admin/users", label: "admin-users", capability: "admin.users" },
+  { path: "/admin/mail", label: "admin-mail", capability: "admin.mail" },
   { path: "/admin/access", label: "admin-access", capability: "admin.users" },
   { path: "/admin/packages", label: "admin-packages", capability: "admin.packages" },
   { path: "/admin/audit", label: "admin-audit" },

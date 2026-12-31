@@ -9,6 +9,11 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Mass e-mail, as in phpBB2: **Admin** → **Mass e-mail** writes to all members or one group. You see
+  the e-mail and the exact number of recipients first, can send yourself a test, and confirm with
+  your password. It goes out one by one at a limited speed, and you can stop it. Every message has
+  an unsubscribe link, and members can switch these e-mails off on their account page. If your
+  board has its own privacy notice, mention these e-mails in it (#PR).
 - Forum pruning, as in phpBB2: **Admin** → **Forums** → **Pruning** lists a forum's topics without
   a reply for a number of days and removes them once you confirm, or does it on a schedule, which
   is off until you switch it on. Stickies, announcements and polls stay. Pruned topics go to the

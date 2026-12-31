@@ -81,7 +81,7 @@ covers package data only).
 | Issue | What |
 |---|---|
 | [#145](https://github.com/postmodem-bbs/postmodem/issues/145) | Forum pruning, by hand and on a schedule |
-| [#146](https://github.com/postmodem-bbs/postmodem/issues/146) | Mass e-mail to all members or a group |
+| [#146](https://github.com/postmodem-bbs/postmodem/issues/146) | Mass e-mail to all members or a group ([ADR 0036](../adr/0036-mass-mail-at-most-once.md)) |
 | [#147](https://github.com/postmodem-bbs/postmodem/issues/147) | Jump-to-forum box |
 | [#148](https://github.com/postmodem-bbs/postmodem/issues/148) | FAQ the admins edit, and a BBCode guide built from the renderer's tags ([ADR 0029](../adr/0029-faq-editor-in-core.md)) |
 | [#149](https://github.com/postmodem-bbs/postmodem/issues/149) | PM outbox and save box (**decision**) |
@@ -90,6 +90,9 @@ covers package data only).
 
 1. **PM folders** (#149): phpBB2's four folders, or the conversations with an archive that
    [PARITY.md §7](../PARITY.md#7-private-messages) planned.
+2. **Mass e-mail** (#146, [ADR 0036](../adr/0036-mass-mail-at-most-once.md), proposed): at most once
+   per member rather than at least once, a capability of its own, the password on sending, 60
+   messages a minute, and an opt-out that is on until a member unsubscribes.
 
 ## Decided
 

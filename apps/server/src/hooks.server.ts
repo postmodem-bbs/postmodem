@@ -18,6 +18,7 @@ import { urlsFor } from "#lib/server/links.ts";
 import { isPageView, placeOf } from "#lib/server/online.ts";
 import { colorScheme, dateFormat, language, readerTheme } from "#lib/server/platform.ts";
 import { choose, guestPreferenceCookie } from "#lib/server/preferences.ts";
+import { UNSUBSCRIBE_PATH } from "#lib/server/unsubscribe.ts";
 import { opensPage } from "#lib/server/visits.ts";
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -67,11 +68,12 @@ export const handle: Handle = async ({ event, resolve }) => {
     bans.filter((b) => b.kind === "ip"),
     { ip },
   );
-  if (ipBan) return bannedPage(event.locals.locale, ipBan.reason);
+  // Unsubscribing from the board's e-mails is everyone's right (ADR 0036): signed out, and only that.
+  if (ipBan && event.route.id !== UNSUBSCRIBE_PATH) return bannedPage(event.locals.locale, ipBan.reason);
 
   // Session: an opaque cookie whose hash names a server-side session (core accounts.ts).
   const cookieName = sessionCookieName(ctx.config);
-  const token = event.cookies.get(cookieName);
+  const token = ipBan ? undefined : event.cookies.get(cookieName);
   const auth = token
     ? await resolveSession(
         ctx.db.repos,

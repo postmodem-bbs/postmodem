@@ -30,6 +30,7 @@ import {
   TOUR_FORUMS,
   TOUR_GALLERY,
   TOUR_GROUPS,
+  TOUR_MAILING,
   TOUR_MEMBERS,
   TOUR_MESSAGES,
   TOUR_ONLINE_RECORD,
@@ -525,6 +526,19 @@ async function seedTour(r: Repositories, c: TourContext) {
   }
 
   await r.online.raiseRecord(TOUR_ONLINE_RECORD, c.tick());
+
+  const { sent, failed, ...mailing } = TOUR_MAILING;
+  const at = c.tick();
+  const mailingId = await r.massMail.create({
+    ...mailing,
+    token: "demo",
+    groupId: null,
+    createdBy: c.original.admin.id,
+    createdAt: at,
+    upTo: 0,
+  });
+  if (mailingId !== undefined)
+    await r.massMail.update(mailingId, { status: "done", sent, failed, finishedAt: at + 60_000 });
 
   return { forums: [...forums.values()], members };
 }

@@ -24,6 +24,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   );
   const groups = await Promise.all((await repos.groups.groupsOf(user.id)).map((id) => repos.groups.get(id)));
   const watched = await repos.topics.getMany(await repos.watches.topicsOf(user.id));
+  const massMail = await repos.massMail.ofMember(user.id);
   const lastPages = await repos.online.lastPages(user.id);
   const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
   // Who's online (ADR 0033). The id, not the title: the member may no longer be allowed to read it.
@@ -82,6 +83,16 @@ export const GET: RequestHandler = async ({ locals }) => {
       createdAt: iso(d.created),
       data: d.data,
     })),
+    // Mass e-mail (#146): what an administrator sent, and messages still on their way to the member.
+    massMail: {
+      written: massMail.written.map((m) => ({
+        id: m.id,
+        subject: m.subject,
+        text: m.body,
+        startedAt: iso(m.createdAt),
+      })),
+      onTheWay: massMail.pending,
+    },
     packages: await locals.ctx.packages.exportPersonal(user.id),
     privateMessages: messages.map((m) => ({
       id: m.id,

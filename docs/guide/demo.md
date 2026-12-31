@@ -182,6 +182,9 @@ Use a normal window and a private window to be two people at once.
     **Pruning** → **Show what would go**: 14 days would take the two old ads, but not the sticky
     or Kasia's new ad. Tick the box, press **Prune** and reload: they are gone, and the
     **Audit log** says which. Automatic pruning, below, is off until you switch it on.
+25. **Mass e-mail.** As `Admin`, **Admin** → **Mass e-mail** has one that went out. Write another and
+    press **Preview**: few demo members have an address, so the number is small. With the tick and
+    the password `postmodem-demo` you can send it; on this board it reaches nobody.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

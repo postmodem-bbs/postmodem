@@ -93,6 +93,7 @@ describe.each(testEngines())("mass e-mail on %s", (engine) => {
     tools = {
       perMinute: 60,
       maySend: async () => true,
+      ready: async () => true,
       now: () => now,
       async send(_mailing, to) {
         got.push(to.email!);
@@ -432,6 +433,22 @@ describe.each(testEngines())("mass e-mail on %s", (engine) => {
       });
       expect(now - START).toBeGreaterThan(20 * 60 * MINUTE);
       expect(now - START).toBeLessThan(28 * 60 * MINUTE);
+    });
+
+    it("after an outage, takes nobody in hand until the server answers", async () => {
+      await member("ann");
+      let looks = 0;
+      answer = (to) => (to.id === admin.id ? "unclear" : "sent");
+      tools.ready = async () => ++looks > 4;
+      let id = await started({ token: "a" });
+      await drain();
+      expect(looks).toBe(5);
+      expect(await mailing(id)).toMatchObject({ status: "done", sent: 1, unclear: 1 });
+
+      tools.ready = async () => false;
+      id = await started({ token: "b" });
+      await drain();
+      expect(await mailing(id)).toMatchObject({ status: "stopped", reason: "unreachable", unclear: 1 });
     });
 
     it("a connection lost half-way isn't tried again, and pauses the rest", async () => {

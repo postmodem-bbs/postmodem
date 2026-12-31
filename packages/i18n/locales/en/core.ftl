@@ -984,6 +984,8 @@ privacy-default =
 
     While you are signed in, the board keeps the last page you opened and when. Everyone, visitors who aren't signed in included, can see on the board index and the Who is online page that you are here, by name, when you were last active and what kind of page you are on, such as the search. Which forum or topic it is, only people who may read it can see. You can hide this in your account settings: you are then only counted as a hidden member, but administrators still see it, and your profile still shows your last visit. The last page you opened is forgotten soon after you leave. Visitors who aren't signed in are only counted: the board keeps a scrambled form of their network address, which can't be turned back without the board's secret key, and deletes it within the hour.
 
+    The administrators can send an e-mail to all members or a group. Every such message has a link to unsubscribe, and you can switch them off in your account settings. The board keeps your choice, and a note that a message is on its way to you only until it is delivered or given up, never a list of who got it.
+
     You can download everything about you and delete your account in your account settings. Deleting it erases your profile, e-mail address, password, private messages and settings; your posts stay under "Deleted user" unless this board removes them.
 register-privacy = What we store about you, and why:
 
@@ -1493,3 +1495,83 @@ mail-group-added-body =
 admin-group-page = The group's page: members and requests
 admin-groups-kinds = Anyone signed in can join an open group, and gets whatever the group has access to. For a closed one they ask, and a group moderator answers. A hidden group is seen only by its members and administrators.
 admin-groups-error-last-admin = The board would be left without an administrator.
+
+# Mass e-mail (#146)
+admin-mail = Mass e-mail
+admin-mail-help = Sends an e-mail to all members or to one group. It goes to each member separately, at most { $rate } a minute; nobody sees anyone else's address. First you see how it looks and how many people get it.
+admin-mail-logged = E-mail isn't being delivered: this board writes it to the log. A mass e-mail would go through all the steps, but reach nobody. Set POSTMODEM_MAIL_URL to an smtp:// address to deliver it.
+admin-mail-one-at-a-time = An e-mail is being sent now. You can write the next one, but it can't start before this one has ended.
+admin-mail-write = Write an e-mail
+admin-mail-to = To
+admin-mail-everyone = All members
+admin-mail-group = Group: { $group }
+admin-mail-group-gone = A group that no longer exists
+admin-mail-subject = Subject
+admin-mail-body = Message
+admin-mail-body-help = Plain text, up to 20,000 characters. The board adds a greeting, who sent it, and a link to unsubscribe, in each member's language.
+admin-mail-preview = Preview
+admin-mail-check = Check before sending
+admin-mail-to-everyone = To all members.
+admin-mail-to-group = To the group "{ $group }".
+admin-mail-people = { $count ->
+    [one] { $count } recipient
+   *[other] { $count } recipients
+}
+admin-mail-who = Not counted: accounts that aren't active or have no usable address, banned members, and members who switched these e-mails off. Whoever does so before their message goes out won't get it either.
+admin-mail-test = Send a test to me
+admin-mail-tested = The test is on its way to your own address.
+admin-mail-edit = Change it
+admin-mail-confirm-title = Send it
+admin-mail-confirm = Yes, send this e-mail to { $people }
+admin-mail-password = Your password
+admin-mail-send = Send now
+admin-mail-error-subject-missing = Enter a subject.
+admin-mail-error-subject-long = The subject can have at most 100 characters.
+admin-mail-error-body-missing = Enter a message.
+admin-mail-error-body-long = The message can have at most 20,000 characters.
+admin-mail-error-group = Choose who gets it.
+admin-mail-error-nobody = Nobody would get this e-mail: there is no active member with an address who wants such e-mails.
+admin-mail-error-count = The number of recipients has changed. Nothing was sent. Check it and confirm again.
+admin-mail-error-running = Another e-mail is being sent. Wait until it has ended, or stop it.
+admin-mail-error-no-address = Your account has no e-mail address to send a test to.
+admin-mail-error-test-limit = You have sent several tests. Wait a few minutes before the next one.
+admin-mail-error-confirm = Tick the box to confirm.
+admin-mail-error-password = Wrong password. Nothing was sent.
+admin-mail-error-throttled = Too many wrong passwords. Try again in { $seconds } s.
+admin-mail-sent-title = Sent e-mails
+admin-mail-none = No mass e-mail has been sent yet.
+admin-mail-status-sending = Being sent
+admin-mail-status-stopped = Stopped
+admin-mail-status-done = Finished
+admin-mail-stopped-admin = by an administrator.
+admin-mail-stopped-sender = because the administrator who started it may no longer send mass e-mail.
+admin-mail-stopped-group = because the group was deleted.
+admin-mail-stopped-late = because the board was down for hours or restored from a backup. Going on could have sent it to people twice.
+admin-mail-stopped-refused = because the mail server refused message after message. See the board's log.
+admin-mail-stopped-unreachable = because the mail server couldn't be used for about a day.
+admin-mail-paused = The mail server can't be used right now. The board tries again by itself.
+admin-mail-progress = Sent: { $sent } of { $people }.
+admin-mail-failed = Not delivered: { $count }.
+admin-mail-unclear = Unclear, because the connection broke: { $count }. They aren't tried again, so that nobody gets it twice.
+admin-mail-reload = Reload the page to see how far it is.
+admin-mail-stop = Stop sending
+admin-mail-stop-help = This can't be undone: the remaining members won't get it.
+setting-core-email-massPerMinute = Mass e-mail: messages a minute, at most (1–300)
+pref-core-boardMail = E-mails from the administrators to many members (such as board news)
+mail-mass-subject = [{ $board }] { $subject }
+mail-mass-body =
+    Hello { $name },
+
+    The administrators of { $board } sent this message to its members.
+
+    -----
+    { $message }
+    -----
+
+    If you don't want such e-mails any more, unsubscribe here, without signing in: { $unsubscribe }
+unsubscribe-title = Unsubscribe
+unsubscribe-text = Do you no longer want the e-mails that the administrators of { $board } send to many members? Confirmations, password resets and the notifications you chose will still arrive.
+unsubscribe-submit = Unsubscribe
+unsubscribe-done = Done. You won't get such e-mails from { $board } any more.
+unsubscribe-again = You can switch them on again on your account page:
+unsubscribe-invalid = This link isn't complete or isn't from this board. Copy the whole address from the e-mail, or switch these e-mails off on your account page.

@@ -505,3 +505,20 @@ test("the classifieds: a sticky, old ads, and what 14 days of pruning would take
   await expect(page.locator(".prune-list")).not.toContainText(/Zasady|Kupię joystick/);
   await expectNoAxeViolations(page);
 });
+
+test("mass e-mail: the one that went out, and a preview with the number of recipients (#146)", async ({
+  page,
+}) => {
+  // Looks only: mass-mail.spec.ts sends.
+  await signInAs(page, "Admin");
+  await page.goto("/admin/mail");
+  const old = page.locator(".mail-sent", { hasText: "Zlot w sobotę · Meet-up on Saturday" });
+  await expect(old).toContainText("Sent: 11 of 12 recipients. Not delivered: 1.");
+  await expectNoAxeViolations(page);
+  await page.getByLabel("Subject").fill("Hello");
+  await page.getByLabel("Message", { exact: true }).first().fill("A test of the demo");
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.locator(".mail-count")).toHaveText(/^\d+ recipients?$/);
+  await expect(page.getByRole("button", { name: "Send now" })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

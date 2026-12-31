@@ -170,3 +170,52 @@ it("never logs a guest's address", () => {
 });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+it("a banned address can still unsubscribe from the board's e-mails, signed out, and nothing else", async () => {
+  const { repos } = ctx.db;
+  const ban = await repos.bans.create({
+    kind: "ip",
+    value: "198.51.100.9",
+    reason: "",
+    createdBy: null,
+    expiresAt: null,
+  });
+  ctx.invalidateBans();
+  try {
+    const u = await repos.users.create({ username: "banned-ip", email: null });
+    const { token } = await startSession(repos, u.id, { userAgent: "", ip: "198.51.100.9" });
+    const from = { ip: "198.51.100.9", cookie: token };
+    let seen: unknown = "not asked";
+    const look = { ...from, answer: () => html() };
+    expect((await ask({ ...look, path: "/account", route: "/account" })).status).toBe(403);
+    expect((await ask({ ...look, path: "/unsubscribe", route: "/" })).status).toBe(403);
+    const url = new URL("http://localhost:8080/unsubscribe");
+    const response = await handle({
+      event: {
+        url,
+        request: new Request(url),
+        route: { id: "/unsubscribe" },
+        locals: {},
+        params: {},
+        isDataRequest: false,
+        isSubRequest: false,
+        getClientAddress: () => from.ip,
+        cookies: {
+          get: (n: string) => (n === "pm_session" ? token : undefined),
+          set() {},
+          delete() {},
+          getAll: () => [],
+        },
+      },
+      resolve: async (e: RequestEvent) => {
+        seen = e.locals.user;
+        return html();
+      },
+    } as never);
+    expect(response.status).toBe(200);
+    expect(seen).toBeNull();
+  } finally {
+    await repos.bans.remove(ban.id);
+    ctx.invalidateBans();
+  }
+});

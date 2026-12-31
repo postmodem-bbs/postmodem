@@ -1,6 +1,7 @@
 # ADR 0017 — Job queue v0 in the database, and mail only through it
 
-- Status: accepted · 2026-11-17 (M1 slice 4b)
+- Status: accepted · 2026-11-17 (M1 slice 4b) · mass e-mail is delivered at most once instead
+  ([ADR 0036](0036-mass-mail-at-most-once.md), proposed)
 
 ## Context
 DESIGN §4 promises background work without Redis, and CONTAINERS §2 splits `web`, `worker`

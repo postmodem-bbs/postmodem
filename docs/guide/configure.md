@@ -27,7 +27,7 @@ migrations and mail.
 | `POSTMODEM_DATA_DIR` | `/data` | where the SQLite database, uploads, backups and the generated secret key live |
 | `POSTMODEM_DATABASE_URL` | `sqlite://<data>/db/postmodem.sqlite` | or `postgres://user@host:5432/db` |
 | `POSTMODEM_DATABASE_PASSWORD(_FILE)` | | the Postgres password, kept out of the URL |
-| `POSTMODEM_SECRET_KEY(_FILE)` | generated into `<data>/secrets` | signs sessions and tokens; at least 32 characters. Every replica of a stack must share it, or a guest served by two of them is counted twice in "Who is online" |
+| `POSTMODEM_SECRET_KEY(_FILE)` | generated into `<data>/secrets` | signs sessions and tokens; at least 32 characters. Every replica of a stack must share it, or a guest served by two of them is counted twice in "Who is online". Changing it breaks the unsubscribe links in mass e-mails already sent |
 | `POSTMODEM_HOST`, `POSTMODEM_PORT` | `0.0.0.0`, `8080` | where the web server listens |
 | `POSTMODEM_MAIL_URL` | `log://` | `smtp://user:pass@host:587` or `smtps://…:465`; `log://` writes e-mails to the log instead |
 | `POSTMODEM_MAIL_FROM` | `noreply@<public host>` | the sender, e.g. `"Our Board" <forum@example.org>` |
@@ -80,6 +80,7 @@ Values are JSON, or plain text for strings. The ones people change most:
 | `core.registration.minimumAge` | `0` | `13`, `16` or `18`: new members confirm they are at least that old (`0`: not asked); existing members aren't asked again |
 | `core.newMembers.posts` | `3` | until then: no links in posts, no private messages |
 | `core.posting.floodSeconds`, `core.posting.perHour` | `15`, `30` | seconds between a member's posts, and posts per hour |
+| `core.email.massPerMinute` | `60` | mass e-mail: messages a minute, at most (1 to 300); stay below what your mail provider allows |
 | `core.urls.style` | `classic` | `classic` (phpBB2's `viewtopic.php?t=3`), `numbered` or `slug` ([ADR 0012](../adr/0012-configurable-permalinks.md)) |
 | `core.extensions.enabled` | the profile's packages, Classic, Modern and Terminal | rather: `postmodem ext enable <id>`; replaces `core.packages.enabled` on the first switch |
 | `core.demo.enabled` | `false` | set by `postmodem demo`: the sign-in page offers the demo accounts |

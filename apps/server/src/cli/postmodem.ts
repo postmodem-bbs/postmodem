@@ -62,6 +62,7 @@ import {
   USER_EXPIRE_HELP,
 } from "./admin.ts";
 import { clientAddressResolver } from "./client-address.ts";
+import { admitOneClick } from "./one-click.ts";
 import { onShutdown, startRole } from "./roles.ts";
 
 const HELP = `postmodem — a modern bulletin board
@@ -434,6 +435,7 @@ async function startWeb(ctx: AppContext): Promise<Server> {
   const addressHeader = "x-postmodem-client-address";
   process.env.ADDRESS_HEADER = addressHeader;
   const resolveAddress = clientAddressResolver(config);
+  const origin = new URL(process.env.ORIGIN).origin;
   globalThis.__postmodem = Promise.resolve(ctx);
   ctx.watchSettings();
   ctx.platform.counters.start();
@@ -447,6 +449,7 @@ async function startWeb(ctx: AppContext): Promise<Server> {
       req.socket.remoteAddress ?? "",
       Array.isArray(forwarded) ? forwarded.join(",") : forwarded,
     );
+    admitOneClick(req, origin);
     handler(req, res);
   });
   await new Promise<void>((resolve) => server.listen(config.port, config.host, resolve));
