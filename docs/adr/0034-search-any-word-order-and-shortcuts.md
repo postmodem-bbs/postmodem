@@ -1,6 +1,6 @@
 # ADR 0034 — Search: any word, results in a chosen order, and shortcuts
 
-- Status: proposed · 2026-12-24 · amends [ADR 0021](0021-database-search-provider.md) (every
+- Status: accepted · 2026-12-31 · amends [ADR 0021](0021-database-search-provider.md) (every
   word must match; results are always newest first) and the Meilisearch part of
   [CONTAINERS.md](../CONTAINERS.md#meilisearch), for
   [#143](https://github.com/postmodem-bbs/postmodem/issues/143)

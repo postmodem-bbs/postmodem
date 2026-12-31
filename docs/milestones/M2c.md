@@ -73,7 +73,7 @@ covers package data only).
 |---|---|
 | [#141](https://github.com/postmodem-bbs/postmodem/issues/141) | Group control panel: join, leave and moderate groups |
 | [#142](https://github.com/postmodem-bbs/postmodem/issues/142) | Who's online: names, guests, the record, the online page |
-| [#143](https://github.com/postmodem-bbs/postmodem/issues/143) | Search shortcuts (your posts, unanswered, new) and the remaining options |
+| [#143](https://github.com/postmodem-bbs/postmodem/issues/143) | Search shortcuts (your posts, unanswered, new) and the remaining options ([ADR 0034](../adr/0034-search-any-word-order-and-shortcuts.md)) |
 | [#144](https://github.com/postmodem-bbs/postmodem/issues/144) | Memberlist: the remaining sort orders and top posters |
 
 ### Slice 4 — Administration, navigation, messages (~7 d)
@@ -104,6 +104,10 @@ covers package data only).
    list of questions and answers the board's admins edit in core, starting from a built-in
    list in English and Polish, instead of static text with the editor in the `pages` add-on.
    The BBCode guide is generated from the renderer's tags.
+3. **Search** (#143, 2026-12-31, [ADR 0034](../adr/0034-search-any-word-order-and-shortcuts.md)):
+   readers can look for any of the words and choose the order. The shortcuts are linked at the
+   top of the board index and on the search page, not in the header, which is already tight on a
+   phone. "New posts" always counts from the end of the member's previous visit.
 
 ## Done when
 
