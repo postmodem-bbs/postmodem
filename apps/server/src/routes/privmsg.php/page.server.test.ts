@@ -328,6 +328,25 @@ it("a message can be reported: a copy with what the reporter saw, each opening o
   expect((await show(ola, `?mode=read&c=${note.id}`)).noReply).toBe("board");
 });
 
+it("a report leaves out earlier messages the reporter hasn't opened: those can still change", async () => {
+  const m = await write(tom, ola, "0");
+  for (let i = 1; i <= 21; i++)
+    await ctx.db.repos.messages.reply({
+      conversationId: m.c,
+      senderId: tom.id,
+      recipientId: ola.id,
+      source: String(i),
+      createdAt: Date.now() + i,
+    });
+  // Straight to the second page; the first stays unread.
+  const second = (await show(ola, `?mode=read&c=${m.c}&start=20`)).messages;
+  expect(second).toHaveLength(2);
+  await reportActions.report!((await event(ola, `?pm=${second[1].id}`, { reason: "Spam" })) as never);
+  const store = messageReportsStore(ctx.db.kysely.withoutPlugins());
+  const report = (await store.open()).find((o) => o.reporterId === ola.id)!;
+  expect((await store.get(report.id))!.copy.map((x) => x.source)).toEqual(["20", "21"]);
+});
+
 it("the export has conversations, and doesn't say when the other member read a message", async () => {
   const m = await write(ola, tom, "One");
   await show(tom, `?mode=read&p=${m.id}`);

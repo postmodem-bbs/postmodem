@@ -307,6 +307,38 @@ describe.each(testEngines())("private conversations (%s)", (engine) => {
     }
   });
 
+  it("both lists stay right when answers, withdrawals, deletions and archiving come at once", async () => {
+    const wrong: string[] = [];
+    for (let i = 0; i < 25; i++) {
+      const { conversation: c, message } = await send(alice, bob, "Busy", "0");
+      const say = (from: User, to: User, createdAt: number) =>
+        r.messages.reply({
+          conversationId: c.id,
+          senderId: from.id,
+          recipientId: to.id,
+          source: "x",
+          createdAt,
+        });
+      const at = Date.now() + 1000;
+      const more = (await say(alice, bob, at)).message;
+      await Promise.all([
+        say(alice, bob, at + 1),
+        say(bob, alice, at + 2),
+        r.messages.withdraw(more.id, alice.id),
+        r.messages.deleteFor(bob.id, [{ id: c.id, upTo: message.id }], at),
+        r.messages.setArchived(alice.id, [{ id: c.id, upTo: more.id }], true),
+        say(alice, bob, at + 3),
+      ]);
+      for (const u of [alice, bob]) {
+        const row = [...(await inbox(u)), ...(await archive(u))].find((x) => x.conversation.id === c.id);
+        const newest = (await r.messages.allFor(u.id)).filter((m) => m.conversationId === c.id).at(-1);
+        if (!newest || row?.last?.id !== newest.id || row.lastAt !== newest.createdAt)
+          wrong.push(`${i}: ${row?.last?.id} is not ${newest?.id}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it("marks read exactly what the page shows", async () => {
     const { conversation } = await send(alice, bob, "Long", "0");
     for (let i = 1; i < 5; i++) await answer(alice, conversation.id, String(i));
