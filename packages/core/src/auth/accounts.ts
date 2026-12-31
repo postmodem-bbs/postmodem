@@ -12,16 +12,22 @@ export interface RegistrationInput {
   email: string;
   password: string;
   acceptRules: boolean;
+  /** The age the visitor confirmed: the one their form showed. Null: they confirmed none. */
+  confirmedAge?: number | null;
   locale?: string | null;
 }
 export interface RegistrationPolicy {
   disallowedUsernames: readonly string[];
   rulesVersion: number;
+  /** The age to confirm (ADR 0027); 0: the board doesn't ask. */
+  minimumAge: number;
   /** New accounts start "pending" until their e-mail address is confirmed. */
   verifyEmail: boolean;
   passwordPolicy?: PackagePasswordPolicy;
 }
-export type RegistrationErrors = Partial<Record<"username" | "email" | "password" | "rules", string>>;
+export type RegistrationErrors = Partial<
+  Record<"username" | "email" | "password" | "rules" | "minimumAge", string>
+>;
 
 export async function register(
   repos: Repositories,
@@ -45,6 +51,9 @@ export async function register(
     policy.passwordPolicy?.(input.password, { username, email });
   if (pwIssue) errors.password = pwIssue;
   if (!input.acceptRules) errors.rules = "required";
+  // Only the age in force counts: the setting may have changed while the form was open.
+  if (policy.minimumAge && input.confirmedAge !== policy.minimumAge)
+    errors.minimumAge = input.confirmedAge == null ? "required" : "changed";
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const { scheme, hash } = await hashPassword(input.password);
@@ -58,6 +67,7 @@ export async function register(
         locale: input.locale ?? null,
         rulesVersion: policy.rulesVersion,
         rulesAcceptedAt: now,
+        ...(policy.minimumAge ? { confirmedAge: policy.minimumAge, ageConfirmedAt: now } : {}),
       });
       await r.credentials.set(u.id, scheme, hash);
       await r.audit.append({

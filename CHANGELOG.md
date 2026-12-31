@@ -9,6 +9,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- A minimum age for registration: under **Admin** → **Board settings** → **Registration** choose
+  13, 16 or 18, and new members have to tick "I am at least N years old". The account keeps the
+  confirmed age and when, never a date of birth. Off by default; existing members aren't asked
+  (#235).
 - Who's online, as in phpBB2: the index counts members, hidden members and guests, and shows the
   record with its date, which an import brings along. **See where everyone is** lists the members
   and the forum or topic each is reading, if you may read it too. Guests are only counted, never

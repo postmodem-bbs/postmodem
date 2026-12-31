@@ -64,6 +64,8 @@ export async function deleteAccount(
       avatar: null,
       locale: null,
       timezone: null,
+      confirmedAge: null,
+      ageConfirmedAt: null,
       postCount: 0,
       notifyPm: false,
       allowEmail: false,

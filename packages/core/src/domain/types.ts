@@ -119,6 +119,9 @@ export interface User {
   /** Version of the board rules the user accepted, and when (null: never, e.g. imported). */
   rulesVersion: number | null;
   rulesAcceptedAt: Millis | null;
+  /** The minimum age confirmed at registration, and when (null: never asked, e.g. imported). */
+  confirmedAge: number | null;
+  ageConfirmedAt: Millis | null;
   /** E-mail when a private message arrives (phpBB2 user_notify_pm). */
   notifyPm: boolean;
   /**

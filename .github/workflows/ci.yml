@@ -444,6 +444,8 @@ jobs:
         run: |
           docker compose -f compose.solo.yaml -f ci/mailpit.yaml exec -T postmodem /nodejs/bin/node /app/postmodem.js demo
           pnpm --dir .. exec playwright test e2e/demo.spec.ts e2e/demo-tour.spec.ts
+          # By itself: it registers accounts, and the tour makes a profile field required for a while.
+          pnpm --dir .. exec playwright test e2e/minimum-age.spec.ts
       - uses: actions/download-artifact@v8
         if: matrix.name == 'solo' && matrix.browser == 'chromium'
         with: { name: pmext, path: var/pmext }

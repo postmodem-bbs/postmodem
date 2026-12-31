@@ -458,3 +458,16 @@ test("who's online: the record, where Tom is, and Mika counted but not named (#1
     await mika.close();
   }
 });
+
+test("registration asks for the minimum age, a board setting (#192)", async ({ page }) => {
+  await page.goto("/register");
+  await expect(page.getByRole("checkbox", { name: "I am at least 16 years old" })).not.toBeChecked();
+  await expectNoAxeViolations(page);
+  await signInAs(page, "Admin");
+  await page.goto("/admin/settings");
+  const age = page.getByLabel("Minimum age, confirmed at registration");
+  await expect(age).toHaveValue("16");
+  await expect(age.locator("option")).toHaveText(["Off", "13 years", "16 years", "18 years"]);
+  await expect(age).toHaveAccessibleDescription(/doesn't lock out existing members/);
+  await expectNoAxeViolations(page);
+});
