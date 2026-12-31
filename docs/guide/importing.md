@@ -56,8 +56,9 @@ their avatars), groups and memberships, ranks, smilies, categories and forums in
 Przemo sub-forums, forum permissions, topics, posts (with their
 subjects, and BBCode, smilies or the signature switched off where the author did) and polls with
 their original numbers and who voted in them (so nobody votes twice), the board name,
-description and default language, and its avatar, signature and poll settings, and the
-list of censored words (HTML in their replacements is dropped).
+description and default language, and its avatar, signature and poll settings, the
+list of censored words (HTML in their replacements is dropped), and the record of most users
+ever online with its date.
 
 Each forum's pruning settings come over **switched off**, so the new board deletes nothing by
 itself. The report lists the forums where pruning was on (`pruning-switched-off`): switch it on
@@ -101,6 +102,12 @@ unchanged, with no redirect: `viewtopic.php?t=123&start=30`, `viewtopic.php?p=45
 `viewforum.php?f=7`, `profile.php?mode=viewprofile&u=42` and `index.php?c=3`. Categories got
 new internal numbers, but `index.php?c=` keeps using the old ones. Przemo's sub-forum
 categories became their forum, so their `index.php?c=` links go to that forum.
+
+Search links work too: `search.php?search_author=…`, `search_keywords=…`,
+`search_id=egosearch`, `unanswered` and `newposts`. Przemo's `search_id=lastvisit` leads to
+`newposts`. A link with a number (`search_id=1903474214`) was one visitor's saved result list
+and is gone: the page says so and offers a new search. Each member's first "new posts" list
+starts at their last visit to the old board.
 
 Prefer readable links? `postmodem settings set core.urls.style numbered` gives
 `/t/123-topic-title`, and `slug` gives `/topic/topic-title`. Every style keeps working

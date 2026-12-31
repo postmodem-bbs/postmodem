@@ -46,6 +46,9 @@ export const load: PageServerLoad = async ({ url, params, locals }) => {
   if ("denied" in data) error(data.denied, data.denied === 403 ? "Forbidden" : "Not found");
   if ("movedTo" in data && data.movedTo) redirect(301, urls.topic(data.movedTo));
   ensureCanonical(url, urls.topic(data.topic, data.start));
+  // Who's online: only now, so a refused or moved page is never recorded. The topic, not only its
+  // forum as in phpBB2 (ADR 0033).
+  locals.place = { kind: "topic", id: topic.id };
 
   // Packages: the "viewed" event (read marks) and their slots on this page.
   const pkg = forRequest(locals);

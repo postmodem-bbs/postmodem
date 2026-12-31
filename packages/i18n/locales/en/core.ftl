@@ -67,8 +67,30 @@ users-count = { $count ->
 stats-heading = Statistics
 stats-totals = Our users have written { $posts } in { $topics }. We have { $users }.
 stats-newest-label = Newest member:
-stats-online = Signed in during the last { $minutes } minutes: { $count }
 online-hidden = hidden
+# Who's online (#142): on the index and on /viewonline.php.
+online-title = Who is online
+online-summary = On the board in the last { $minutes } minutes: { $total } ({ $members }, { $hidden }, { $guests })
+online-total = { $count ->
+    [one] { $count } person
+   *[other] { $count } people
+}
+online-members = { $count } registered
+online-hidden-count = { $count } hidden
+online-guests = { $count ->
+    [one] { $count } guest
+   *[other] { $count } guests
+}
+online-more = and { $count } more
+online-record = Most users ever online: { $count }
+online-link = See where everyone is
+online-caption = Members online
+online-last-activity = Last activity
+online-location = Location
+online-nobody = No members to show.
+online-place-profile = Reading a profile
+online-place-online = Who is online
+online-place-elsewhere = Elsewhere on the board
 
 forum-topic = Topic
 forum-author = Author
@@ -135,6 +157,7 @@ register-password = Password
 register-password-hint = At least 10 characters. A few unrelated words make a strong password.
 register-rules = Board rules
 register-accept-rules = I have read and accept the board rules
+register-minimum-age = I am at least { $age } years old
 register-submit = Create account
 register-have-account = Already registered?
 register-error-throttled = Too many registrations from your network. Please try again in { $minutes ->
@@ -156,6 +179,8 @@ password-error-too-short = The password must be at least 10 characters long.
 password-error-too-long = The password is too long.
 password-error-same-as-name = The password can’t be your username or e-mail address.
 rules-error-required = You need to accept the rules to register.
+minimum-age-error-required = To register, confirm that you are at least { $age } years old.
+minimum-age-error-changed = The minimum age has changed while the form was open. Confirm that you are at least { $age } years old.
 rules-default =
     Be kind. Disagree with ideas, not with people.
 
@@ -601,7 +626,7 @@ account-error-current = That's not your current password.
 ## Search
 search-title = Search
 search-keywords = Words to find
-search-hint = Every word must appear; the start of a word is enough, and accents don't matter.
+search-hint = The start of a word is enough, and accents don't matter.
 search-author = Posted by
 search-forum = In the forum
 search-all-forums = All forums
@@ -611,10 +636,49 @@ search-found = { $count ->
     [one] One post found.
    *[other] { $count } posts found.
 }
-search-found-more = More than { $count } posts found. Add words or choose a forum to narrow it down.
-search-error-terms = Enter at least one word of two or more letters.
+search-found-more = More than { $count } posts found: these are the newest { $count }. Add words or choose a forum to narrow it down.
+search-error-terms = Enter a word of two or more letters, or an author.
 search-error-author = There's no member with that name.
 search-error-throttled = Too many searches. Try again in { $seconds } s.
+search-shortcuts = Search shortcuts
+search-newposts = New posts since your last visit
+search-egosearch = Your posts
+search-unanswered = Unanswered topics
+search-by-words = Search by words or author
+search-new-since = Counted from { $date }.
+search-options = Options
+search-terms = Words
+search-terms-all = All words
+search-terms-any = Any word
+search-time = Written
+search-time-0 = Any time
+search-time-1 = Last day
+search-time-7 = Last 7 days
+search-time-14 = Last 2 weeks
+search-time-30 = Last month
+search-time-90 = Last 3 months
+search-time-180 = Last 6 months
+search-time-364 = Last year
+search-show = Show results as
+search-show-posts = Posts
+search-show-topics = Topics
+search-sort = Sort by
+search-sort-0 = Time
+search-sort-1 = Post subject
+search-sort-2 = Topic title
+search-sort-3 = Author
+search-sort-4 = Forum
+search-order = Order
+search-order-desc = Descending
+search-order-asc = Ascending
+search-found-topics = { $count ->
+    [0] Nothing found.
+    [one] One topic found.
+   *[other] { $count } topics found.
+}
+search-more-topics = More than { $count } posts match: these are the topics of the newest { $count }.
+search-found-more-topics = More than { $count } topics: these are the latest { $count }.
+search-error-expired = This saved search has expired. Search again below.
 members-title = Members
 members-name = Username
 members-top = Top posters
@@ -699,6 +763,12 @@ setting-core-registration-inviteOnly = Only with an invite link
 setting-core-registration-verifyEmail = New members confirm their e-mail address
 setting-core-registration-rules = Board rules (shown at registration)
 setting-core-registration-rulesVersion = Rules version (raise it when the rules change)
+setting-core-registration-minimumAge = Minimum age, confirmed at registration
+setting-core-registration-minimumAge-option = { $age ->
+    [0] Off
+   *[other] { $age } years
+}
+setting-core-registration-minimumAge-help = New members tick "I am at least N years old"; no date of birth is asked for. Raising the age later doesn't lock out existing members or ask them again.
 setting-core-registration-disallowedUsernames = Disallowed usernames, one per line (* wildcards)
 setting-core-posting-floodSeconds = Seconds between two posts by a member
 setting-core-posting-perHour = Posts per member and hour (0: no limit)
@@ -904,13 +974,15 @@ setting-core-accounts-deletedPosts = A deleted member's posts (keep: as "Deleted
 privacy-default =
     { $board } runs Postmodem. This page says what it stores about you and why.
 
-    When you register: your username, e-mail address, a hash of your password (never the password itself), when you joined and when you last visited, and the version of the board rules you accepted. Your e-mail address is used for confirming it, resetting your password and the notifications you choose; it isn't shown to other members.
+    When you register: your username, e-mail address, a hash of your password (never the password itself), when you joined, when you last visited and when your visit before that ended, the version of the board rules you accepted and, if the board asks for a minimum age, which age you confirmed and when (never your date of birth). Your e-mail address is used for confirming it, resetting your password and the notifications you choose; it isn't shown to other members.
 
     What you write: posts, private messages and your profile fields. Posts are public in the forums you post in; private messages only to you and the other member.
 
     Cookies: one session cookie when you sign in, and two for your language and theme if you choose them. No tracking, no advertising, no third-party scripts.
 
     Sessions remember the kind of browser you use, so you can see where you're signed in. Moderators may keep a record of moderation actions with their reasons.
+
+    While you are signed in, the board keeps the last page you opened and when. Everyone, visitors who aren't signed in included, can see on the board index and the Who is online page that you are here, by name, when you were last active and what kind of page you are on, such as the search. Which forum or topic it is, only people who may read it can see. You can hide this in your account settings: you are then only counted as a hidden member, but administrators still see it, and your profile still shows your last visit. The last page you opened is forgotten soon after you leave. Visitors who aren't signed in are only counted: the board keeps a scrambled form of their network address, which can't be turned back without the board's secret key, and deletes it within the hour.
 
     You can download everything about you and delete your account in your account settings. Deleting it erases your profile, e-mail address, password, private messages and settings; your posts stay under "Deleted user" unless this board removes them.
 register-privacy = What we store about you, and why:

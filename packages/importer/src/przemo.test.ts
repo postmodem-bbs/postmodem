@@ -13,6 +13,7 @@ import {
   previewPrune,
   type Repositories,
   scheduleDuePruning,
+  startSession,
   viewerFor,
 } from "@postmodem/core";
 import { type Database, transactionPreferenceStore } from "@postmodem/db";
@@ -212,6 +213,42 @@ it("imports Przemo hide tags using the post's own BBCode UID", async () => {
     expect((await db.repos.posts.get(1))?.source).toBe(
       "public [hide]hidden & sound[/hide] [hide:def123]literal[/hide:def123]",
     );
+  } finally {
+    await db.close();
+  }
+});
+
+it("brings the online record, not on a dry run, and never lowers one (#142)", async () => {
+  const db = await openTestDatabase("sqlite");
+  try {
+    await db.migrate();
+    const board = (users: string, date: string): LegacySource => ({
+      prefix: "phpbb_",
+      tables: async () => ["phpbb_config"],
+      columns: async () => [],
+      all: async (table) =>
+        table === "config"
+          ? [
+              { config_name: "record_online_users", config_value: users },
+              { config_name: "record_online_date", config_value: date },
+              { config_name: "board_email", config_value: "x" },
+            ]
+          : [],
+      batch: async () => [],
+      query: async () => [],
+      close: async () => {},
+    });
+    const record = async () => (await db.repos.online.summary(0, 1)).record;
+    const bad = await importPrzemo(db.repos, board("many", "-1"));
+    expect(bad.notImported.config).toEqual(["board_email"]);
+    expect(await record()).toBeNull();
+    await importPrzemo(db.repos, board("214", "1142085600"), { dryRun: true });
+    expect(await record()).toBeNull();
+    const report = await importPrzemo(db.repos, board("214", "1142085600"));
+    expect(report.notImported.config).toEqual(["board_email"]);
+    expect(await record()).toEqual({ total: 214, at: 1_142_085_600_000 });
+    await importPrzemo(db.repos, board("100", "1142085601"));
+    expect(await record()).toEqual({ total: 214, at: 1_142_085_600_000 });
   } finally {
     await db.close();
   }
@@ -588,6 +625,9 @@ it("imports recent Przemo IPs for known accounts and resumes without duplicate r
     expect(entries).toEqual(["192.0.2.1", "192.0.2.2"]);
     await importPrzemo(db.repos, source, opts);
     expect(entries).toHaveLength(2);
+    // Their first "new posts" here starts where their last visit to the old board ended (#143).
+    await startSession(db.repos, 5, { userAgent: "", ip: "" }, now + 90 * 86_400_000);
+    expect((await db.repos.users.get(5))?.lastVisitAt).toBe(now);
   } finally {
     await db.close();
   }

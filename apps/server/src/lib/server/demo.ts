@@ -32,6 +32,7 @@ import {
   TOUR_GROUPS,
   TOUR_MEMBERS,
   TOUR_MESSAGES,
+  TOUR_ONLINE_RECORD,
   TOUR_PRUNING,
   TOUR_RANK,
   TOUR_REPORTS,
@@ -485,6 +486,7 @@ async function seedTour(r: Repositories, c: TourContext) {
       await r.polls.addVoters(poll.id, (t.poll.votedBy ?? []).map(id));
     }
     for (const watcher of t.watchedBy ?? []) await r.watches.watch(id(watcher), created.id);
+    for (const key of t.newFor ?? []) await r.users.update(id(key), { lastSeenAt: created.createdAt - 1 });
   }
 
   for (const { moderators, members, asking, ...g } of TOUR_GROUPS) {
@@ -521,6 +523,8 @@ async function seedTour(r: Repositories, c: TourContext) {
         now: c.tick(),
       });
   }
+
+  await r.online.raiseRecord(TOUR_ONLINE_RECORD, c.tick());
 
   return { forums: [...forums.values()], members };
 }

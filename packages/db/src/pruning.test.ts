@@ -229,8 +229,8 @@ describe.each(testEngines())("forum pruning on %s", (engine) => {
     expect([await count(ann), await count(bob)]).toEqual([1, 0]);
     const last = (await r.topics.get(kept))!.lastPostId;
     expect(await r.nodes.get(forum.id)).toMatchObject({ topicCount: 1, postCount: 1, lastPostId: last });
-    const found = await r.search.query({ terms: ["needle"], nodeIds: [forum.id], page: ALL });
-    expect(found.items).toEqual([last]);
+    const found = await r.search.query({ terms: ["needle"], nodeIds: [forum.id] });
+    expect(found.map((hit) => hit.postId)).toEqual([last]);
     expect((await pruned())[0]).toMatchObject({
       actorId: mod.id,
       targetType: "node",

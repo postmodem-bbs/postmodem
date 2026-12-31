@@ -42,8 +42,8 @@ and everything above Core must be switchable off, as in Przemo.
 | Board message (index only / all pages) | Add-on `announcements` | Plus dismissible banners and scheduled start/end |
 | Own links in menu module | Core setting | Navigation editor in the ACP |
 | Hit counter, page generation time (admin-only option) | Add-on `stats` / Core | Generation time → `Server-Timing` header + admin-only footer |
-| "Who visited today", last visitors | Module `presence` | Privacy: opt-out per user, aggregate-only for guests |
-| Who's online + record | Module `presence` | |
+| "Who visited today", last visitors | Module `visitors` | Privacy: opt-out per user, aggregate-only for guests |
+| Who's online + record | Core | Names, hidden members and guests counted, the online page ([ADR 0033](adr/0033-whos-online.md)) |
 | Quick style switcher on index | Theme | Theme picker in header; also follows OS light/dark |
 | Quick login / quick registration boxes | Core | |
 | META keywords/description, refresh | Core setting | Plus OpenGraph, JSON-LD (`DiscussionForumPosting`), sitemap.xml. Meta refresh dropped |

@@ -7,7 +7,8 @@ import { definePreference } from "./platform/preferences.ts";
 /**
  * Hide my online status (phpBB2 user_allow_viewonline, inverted): the member is left out of who's
  * online and gets no "Online now" marker, except for themselves and members with
- * `members.seeHidden`.
+ * `members.seeHidden`. Who's online counts and leaves out the members with a stored `true` in one
+ * query (packages/db, ADR 0033): changing this default would break that.
  */
 export const hideOnline = definePreference({
   key: "core.hideOnline",

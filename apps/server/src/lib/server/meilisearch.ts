@@ -1,13 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { setTimeout as delay } from "node:timers/promises";
-import type { Config, Id, Logger, Repositories, SearchDocument } from "@postmodem/core";
+import {
+  type Config,
+  type Id,
+  type Logger,
+  type Repositories,
+  SEARCH_RESULTS_MAX,
+  type SearchDocument,
+  type SearchHit,
+  type SearchQuery,
+} from "@postmodem/core";
 import type { Database } from "@postmodem/db";
 import { searchDocuments } from "./search.ts";
 
 const BATCH_SIZE = 200;
-const MAX_HITS = 1001;
+const MAX_HITS = SEARCH_RESULTS_MAX + 1;
 const LEASE_MS = 60_000;
-type SearchQuery = Parameters<Repositories["search"]["query"]>[0];
+
+const newestFirst = (
+  a: Pick<SearchHit, "postId" | "createdAt">,
+  b: Pick<SearchHit, "postId" | "createdAt">,
+) => b.createdAt - a.createdAt || b.postId - a.postId;
 
 async function publicSearchDocuments(repos: Repositories, ids: Id[]): Promise<SearchDocument[]> {
   const posts = [...(await repos.posts.getMany(ids)).values()].filter(
@@ -72,38 +85,44 @@ export class Meilisearch {
     throw new Error("Meilisearch task timed out");
   }
 
-  async query(q: SearchQuery): ReturnType<Repositories["search"]["query"]> {
+  async query(q: SearchQuery): Promise<SearchHit[]> {
     const { repos, kysely } = this.#db;
-    const start = (q.page.page - 1) * q.page.perPage;
-    const page = (items: Id[], total: number) => ({
-      ...q.page,
-      items,
-      total,
-      pages: Math.max(1, Math.ceil(total / q.page.perPage)),
-    });
-    if (!q.nodeIds.length || !q.terms.length || start >= MAX_HITS) return page([], 0);
+    if (!q.nodeIds.length) return [];
+    // An author's posts are the board's own table's to find, and packages' search filters (#39)
+    // are applied by the database index only.
+    if (!q.terms.length || q.filters?.length) return repos.search.query(q);
     const state = await kysely
       .selectFrom("searchSync")
       .select("ready")
       .where("id", "=", 1)
       .executeTakeFirst();
-    // Packages' search filters (#39) are applied by the database index only.
-    if (!state?.ready || q.filters?.length) return repos.search.query(q);
+    if (!state?.ready) return repos.search.query(q);
 
+    const any = q.match === "any";
     let candidates: Id[];
     try {
-      const result = await this.#request<{ hits: { postId: Id }[] }>(`${this.#index}/search`, "POST", {
-        q: q.terms.join(" "),
-        filter: [
-          `nodeId IN [${q.nodeIds.join(",")}]`,
-          ...(q.authorId == null ? [] : [`authorId = ${q.authorId}`]),
-        ],
-        matchingStrategy: "all",
-        sort: ["createdAt:desc", "postId:desc"],
-        attributesToRetrieve: ["postId"],
-        limit: MAX_HITS,
-      });
-      candidates = result.hits.map((hit) => hit.postId);
+      // "Any word" is one request per word: Meilisearch has no strategy for it ("last" always
+      // keeps the first word). The newest hits of each word hold the newest hits of them all.
+      const lists = await Promise.all(
+        (any ? q.terms : [q.terms.join(" ")]).map((words) =>
+          this.#request<{ hits: { postId: Id; createdAt: number }[] }>(`${this.#index}/search`, "POST", {
+            q: words,
+            filter: [
+              `nodeId IN [${q.nodeIds.join(",")}]`,
+              ...(q.authorId == null ? [] : [`authorId = ${q.authorId}`]),
+            ],
+            matchingStrategy: "all",
+            sort: ["createdAt:desc", "postId:desc"],
+            attributesToRetrieve: ["postId", "createdAt"],
+            limit: MAX_HITS,
+          }),
+        ),
+      );
+      const found = new Map(lists.flatMap((list) => list.hits).map((hit) => [hit.postId, hit]));
+      candidates = [...found.values()]
+        .sort(newestFirst)
+        .slice(0, MAX_HITS)
+        .map((hit) => hit.postId);
     } catch (e) {
       this.#log.warn("Meilisearch query failed; using database search", { error: (e as Error).message });
       return repos.search.query(q);
@@ -111,26 +130,30 @@ export class Meilisearch {
 
     // Ignore stale matches, including removed text and old forum/author assignments. Use
     // only verified hits for the count as well as the page, since counts can also leak data.
+    // The time range is checked here too: candidates come newest first, so nothing is missed,
+    // and boards needn't rebuild their index to filter by date (ADR 0034).
     const nodes = new Set(q.nodeIds);
-    const matches: SearchDocument[] = [];
+    const matches: SearchHit[] = [];
     for (let offset = 0; offset < candidates.length; offset += BATCH_SIZE) {
       const docs = await publicSearchDocuments(repos, candidates.slice(offset, offset + BATCH_SIZE));
-      for (const doc of docs) {
-        if (!nodes.has(doc.nodeId) || (q.authorId != null && q.authorId !== doc.authorId)) continue;
-        const words = `${doc.title} ${doc.body}`.split(" ");
+      for (const { title, body, authorId, ...hit } of docs) {
         if (
-          q.terms.every((term, i) =>
-            i === q.terms.length - 1 ? words.some((word) => word.startsWith(term)) : words.includes(term),
-          )
+          !nodes.has(hit.nodeId) ||
+          (q.authorId != null && q.authorId !== authorId) ||
+          (q.since !== undefined && hit.createdAt < q.since)
         )
-          matches.push(doc);
+          continue;
+        const words = `${title} ${body}`.split(" ");
+        const starts = (term: string) => words.some((word) => word.startsWith(term));
+        if (
+          any
+            ? q.terms.some(starts)
+            : q.terms.every((term, i) => (i === q.terms.length - 1 ? starts(term) : words.includes(term)))
+        )
+          matches.push(hit);
       }
     }
-    matches.sort((a, b) => b.createdAt - a.createdAt || b.postId - a.postId);
-    return page(
-      matches.slice(start, start + q.page.perPage).map((doc) => doc.postId),
-      matches.length,
-    );
+    return matches.sort(newestFirst);
   }
 
   start(): void {

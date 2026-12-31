@@ -19,6 +19,8 @@ export const actions: Actions = {
     const token = String((await request.formData()).get("token") ?? "");
     const user = await verifyEmail(ctx.db.repos, token);
     if (!user) return fail(400, { invalid: true });
+    // Before the session exists, so nobody is counted twice (ADR 0033).
+    await ctx.online.signedIn(getClientAddress());
     const { token: session } = await startSession(ctx.db.repos, user.id, {
       userAgent: request.headers.get("user-agent") ?? "",
       ip: getClientAddress(),

@@ -7,7 +7,7 @@
 // Pages load with `open`, which waits for the client to start: most of them arrive through a
 // redirect, and on WebKit the client's start can interrupt the next goto (#120).
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { expectNoAxeViolations, guardCsp, open } from "./helpers.ts";
+import { expectNoAxeViolations, guardCsp, open, signIn } from "./helpers.ts";
 
 guardCsp();
 test.use({ locale: "en-US" });
@@ -123,6 +123,24 @@ test.describe(`permalinks with the ${STYLE} style`, () => {
     }
   });
 
+  test("who's online keeps phpBB2's address, and links in the current style (#142)", async ({
+    page,
+    browser,
+  }) => {
+    const member = await browser.newContext({ locale: "en-US" });
+    try {
+      const reader = await member.newPage();
+      await signIn(reader, "Łukasz Żółć", "postmodem-demo");
+      await open(page, "/viewonline.php?sid=0123456789abcdef0123456789abcdef");
+      expect(new URL(page.url()).pathname).toBe("/viewonline.php");
+      await expect(
+        page.getByRole("table").getByRole("link", { name: "Łukasz Żółć", exact: true }),
+      ).toHaveAttribute("href", want.user);
+    } finally {
+      await member.close();
+    }
+  });
+
   test("profiles, linked from posts", async ({ page }) => {
     for (const from of Object.values(CANONICAL).map((c) => c.user)) {
       await open(page, from);
@@ -133,6 +151,20 @@ test.describe(`permalinks with the ${STYLE} style`, () => {
     await page.locator(".author-name a").first().click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Profile of");
     await expectNoAxeViolations(page);
+  });
+
+  test("phpBB2's search links (#143)", async ({ page, request }) => {
+    const moved = await request.get("/search.php?search_id=lastvisit", { maxRedirects: 0 });
+    expect(moved.status()).toBe(301);
+    expect(moved.headers().location).toBe("/search.php?search_id=newposts");
+    // A saved result set belonged to one visitor of the old board.
+    await open(page, "/search.php?search_id=1903474214&start=15");
+    await expect(page.getByRole("alert")).toHaveText("This saved search has expired. Search again below.");
+    await expect(page.getByLabel("Words to find")).toBeVisible();
+    await open(page, "/search.php?search_author=retro_fan&search_forum=-1&sid=0123456789abcdef");
+    await expect(page.getByRole("status")).toHaveText(/posts found/);
+    await open(page, "/search.php?search_id=unanswered");
+    await expect(page.locator("a.topic-title").first()).toBeVisible();
   });
 
   test("unknown things are 404, in every style", async ({ request }) => {

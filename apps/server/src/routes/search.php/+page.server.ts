@@ -1,123 +1,85 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// /search.php — phpBB2's search (M2 slice 6), with its parameter names:
-//   ?search_keywords=…&search_author=…&search_forum=ID&start=N
-// Every word must match (as a prefix, diacritics ignored); results are permission-filtered by
-// the forums the reader may read, newest first, 25 a page.
-import { searchTerms } from "@postmodem/core";
-import { normaliseStart } from "#lib/pagination.ts";
-import { nodeRef, topicRef } from "#lib/server/board.ts";
+// /search.php — phpBB2's search (M2 slice 6, #143), with its parameters (lib/search.ts): by
+// words, by author or both, and the three shortcuts. What is shown is made in
+// lib/server/search-results.ts, always from the forums the reader may read.
+import { SEARCH_RESULTS_MAX, searchTerms } from "@postmodem/core";
+import { redirect } from "@sveltejs/kit";
+import { parseSearch, shortcutHref } from "#lib/search.ts";
+import { forRequest } from "#lib/server/packages.ts";
 import { searchPlan } from "#lib/server/search.ts";
+import {
+  type Lookup,
+  loadResults,
+  newSince,
+  type SearchResults,
+  searchableForums,
+} from "#lib/server/search-results.ts";
 import type { PageServerLoad } from "./$types";
 
-const PER_PAGE = 25;
-
 export const load: PageServerLoad = async ({ url, locals, getClientAddress, setHeaders }) => {
-  const { repos } = locals.ctx.db;
-  const search = locals.ctx.externalSearch ?? repos.search;
-  const keywords = (url.searchParams.get("search_keywords") ?? "").slice(0, 200);
-  const authorName = (url.searchParams.get("search_author") ?? "").trim().slice(0, 100);
-  const forumId = Number(url.searchParams.get("search_forum")) || 0;
-  const tree = await repos.nodes.tree();
-  const readable = tree.filter((n) => n.kind === "forum" && locals.perms.can("node.read", n));
-  const forums = readable.map((n) => ({ id: n.id, title: `${"— ".repeat(n.depth)}${n.title}` }));
-  const form = { keywords, author: authorName, forum: forumId };
-  const terms = searchTerms(keywords);
-  if (!keywords && !authorName) return { form, forums, searched: false as const };
+  const { form, shortcut, lastVisit, expired } = parseSearch(url.searchParams);
+  if (lastVisit) redirect(301, shortcutHref("newposts"));
+  // "Your posts" and "since your last visit" need to know whose. The way back is built from the
+  // shortcut's name alone: nothing else in the address is carried through signing in.
+  if (shortcut && shortcut !== "unanswered" && !locals.user)
+    redirect(303, `/login.php?redirect=${encodeURIComponent(shortcutHref(shortcut))}`);
+
+  const { ctx, user } = locals;
+  const { repos } = ctx.db;
+  const forums = searchableForums(locals.perms, await repos.nodes.tree());
+  const base = {
+    form,
+    forums: forums.map((n) => ({ id: n.id, title: `${"— ".repeat(n.depth)}${n.title}` })),
+    shortcut,
+    /** The moment "new posts" counts from. */
+    since: shortcut === "newposts" && user ? newSince(user) : null,
+    limit: SEARCH_RESULTS_MAX,
+    problem: null as "terms" | "author" | "throttled" | "expired" | null,
+    seconds: 0,
+    results: null as SearchResults | null,
+  };
+  const words = form.keywords.trim() !== "";
+  if (!shortcut && !words && !form.author) {
+    if (!expired) return base;
+    setHeaders({ "x-robots-tag": "noindex" });
+    return { ...base, problem: "expired" as const };
+  }
   setHeaders({ "x-robots-tag": "noindex" });
-  if (!terms.length)
-    return {
-      form,
-      forums,
-      searched: true as const,
-      problem: "terms" as const,
-      results: [],
-      total: 0,
-      start: 0,
-      perPage: PER_PAGE,
-    };
+  const terms = searchTerms(form.keywords);
+  // Also with an author: showing all their posts would hide that the words were ignored.
+  if (!shortcut && words && !terms.length) return { ...base, problem: "terms" as const };
 
   const now = Date.now();
   const ip = getClientAddress();
-  const wait = await locals.ctx.throttles.search.wait(ip, now);
-  if (wait > 0)
-    return {
-      form,
-      forums,
-      searched: true as const,
-      problem: "throttled" as const,
-      seconds: Math.ceil(wait / 1000),
-      results: [],
-      total: 0,
-      start: 0,
-      perPage: PER_PAGE,
-    };
-  await locals.ctx.throttles.search.fail(ip, now);
+  const wait = await ctx.throttles.search.wait(ip, now);
+  if (wait > 0) return { ...base, problem: "throttled" as const, seconds: Math.ceil(wait / 1000) };
+  await ctx.throttles.search.fail(ip, now);
 
-  const author = authorName ? await repos.users.byUsername(authorName) : null;
-  if (authorName && !author)
-    return {
-      form,
+  let lookup: Lookup;
+  if (shortcut === "unanswered") lookup = { kind: "unanswered" };
+  else if (shortcut === "newposts") lookup = { kind: "newposts", since: base.since! };
+  else if (shortcut === "egosearch") lookup = { kind: "egosearch", userId: user!.id };
+  else {
+    const author = form.author ? await repos.users.byUsername(form.author) : null;
+    if (form.author && !author) return { ...base, problem: "author" as const };
+    lookup = { kind: "search", terms, authorId: author?.id ?? null, form };
+  }
+  const plan = searchPlan(ctx.packages.searchContributions());
+  const results = await loadResults(
+    {
+      repos,
+      provider: ctx.externalSearch ?? repos.search,
       forums,
-      searched: true as const,
-      problem: "author" as const,
-      results: [],
-      total: 0,
-      start: 0,
-      perPage: PER_PAGE,
-    };
-  // A forum includes its sub-forums.
-  const scope = forumId ? readable.filter((n) => n.path.includes(`/${forumId}/`)) : readable;
-  const start = normaliseStart(url.searchParams.get("start"), PER_PAGE, Number.MAX_SAFE_INTEGER);
-  const plan = searchPlan(locals.ctx.packages.searchContributions());
-  const nodeIds = new Set(scope.map((n) => n.id));
-  const page = await search.query({
-    terms,
-    nodeIds: [...nodeIds],
-    filters: plan.filters(url.searchParams),
-    authorId: author?.id,
-    page: { page: start / PER_PAGE + 1, perPage: PER_PAGE },
-  });
-  const posts = await repos.posts.getMany(page.items);
-  const topics = await repos.topics.getMany([...posts.values()].map((p) => p.topicId));
-  const users = await repos.users.getMany(
-    [...posts.values()].flatMap((p) => (p.authorId ? [p.authorId] : [])),
+      locale: locals.locale,
+      censor: ctx.censor.text,
+      // A shortcut ignores the address, so packages don't get to read it either.
+      filters: plan.filters(shortcut ? new URLSearchParams() : url.searchParams),
+      excerpt: (post) => plan.excerpt(post, 240, ctx.censor.text),
+      decorate: forRequest(locals).decorate,
+    },
+    lookup,
+    url.searchParams.get("start"),
+    now,
   );
-  const nodes = new Map(tree.map((n) => [n.id, n]));
-  const results = page.items.flatMap((id) => {
-    const p = posts.get(id);
-    const t = p && topics.get(p.topicId);
-    const n = t && nodes.get(t.nodeId);
-    if (
-      !p ||
-      !t ||
-      !n ||
-      !nodeIds.has(n.id) ||
-      p.visibility !== "core:public" ||
-      t.visibility !== "core:public" ||
-      (author && p.authorId !== author.id)
-    )
-      return [];
-    return [
-      {
-        postId: p.id,
-        topic: { ...topicRef(t), title: locals.ctx.censor.text(t.title) },
-        forum: { ...nodeRef(n), title: n.title },
-        author: (p.authorId && users.get(p.authorId)?.username) || p.authorName,
-        at: p.createdAt,
-        excerpt: plan.excerpt(p, 240, locals.ctx.censor.text),
-      },
-    ];
-  });
-  return {
-    form,
-    forums,
-    searched: true as const,
-    problem: null,
-    results,
-    // The index counts to 1001 at most ("more than 1000"); pages stop at 1000.
-    total: Math.min(page.total, 1000),
-    more: page.total > 1000,
-    start,
-    perPage: PER_PAGE,
-  };
+  return { ...base, results };
 };

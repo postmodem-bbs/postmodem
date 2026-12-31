@@ -8,6 +8,7 @@ import {
   checkEmailToken,
   confirmEmailChange,
   coreSettings,
+  deleteAccount,
   endSession,
   hashPassword,
   issueEmailToken,
@@ -25,6 +26,7 @@ import {
   Throttle,
   TOKEN_TTL,
   TreeError,
+  VISIT_GAP_MS,
   verifyEmail,
 } from "@postmodem/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -553,7 +555,7 @@ describe.each(testEngines())("%s", (engine) => {
   });
 
   describe("accounts and sessions", () => {
-    const policy = { disallowedUsernames: ["admin*"], rulesVersion: 3, verifyEmail: false };
+    const policy = { disallowedUsernames: ["admin*"], rulesVersion: 3, minimumAge: 0, verifyEmail: false };
     const input = { username: "Ola", email: "ola@example.org", password: "correct horse", acceptRules: true };
 
     it("registers, refusing lookalike names, taken e-mails and missing consent", async () => {
@@ -582,6 +584,36 @@ describe.each(testEngines())("%s", (engine) => {
         password: "short",
       });
       expect(bad).toEqual({ ok: false, errors: { username: "disallowed", password: "too-short" } });
+    });
+
+    it("keeps the minimum age confirmed at registration, and refuses any other (#192)", async () => {
+      const asks = { ...policy, minimumAge: 16 };
+      for (const confirmedAge of [undefined, null, 0, 13, 18, 99, Number.NaN]) {
+        const minimumAge = confirmedAge == null ? "required" : "changed";
+        expect(await register(r, asks, { ...input, confirmedAge })).toEqual({
+          ok: false,
+          errors: { minimumAge },
+        });
+      }
+      expect(await r.users.byUsername("Ola")).toBeUndefined();
+      const ok = await register(r, asks, { ...input, confirmedAge: 16 }, 1000);
+      expect(ok.ok && ok.user).toMatchObject({ confirmedAge: 16, ageConfirmedAt: 1000 });
+      // It says something about the person, so it goes with the account.
+      if (ok.ok) {
+        await deleteAccount(r, ok.user, { posts: "keep", deletedName: "Deleted user" });
+        expect(await r.users.get(ok.user.id)).toMatchObject({ confirmedAge: null, ageConfirmedAt: null });
+      }
+
+      // Off: nothing is kept, whatever the form sent. Accounts made any other way have none.
+      const off = await register(r, policy, {
+        ...input,
+        username: "Kasia",
+        email: "kasia@example.org",
+        confirmedAge: 16,
+      });
+      expect(off.ok && off.user).toMatchObject({ confirmedAge: null, ageConfirmedAt: null });
+      const made = await r.users.create({ username: "Tom", email: null });
+      expect(made).toMatchObject({ confirmedAge: null, ageConfirmedAt: null });
     });
 
     it("signs in by name or e-mail and upgrades legacy hashes", async () => {
@@ -624,6 +656,73 @@ describe.each(testEngines())("%s", (engine) => {
       expect(await resolveSession(r, a.token, t0)).not.toBeNull();
       await endSession(r, a.token);
       expect(await resolveSession(r, a.token, t0)).toBeNull();
+    });
+
+    it("remembers when the previous visit ended (#143)", async () => {
+      const HOUR = 60 * 60_000;
+      const u = await r.users.create({ username: "Ola", email: null });
+      const times = async () => {
+        const { lastSeenAt, lastVisitAt } = (await r.users.get(u.id))!;
+        return { lastSeenAt, lastVisitAt };
+      };
+      const t0 = 1_000 * HOUR;
+      // The first visit has none before it; what is new counts from its start.
+      expect(await r.users.seen(u.id, t0, VISIT_GAP_MS)).toEqual({ lastSeenAt: t0, lastVisitAt: null });
+      expect(await r.users.seen(u.id, t0 + 1, VISIT_GAP_MS)).toEqual({
+        lastSeenAt: t0 + 1,
+        lastVisitAt: t0,
+      });
+      // The same visit, up to an hour's silence: the boundary stays.
+      const t1 = t0 + VISIT_GAP_MS;
+      expect(await r.users.seen(u.id, t1, VISIT_GAP_MS)).toEqual({ lastSeenAt: t1, lastVisitAt: t0 });
+      // Away for an hour: a new visit, on two devices (or replicas) at once.
+      const t2 = t1 + VISIT_GAP_MS;
+      await Promise.all([
+        r.users.seen(u.id, t2, VISIT_GAP_MS),
+        r.users.seen(u.id, t2, VISIT_GAP_MS),
+        r.users.seen(u.id, t2 + 5, VISIT_GAP_MS),
+      ]);
+      expect(await times()).toEqual({ lastSeenAt: t2 + 5, lastVisitAt: t1 });
+      // A server whose clock is behind changes nothing, and still learns the boundary.
+      expect(await r.users.seen(u.id, t2 - 10, VISIT_GAP_MS)).toEqual({
+        lastSeenAt: t2 + 5,
+        lastVisitAt: t1,
+      });
+      expect(await r.users.seen(999, t2, VISIT_GAP_MS)).toBeUndefined();
+      // An imported member's first visit here follows their last one on the old board.
+      const old = await r.users.create({ username: "old", email: null, lastSeenAt: 5 * HOUR });
+      expect((await r.users.seen(old.id, t0, VISIT_GAP_MS))?.lastVisitAt).toBe(5 * HOUR);
+    });
+
+    it("starts a new visit with its first page, and keeps the boundary during it (#143)", async () => {
+      const u = await r.users.create({ username: "Ola", email: null });
+      const t0 = 1_000_000_000;
+      const { token } = await startSession(r, u.id, { userAgent: "phone", ip: "" }, t0);
+      const pc = await startSession(r, u.id, { userAgent: "pc", ip: "" }, t0 + 60_000);
+      const left = t0 + 2 * SESSION_TOUCH_MS;
+      await resolveSession(r, token, left, undefined, true);
+      const back = left + VISIT_GAP_MS + 1;
+      expect((await resolveSession(r, token, back, undefined, true))?.user).toMatchObject({
+        lastSeenAt: back,
+        lastVisitAt: left,
+      });
+      // The other device, and signing in again, belong to the same visit.
+      expect((await resolveSession(r, pc.token, back + 1000, undefined, true))?.user.lastVisitAt).toBe(left);
+      await startSession(r, u.id, { userAgent: "tablet", ip: "" }, back + 2000);
+      expect((await r.users.get(u.id))?.lastVisitAt).toBe(left);
+      for (let t = back; t < back + 3 * VISIT_GAP_MS; t += SESSION_TOUCH_MS)
+        expect((await resolveSession(r, token, t, undefined, true))?.user.lastVisitAt).toBe(left);
+      // Anything else keeps the session alive and says nothing about the member (ADR 0034).
+      const before = (await r.users.get(u.id))!;
+      const night = back + 9 * VISIT_GAP_MS;
+      const found = (await resolveSession(r, token, night))!;
+      expect(found.user).toMatchObject({ lastSeenAt: before.lastSeenAt, lastVisitAt: left });
+      expect((await r.sessions.get(found.session.id))?.lastSeenAt).toBe(night);
+      // Nor does it hide the page opened a minute later.
+      expect((await resolveSession(r, token, night + 60_000, undefined, true))?.user).toMatchObject({
+        lastSeenAt: night + 60_000,
+        lastVisitAt: before.lastSeenAt,
+      });
     });
 
     it("ends sessions of users who are no longer active, and purges expired ones", async () => {
@@ -740,7 +839,7 @@ describe.each(testEngines())("%s", (engine) => {
     it("says an unverified account is unverified only to someone who knows its password", async () => {
       const reg = await register(
         r,
-        { disallowedUsernames: [], rulesVersion: 1, verifyEmail: true },
+        { disallowedUsernames: [], rulesVersion: 1, minimumAge: 0, verifyEmail: true },
         { username: "Nowy", email: "nowy@example.org", password: "correct horse", acceptRules: true },
       );
       expect(reg.ok && reg.user.status).toBe("pending");
