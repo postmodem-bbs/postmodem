@@ -471,3 +471,15 @@ test("registration asks for the minimum age, a board setting (#192)", async ({ p
   await expect(age).toHaveAccessibleDescription(/doesn't lock out existing members/);
   await expectNoAxeViolations(page);
 });
+
+test("the search shortcuts: a topic without an answer, new to Kasia (#143)", async ({ page }) => {
+  const title = "Nobody has answered this yet";
+  await page.goto("/");
+  await page.getByRole("link", { name: "Unanswered topics" }).click();
+  await expect(page.getByRole("row", { name: title })).toContainText("English corner");
+  await signInAs(page, "Kasia");
+  await page.goto("/");
+  await page.getByRole("link", { name: "New posts since your last visit" }).click();
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

@@ -105,15 +105,7 @@ describe.each(testEngines())("first-party packages on %s", (engine) => {
     expect(moved.topicId).not.toBe(created.topic.id);
     expect(await r.topics.get(moved.topicId)).toMatchObject({ nodeId: trash.id, visibility: TRASHED });
     expect((await r.topics.listByNode(trash.id, { page: 1, perPage: 10 })).total).toBe(0);
-    expect(
-      (
-        await r.search.query({
-          terms: ["second"],
-          nodeIds: [forum.id, trash.id],
-          page: { page: 1, perPage: 10 },
-        })
-      ).total,
-    ).toBe(0);
+    expect(await r.search.query({ terms: ["second"], nodeIds: [forum.id, trash.id] })).toEqual([]);
     expect(await r.nodes.get(forum.id)).toMatchObject({ topicCount: 1, postCount: 1 });
     expect(await r.nodes.get(trash.id)).toMatchObject({ topicCount: 0, postCount: 0 });
 

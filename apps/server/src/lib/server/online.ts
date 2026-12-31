@@ -19,6 +19,7 @@ import {
 } from "@postmodem/core";
 import type { RequestEvent } from "@sveltejs/kit";
 import type { Platform } from "./platform.ts";
+import { readsAhead } from "./visits.ts";
 
 /** "Online" means seen in the last 10 minutes (M1 slice 3; phpBB2 said 5). */
 export const ONLINE_WINDOW_MS = 10 * 60_000;
@@ -64,12 +65,13 @@ export function placeOf(routeId: string, fromLoad: Place | undefined): Place | u
  * Whether the visitor was served a page: not an error, a redirect, a form post, a file, an API
  * answer or something the browser only read ahead. SvelteKit answers its client's requests for a
  * page's data with status 200 even when the page is refused or moved, and says so in the body.
- * User text can't fake that: its quotes are escaped in JSON.
+ * User text can't fake that: its quotes are escaped in JSON. A member's visits are decided by the
+ * route alone, before the page is made (opensPage in visits.ts, ADR 0034).
  */
 export async function isPageView(event: RequestEvent, response: Response): Promise<boolean> {
-  const { headers, method } = event.request;
-  if (method !== "GET" || response.status !== 200 || !event.route.id || event.isSubRequest) return false;
-  if (/prefetch/i.test(headers.get("sec-purpose") ?? headers.get("purpose") ?? "")) return false;
+  if (event.request.method !== "GET" || response.status !== 200 || !event.route.id || event.isSubRequest)
+    return false;
+  if (readsAhead(event.request)) return false;
   const type = response.headers.get("content-type") ?? "";
   if (!event.isDataRequest) return type.startsWith("text/html");
   if (!type.startsWith("application/json")) return true; // streamed: no page of ours does

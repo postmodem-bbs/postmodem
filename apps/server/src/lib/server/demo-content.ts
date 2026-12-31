@@ -227,6 +227,8 @@ export interface DemoTopic {
   };
   /** Members watching it (notifications on reply). */
   watchedBy?: string[];
+  /** Members last here just before it, so it is under "New posts since your last visit" (#143). */
+  newFor?: string[];
 }
 
 export const TOUR_TOPICS: DemoTopic[] = [
@@ -412,6 +414,18 @@ export const TOUR_TOPICS: DemoTopic[] = [
       ],
       ["kasia", "Thank you! And I can read your post again under the form while I reply :-D"],
     ],
+  },
+  // The search shortcuts (#143): without a reply, and new to Kasia.
+  {
+    forum: "english",
+    title: "Nobody has answered this yet",
+    posts: [
+      [
+        "tom",
+        "So it is under [b]Unanswered topics[/b], at the top of the board index. Members also find [b]New posts since your last visit[/b] and [b]Your posts[/b] there. Reply, and this topic leaves the list.",
+      ],
+    ],
+    newFor: ["kasia"],
   },
 ];
 

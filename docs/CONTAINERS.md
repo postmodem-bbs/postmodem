@@ -282,8 +282,10 @@ docker compose exec -T web /nodejs/bin/node /app/postmodem.js search rebuild
 The `worker` role sends committed post changes to Meilisearch in batches and retries failed
 batches. The web role uses the database search during a rebuild and when a Meilisearch query
 fails. It verifies each external hit against current forum access and post visibility before
-showing it. Meilisearch requires all words and applies prefix matching to the final word.
-Results are ordered newest first.
+showing it. For "all words" Meilisearch applies prefix matching to the final word only; "any
+word" sends it one query per word. It supplies the newest matching posts, and the board puts
+them in the order the reader chose ([ADR 0034](adr/0034-search-any-word-order-and-shortcuts.md)).
+Searches by author alone, "new posts" and "unanswered topics" always use the board's database.
 
 Keep Meilisearch private. Its index includes searchable text from member-only forums, and the
 search key is for server-side use. For a separately managed service, use `meilisearchs://`

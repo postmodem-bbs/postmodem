@@ -1115,6 +1115,49 @@ tr.pm-unread a {
 .search-results p {
   margin: 0 0 var(--pm-space-1);
 }
+.result-subject {
+  font-weight: 600;
+}
+/* The ready-made searches (#143): each link at least 24 px tall (WCAG 2.2 target size). */
+.search-shortcuts {
+  margin-block-end: var(--pm-space-3);
+}
+.search-shortcuts ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-1) var(--pm-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.search-shortcuts a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+.search-shortcuts a[aria-current="page"] {
+  font-weight: 700;
+}
+.search-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-1) var(--pm-space-4);
+  margin: var(--pm-space-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+.search-options legend {
+  padding: 0;
+  font-weight: 600;
+}
+.search-options > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-1);
+}
+.search-options label {
+  font-weight: 400;
+}
 .admin {
   display: grid;
   gap: var(--pm-space-3);

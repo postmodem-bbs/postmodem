@@ -9,6 +9,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- Search shortcuts, as in phpBB2, at the top of the board index: new posts since your last visit,
+  your posts, and unanswered topics. Search can also look for any of the words, show topics
+  instead of posts, keep to a time range, and sort by time, subject, title, author or forum.
+  Old `search.php?search_id=…` links work (#236).
 - A minimum age for registration: under **Admin** → **Board settings** → **Registration** choose
   13, 16 or 18, and new members have to tick "I am at least N years old". The account keeps the
   confirmed age and when, never a date of birth. Off by default; existing members aren't asked
@@ -139,6 +143,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Fixed
 
+- **Find all posts by** on a profile lists the member's posts instead of asking for words to
+  search for (#236).
+- **Last seen** on a profile is when the member last opened a page. A tab left open no longer
+  moves it (#236).
 - Text typed while a page was still loading, such as a post on a slow connection, is no longer
   erased when loading finishes (#222).
 - In Safari, a post or other form sent at the moment the header's message count was updating could
