@@ -550,7 +550,7 @@ describe("Przemo's custom fields", () => {
     ]);
   });
 
-  it.each(["one\x07\ntwo", "one\n&#8238;two", "one\n&#8203;two", "one\ttwo"])(
+  it.each(["one\x07\ntwo", "one\n&#8238;two", "one\n&#8203;two"])(
     "a longer text refuses control and direction characters: %j",
     async (stored) => {
       const { all, report } = await withFields([custom(1, { set_form: 1 })], [{ user_field_1: stored }]);
@@ -573,7 +573,7 @@ describe("Przemo's custom fields", () => {
     const { all, read, report } = await withFields(
       [
         custom(1, { numerics: 1, max_value: 4, min_value: 4 }),
-        custom(2, { set_form: 1, max_value: 500, min_value: 3 }),
+        custom(2, { set_form: 1, max_value: 500, min_value: 3 }), // a tab is only white space
         custom(3, { jumpbox: "red, green,blue &amp; grey" }),
         custom(4, { jumpbox: "my_dog.gif,cat.gif" }),
         custom(5, { max_value: 9000, min_value: 9 }),
@@ -582,7 +582,7 @@ describe("Przemo's custom fields", () => {
       [
         {
           user_field_1: 1998,
-          user_field_2: "one\r\ntwo",
+          user_field_2: "one\r\ntwo\tthree",
           user_field_3: "blue &amp; grey",
           user_field_4: "my_dog.gif",
           user_field_5: "long enough",
@@ -601,7 +601,7 @@ describe("Przemo's custom fields", () => {
     ]);
     expect(Object.values(await read("guest", 3))).toEqual([
       1998,
-      "one\ntwo",
+      "one\ntwo three",
       "blue & grey",
       "my dog",
       "long enough",

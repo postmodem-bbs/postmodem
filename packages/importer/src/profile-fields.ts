@@ -127,7 +127,7 @@ function checked(def: NewProfileField, value: string | number): ReadValue {
 
 function readText(def: NewProfileField, raw: string): ReadValue {
   const multiline = def.type === "textarea";
-  const v = multiline ? raw.replace(/\r\n?/g, "\n").trim() : oneLine(raw);
+  const v = multiline ? raw.replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim() : oneLine(raw);
   if (isEmpty(v)) return null;
   if (!(multiline ? LINES : LINE).test(v)) return { problem: "characters that aren't text" };
   return checked(def, v);

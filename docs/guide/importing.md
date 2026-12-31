@@ -98,8 +98,8 @@ from the legacy hexadecimal fields and skips IPv6 addresses.
 ### Profile fields
 
 "From" and "Website" fill the fields every board starts with. Each other old field that holds
-data becomes a field of your own under **Admin** → **Profile fields**. Fields nobody filled in aren't made. The report
-lists each new field, how many members have a value, and who sees it:
+data becomes a field of your own under **Admin** → **Profile fields**. Fields nobody filled in
+aren't made. The report lists each new field, how many members have a value, and who sees it:
 
 | Old field                           | On the new board                                                           |
 | ----------------------------------- | -------------------------------------------------------------------------- |
@@ -115,11 +115,18 @@ lists each new field, how many members have a value, and who sees it:
 - **No field is required**, even if it was: a required field asks every member who left it empty.
   The report says which were, so you can switch it on again.
 - **Notes for staff** that members never saw themselves aren't imported, because here members can
-  always read what is stored about them. The report lists these fields (`custom-field-left-out`).
-- **Values that can't be read** as the field needs them (control characters, too long, a choice
-  that no longer exists) are left out and listed by member id as `unusable-field-value`.
+  always read what is stored about them. Nor are fields asked at registration and then shown to
+  staff only. The report lists both (`custom-field-left-out`).
+- **Values Przemo hid or that can't be read** (a choice no longer on the list, too short or too
+  long, control characters) are left out and listed by member id as `unusable-field-value`.
+- A list with more than 50 choices, or one over 100 characters, becomes a text field
+  (`unusable-choices`). A field whose maximum is below its minimum, so that Przemo showed nothing,
+  is seen only by the member and administrators (`unusable-limits`).
 - Przemo's prefixes and suffixes, automatic links and pictures for choices don't come over.
-  A field that some forums didn't show is shown in the profile only.
+  A field that some forums didn't show loses its place by posts, and stays on the profile if it
+  was there.
+- Przemo 1.13 boards have no Gadu-Gadu, and may have no ICQ, Yahoo or MSN. Their other fields come
+  over the same way.
 
 You can change who sees a field, or delete it, at any time. Why it works this way:
 [ADR 0037](../adr/0037-imported-profile-fields.md).
