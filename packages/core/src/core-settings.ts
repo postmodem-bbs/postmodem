@@ -57,6 +57,12 @@ export const boardDateFormat = defineSetting<DateStyle>({
  * the message; neither address is shown, and only members who allow it can be written to.
  */
 export const memberEmail = defineSetting({ key: "core.email.members", schema: z.boolean(), default: true });
+/** Mass e-mails sent a minute (#146), at most: mail providers block boards that send faster than they allow. */
+export const massMailPerMinute = defineSetting({
+  key: "core.email.massPerMinute",
+  schema: z.number().int().min(1).max(300),
+  default: 60,
+});
 /** Where members may take an avatar from (phpBB2 allow_avatar_upload, _remote, _local). */
 export const avatarsUpload = defineSetting({
   key: "core.avatars.upload",
@@ -337,6 +343,7 @@ export function coreSettings(): SettingsRegistry {
     boardTimeZone,
     boardDateFormat,
     memberEmail,
+    massMailPerMinute,
     avatarsUpload,
     avatarsRemote,
     avatarsGallery,

@@ -14,6 +14,7 @@ export * from "./core-settings.ts";
 export * from "./domain/core-permissions.ts";
 export * from "./domain/groups.ts";
 export * from "./domain/hooks.ts";
+export * from "./domain/mass-mail.ts";
 export * from "./domain/member-mail.ts";
 export * from "./domain/messaging.ts";
 export * from "./domain/moderation.ts";

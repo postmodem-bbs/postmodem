@@ -197,6 +197,40 @@ export interface ForumPruningTable {
   nextRunAt: number | null;
 }
 
+/** Mass e-mails (#146, ADR 0036). */
+export interface MassMailingsTable {
+  id: Generated<number>;
+  token: string;
+  subject: string;
+  body: string;
+  groupId: number | null;
+  createdBy: number | null;
+  createdAt: number;
+  status: string;
+  reason: Generated<string>;
+  recipients: number;
+  upTo: number;
+  cursor: Generated<number>;
+  run: number;
+  nextRunAt: number;
+  pausedUntil: number | null;
+  outages: Generated<number>;
+  refusals: Generated<number>;
+  sent: Generated<number>;
+  failed: Generated<number>;
+  unclear: Generated<number>;
+  finishedAt: number | null;
+}
+
+/** Members whose mass e-mail is in hand (dueAt null) or waiting for another try. */
+export interface MassMailPendingTable {
+  mailingId: number;
+  userId: number;
+  attempts: number;
+  dueAt: number | null;
+  claimedAt: number | null;
+}
+
 export interface PostsTable {
   id: Generated<number>;
   topicId: number;
@@ -414,6 +448,8 @@ export interface Schema {
   grants: GrantsTable;
   topics: TopicsTable;
   forumPruning: ForumPruningTable;
+  massMailings: MassMailingsTable;
+  massMailPending: MassMailPendingTable;
   posts: PostsTable;
   ranks: RanksTable;
   profileFields: ProfileFieldsTable;
@@ -456,4 +492,5 @@ export const ID_TABLES = [
   "audit_log",
   "polls",
   "private_messages",
+  "mass_mailings",
 ] as const;

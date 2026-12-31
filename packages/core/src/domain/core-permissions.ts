@@ -84,6 +84,12 @@ export const CORE_CAPABILITIES = [
     requires: ["admin.access"],
     description: "Install and configure packages",
   },
+  {
+    key: "admin.mail",
+    scope: "global",
+    requires: ["admin.access"],
+    description: "Send an e-mail to all members or a group",
+  },
 ] as const satisfies readonly CapabilityDef[];
 
 export type CoreCapability = (typeof CORE_CAPABILITIES)[number]["key"];

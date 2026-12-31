@@ -720,6 +720,93 @@ export interface PruningRepository {
   advance(nodeId: Id, from: Millis, to: Millis): Promise<boolean>;
 }
 
+/** A mass e-mail (#146, ADR 0036). It says how far it got, never who was written to. */
+export interface MassMailing {
+  id: Id;
+  /** The form it was sent from: the same form sent twice starts one mailing. */
+  token: string;
+  subject: string;
+  body: string;
+  /** null: everyone. Not a foreign key: a deleted group must never turn into everyone. */
+  groupId: Id | null;
+  /** null once that member's account is deleted. */
+  createdBy: Id | null;
+  createdAt: Millis;
+  status: "sending" | "stopped" | "done";
+  /** Why it stopped: a MassMailStop, or "" . */
+  reason: string;
+  /** How many members the admin confirmed. */
+  recipients: number;
+  /** The last member registered when it began: who came later doesn't get it. */
+  upTo: Id;
+  /** Members up to this id have been claimed or passed over. */
+  cursor: Id;
+  /** The run that may work next; a job for any other does nothing. */
+  run: number;
+  nextRunAt: Millis;
+  pausedUntil: Millis | null;
+  /** Times in a row the mail server couldn't be used. */
+  outages: number;
+  /** Messages in a row the mail server refused for good. */
+  refusals: number;
+  sent: number;
+  failed: number;
+  unclear: number;
+  finishedAt: Millis | null;
+}
+
+export interface MassMailRepository {
+  /** Undefined when another mailing is being sent, or this form was sent before. */
+  create(
+    m: Pick<
+      MassMailing,
+      "token" | "subject" | "body" | "groupId" | "createdBy" | "createdAt" | "recipients" | "upTo"
+    >,
+  ): Promise<Id | undefined>;
+  get(id: Id, options?: { forUpdate?: boolean }): Promise<MassMailing | undefined>;
+  byToken(token: string): Promise<MassMailing | undefined>;
+  /** The mailing being sent now, if any: there is never more than one. */
+  sending(): Promise<MassMailing | undefined>;
+  recent(limit: number): Promise<MassMailing[]>;
+  update(
+    id: Id,
+    patch: Partial<Omit<MassMailing, "id" | "token" | "subject" | "body" | "groupId" | "upTo" | "cursor">>,
+  ): Promise<void>;
+  /**
+   * Members after `after` up to `upTo` who may be written to, by id: active, of this board, with an
+   * address, not opted out, and approved in the group if one is given. Bans are for the caller.
+   */
+  candidates(q: {
+    groupId: Id | null;
+    after: Id;
+    upTo: Id;
+    limit: number;
+  }): Promise<{ id: Id; email: string }[]>;
+  /**
+   * Takes a new member in hand and moves the cursor to them, while the mailing is being sent and the
+   * cursor is still `from`. False: someone else was quicker, or it was stopped.
+   */
+  take(id: Id, from: Id, userId: Id, now: Millis): Promise<boolean>;
+  /** Members waiting for another try that is due. */
+  due(id: Id, now: Millis, limit: number): Promise<{ userId: Id; attempts: number }[]>;
+  /** Takes a waiting member in hand again, in the same way. */
+  retake(id: Id, userId: Id, now: Millis): Promise<boolean>;
+  /** A member in hand has to wait for another try. */
+  wait(id: Id, userId: Id, dueAt: Millis, attempts: number): Promise<void>;
+  /** A member in hand is dealt with; false if they no longer were. */
+  settle(id: Id, userId: Id): Promise<boolean>;
+  /** Drops everyone still waiting for another try; how many. */
+  dropWaiting(id: Id): Promise<number>;
+  /** Members taken in hand before this whose outcome nobody reported: their worker died. */
+  lost(before: Millis): Promise<{ mailingId: Id; userId: Id }[]>;
+  /** Whether any member is still in hand or waiting for another try. */
+  anyPending(id: Id): Promise<boolean>;
+  /** For the member's data export. */
+  ofMember(userId: Id): Promise<{ written: MassMailing[]; pending: Id[] }>;
+  /** Account deletion: pending messages go, and mailings no longer name their author. */
+  forgetMember(userId: Id): Promise<void>;
+}
+
 export interface Repositories {
   fields: FieldStore;
   profileFields: ProfileFieldRepository;
@@ -749,6 +836,7 @@ export interface Repositories {
   search: SearchRepository;
   invites: InviteRepository;
   pruning: PruningRepository;
+  massMail: MassMailRepository;
   /** Runs fn atomically; the repositories passed in are bound to the transaction. */
   transaction<T>(fn: (repos: Repositories) => Promise<T>): Promise<T>;
   /**

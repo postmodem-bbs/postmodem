@@ -5,6 +5,7 @@
 import {
   type AuditEntry,
   type Ban,
+  boardMail,
   childPath,
   depthOf,
   type Effect,
@@ -17,6 +18,7 @@ import {
   idsOf,
   type Job,
   type JobStatus,
+  type MassMailing,
   type Membership,
   type Node,
   type NodeKind,
@@ -2753,6 +2755,233 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     },
   };
 
+  const toMailing = (r: Selectable<Schema["massMailings"]>): MassMailing => ({
+    id: n(r.id),
+    token: r.token,
+    subject: r.subject,
+    body: r.body,
+    groupId: r.groupId === null ? null : n(r.groupId),
+    createdBy: r.createdBy === null ? null : n(r.createdBy),
+    createdAt: n(r.createdAt),
+    status: r.status as MassMailing["status"],
+    reason: r.reason,
+    recipients: r.recipients,
+    upTo: n(r.upTo),
+    cursor: n(r.cursor),
+    run: r.run,
+    nextRunAt: n(r.nextRunAt),
+    pausedUntil: r.pausedUntil === null ? null : n(r.pausedUntil),
+    outages: r.outages,
+    refusals: r.refusals,
+    sent: r.sent,
+    failed: r.failed,
+    unclear: r.unclear,
+    finishedAt: r.finishedAt === null ? null : n(r.finishedAt),
+  });
+  const massMail: Repositories["massMail"] = {
+    async create(m) {
+      // Either unique index may refuse it: the form's token, or the one being sent.
+      const r = await db
+        .insertInto("massMailings")
+        .values({
+          ...m,
+          status: "sending",
+          run: 1,
+          nextRunAt: m.createdAt,
+          pausedUntil: null,
+          finishedAt: null,
+        })
+        .onConflict((oc) => oc.doNothing())
+        .returning("id")
+        .executeTakeFirst();
+      return r && n(r.id);
+    },
+    async get(id, options) {
+      const query = db.selectFrom("massMailings").selectAll().where("id", "=", id);
+      const r = await (options?.forUpdate && dialect === "pg" ? query.forUpdate() : query).executeTakeFirst();
+      return r && toMailing(r);
+    },
+    async byToken(token) {
+      const r = await db.selectFrom("massMailings").selectAll().where("token", "=", token).executeTakeFirst();
+      return r && toMailing(r);
+    },
+    async sending() {
+      const r = await db
+        .selectFrom("massMailings")
+        .selectAll()
+        .where("status", "=", "sending")
+        .executeTakeFirst();
+      return r && toMailing(r);
+    },
+    async recent(limit) {
+      const rows = await db
+        .selectFrom("massMailings")
+        .selectAll()
+        .orderBy("id", "desc")
+        .limit(limit)
+        .execute();
+      return rows.map(toMailing);
+    },
+    async update(id, patch) {
+      await db.updateTable("massMailings").set(patch).where("id", "=", id).execute();
+    },
+    async candidates({ groupId, after, upTo, limit }) {
+      let q = db
+        .selectFrom("users as u")
+        .select(["u.id", "u.email"])
+        .where("u.status", "=", "active")
+        .where("u.origin", "=", "local")
+        .where("u.email", "is not", null)
+        .where("u.id", ">", after)
+        .where("u.id", "<=", upTo)
+        // Only choices that differ from the default are stored: a row is an opt-out.
+        .where((eb) =>
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom("userPreferences as p")
+                .select("p.userId")
+                .whereRef("p.userId", "=", "u.id")
+                .where("p.key", "=", boardMail.key)
+                .where("p.value", "=", "false"),
+            ),
+          ),
+        );
+      if (groupId !== null)
+        q = q.where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom("memberships as m")
+              .select("m.userId")
+              .whereRef("m.userId", "=", "u.id")
+              .where("m.groupId", "=", groupId)
+              .where("m.pending", "=", 0),
+          ),
+        );
+      const rows = await q.orderBy("u.id").limit(limit).execute();
+      return rows.map((r) => ({ id: n(r.id), email: r.email! }));
+    },
+    take: (id, from, userId, now) =>
+      atomic(db, async (tx) => {
+        // The member's row is touched before the mailing's, as when an account is deleted.
+        const added = await tx
+          .insertInto("massMailPending")
+          .values({ mailingId: id, userId, attempts: 0, dueAt: null, claimedAt: now })
+          .onConflict((oc) => oc.doNothing())
+          .returning("userId")
+          .executeTakeFirst();
+        if (!added) return false;
+        const moved = await tx
+          .updateTable("massMailings")
+          .set({ cursor: userId })
+          .where("id", "=", id)
+          .where("status", "=", "sending")
+          .where("cursor", "=", from)
+          .executeTakeFirst();
+        if (Number(moved.numUpdatedRows) === 1) return true;
+        await tx
+          .deleteFrom("massMailPending")
+          .where("mailingId", "=", id)
+          .where("userId", "=", userId)
+          .execute();
+        return false;
+      }),
+    async due(id, now, limit) {
+      const rows = await db
+        .selectFrom("massMailPending")
+        .select(["userId", "attempts"])
+        .where("mailingId", "=", id)
+        .where("dueAt", "<=", now)
+        .orderBy("dueAt")
+        .orderBy("userId")
+        .limit(limit)
+        .execute();
+      return rows.map((r) => ({ userId: n(r.userId), attempts: r.attempts }));
+    },
+    async retake(id, userId, now) {
+      const r = await db
+        .updateTable("massMailPending")
+        .set({ dueAt: null, claimedAt: now })
+        .where("mailingId", "=", id)
+        .where("userId", "=", userId)
+        .where("dueAt", "<=", now)
+        .where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom("massMailings as m")
+              .select("m.id")
+              .where("m.id", "=", id)
+              .where("m.status", "=", "sending"),
+          ),
+        )
+        .executeTakeFirst();
+      return Number(r.numUpdatedRows) === 1;
+    },
+    async wait(id, userId, dueAt, attempts) {
+      await db
+        .updateTable("massMailPending")
+        .set({ dueAt, attempts, claimedAt: null })
+        .where("mailingId", "=", id)
+        .where("userId", "=", userId)
+        .where("dueAt", "is", null)
+        .execute();
+    },
+    async settle(id, userId) {
+      const r = await db
+        .deleteFrom("massMailPending")
+        .where("mailingId", "=", id)
+        .where("userId", "=", userId)
+        .where("dueAt", "is", null)
+        .executeTakeFirst();
+      return Number(r.numDeletedRows) === 1;
+    },
+    async dropWaiting(id) {
+      const r = await db
+        .deleteFrom("massMailPending")
+        .where("mailingId", "=", id)
+        .where("dueAt", "is not", null)
+        .executeTakeFirst();
+      return Number(r.numDeletedRows);
+    },
+    async lost(before) {
+      const rows = await db
+        .selectFrom("massMailPending")
+        .select(["mailingId", "userId"])
+        .where("dueAt", "is", null)
+        .where("claimedAt", "<", before)
+        .execute();
+      return rows.map((r) => ({ mailingId: n(r.mailingId), userId: n(r.userId) }));
+    },
+    async anyPending(id) {
+      const r = await db
+        .selectFrom("massMailPending")
+        .select("userId")
+        .where("mailingId", "=", id)
+        .limit(1)
+        .executeTakeFirst();
+      return !!r;
+    },
+    async ofMember(userId) {
+      const written = await db
+        .selectFrom("massMailings")
+        .selectAll()
+        .where("createdBy", "=", userId)
+        .orderBy("id")
+        .execute();
+      const pending = await db
+        .selectFrom("massMailPending")
+        .select("mailingId")
+        .where("userId", "=", userId)
+        .orderBy("mailingId")
+        .execute();
+      return { written: written.map(toMailing), pending: pending.map((r) => n(r.mailingId)) };
+    },
+    async forgetMember(userId) {
+      await db.updateTable("massMailings").set({ createdBy: null }).where("createdBy", "=", userId).execute();
+      await db.deleteFrom("massMailPending").where("userId", "=", userId).execute();
+    },
+  };
+
   const throttle: Repositories["throttle"] = {
     async get(key) {
       const r = await db.selectFrom("throttle").selectAll().where("key", "=", key).executeTakeFirst();
@@ -2819,6 +3048,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     search,
     invites,
     pruning,
+    massMail,
     fields: fieldStore(db),
     raw: db.withoutPlugins(),
     transaction: (fn) =>

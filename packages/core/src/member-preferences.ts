@@ -44,4 +44,17 @@ export const allowSmilies = definePreference({
   guest: "none",
 });
 
-export const MEMBER_PREFERENCES = [hideOnline, attachSignature, allowBbcode, allowSmilies];
+/**
+ * E-mails the administrators send to many members (#146, ADR 0036). The unsubscribe link in each
+ * switches it off. Mass e-mail leaves out the members with a stored `false` in its query
+ * (packages/db): changing this default would break that.
+ */
+export const boardMail = definePreference({
+  key: "core.boardMail",
+  schema: z.boolean(),
+  default: true,
+  guest: "none",
+  section: "notifications",
+});
+
+export const MEMBER_PREFERENCES = [boardMail, hideOnline, attachSignature, allowBbcode, allowSmilies];

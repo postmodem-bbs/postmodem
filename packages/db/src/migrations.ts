@@ -842,5 +842,48 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
           .execute();
       },
     },
+    "0031_mass_mail": {
+      // Mass e-mail (#146, ADR 0036). No list of recipients: a mailing knows how far it got, and
+      // mass_mail_pending holds only members whose message is in hand (due_at null) or waiting
+      // for another try. group_id has no foreign key: set to null it would mean everyone.
+      async up(db: Db) {
+        await withId(db.schema.createTable("mass_mailings"), dialect)
+          .addColumn("token", "text", (c) => c.notNull().unique())
+          .addColumn("subject", "text", notNull)
+          .addColumn("body", "text", notNull)
+          .addColumn("group_id", "bigint")
+          .addColumn("created_by", "bigint", (c) => c.references("users.id"))
+          .addColumn("created_at", "bigint", notNull)
+          .addColumn("status", "text", notNull)
+          .addColumn("reason", "text", empty)
+          .addColumn("recipients", "integer", notNull)
+          .addColumn("up_to", "bigint", notNull)
+          .addColumn("cursor", "bigint", zero)
+          .addColumn("run", "integer", notNull)
+          .addColumn("next_run_at", "bigint", notNull)
+          .addColumn("paused_until", "bigint")
+          .addColumn("outages", "integer", zero)
+          .addColumn("refusals", "integer", zero)
+          .addColumn("sent", "integer", zero)
+          .addColumn("failed", "integer", zero)
+          .addColumn("unclear", "integer", zero)
+          .addColumn("finished_at", "bigint")
+          .execute();
+        // One mailing at a time, whichever web server starts it.
+        await sql`create unique index mass_mailings_sending on mass_mailings (status)
+          where status = 'sending'`.execute(db);
+        await db.schema
+          .createTable("mass_mail_pending")
+          .addColumn("mailing_id", "bigint", (c) =>
+            c.notNull().references("mass_mailings.id").onDelete("cascade"),
+          )
+          .addColumn("user_id", "bigint", (c) => c.notNull().references("users.id").onDelete("cascade"))
+          .addColumn("attempts", "integer", zero)
+          .addColumn("due_at", "bigint")
+          .addColumn("claimed_at", "bigint")
+          .addPrimaryKeyConstraint("mass_mail_pending_pk", ["mailing_id", "user_id"])
+          .execute();
+      },
+    },
   };
 }
