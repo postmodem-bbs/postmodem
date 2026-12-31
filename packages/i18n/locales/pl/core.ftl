@@ -71,8 +71,38 @@ users-count = { $count ->
 stats-heading = Statystyki
 stats-totals = Nasi użytkownicy napisali { $posts } w { $topics }. Mamy { $users }.
 stats-newest-label = Najnowszy użytkownik:
-stats-online = Zalogowani w ciągu ostatnich { $minutes } minut: { $count }
 online-hidden = status ukryty
+# Kto jest na forum (#142): na stronie głównej i na /viewonline.php.
+online-title = Kto jest na forum
+online-summary = Na forum w ciągu ostatnich { $minutes } minut: { $total } ({ $members }, { $hidden }, { $guests })
+online-total = { $count ->
+    [one] { $count } osoba
+    [few] { $count } osoby
+    [many] { $count } osób
+   *[other] { $count } osoby
+}
+online-members = { $count ->
+    [one] { $count } zarejestrowany
+   *[other] { $count } zarejestrowanych
+}
+online-hidden-count = { $count ->
+    [one] { $count } ukryty
+   *[other] { $count } ukrytych
+}
+online-guests = { $count ->
+    [one] { $count } gość
+   *[other] { $count } gości
+}
+online-more = i jeszcze { $count }
+online-record = Najwięcej osób naraz: { $count }
+online-link = Zobacz, kto gdzie jest
+online-caption = Użytkownicy na forum
+online-last-activity = Ostatnia aktywność
+online-location = Gdzie
+online-nobody = Brak użytkowników do pokazania.
+online-place-profile = Przegląda profil
+online-place-online = Kto jest na forum
+online-place-elsewhere = W innym miejscu forum
 
 forum-topic = Temat
 forum-author = Autor
@@ -141,6 +171,7 @@ register-password = Hasło
 register-password-hint = Co najmniej 10 znaków. Kilka niezwiązanych ze sobą słów to mocne hasło.
 register-rules = Regulamin forum
 register-accept-rules = Przeczytałem(-am) i akceptuję regulamin forum
+register-minimum-age = Mam co najmniej { $age } lat
 register-submit = Załóż konto
 register-have-account = Masz już konto?
 register-error-throttled = Zbyt wiele rejestracji z Twojej sieci. Spróbuj ponownie za { $minutes ->
@@ -163,6 +194,8 @@ password-error-too-short = Hasło musi mieć co najmniej 10 znaków.
 password-error-too-long = Hasło jest za długie.
 password-error-same-as-name = Hasło nie może być Twoją nazwą użytkownika ani adresem e-mail.
 rules-error-required = Aby się zarejestrować, musisz zaakceptować regulamin.
+minimum-age-error-required = Aby się zarejestrować, potwierdź, że masz co najmniej { $age } lat.
+minimum-age-error-changed = Minimalny wiek zmienił się, gdy formularz był otwarty. Potwierdź, że masz co najmniej { $age } lat.
 rules-default =
     Bądź życzliwy(-a). Spieraj się z poglądami, nie z ludźmi.
 
@@ -617,7 +650,7 @@ account-error-current = To nie jest Twoje obecne hasło.
 ## Search
 search-title = Szukaj
 search-keywords = Szukane słowa
-search-hint = Muszą wystąpić wszystkie słowa; wystarczy początek słowa, polskie znaki nie mają znaczenia.
+search-hint = Wystarczy początek słowa, polskie znaki nie mają znaczenia.
 search-author = Autor
 search-forum = W forum
 search-all-forums = Wszystkie fora
@@ -629,10 +662,51 @@ search-found = { $count ->
     [many] Znaleziono { $count } postów.
    *[other] Znaleziono { $count } posta.
 }
-search-found-more = Znaleziono ponad { $count } postów. Dodaj słowa albo wybierz forum, żeby zawęzić wyniki.
-search-error-terms = Wpisz przynajmniej jedno słowo z co najmniej dwóch liter.
+search-found-more = Znaleziono ponad { $count } postów: to { $count } najnowszych. Dodaj słowa albo wybierz forum, żeby zawęzić wyniki.
+search-error-terms = Wpisz słowo z co najmniej dwóch liter albo autora.
 search-error-author = Nie ma użytkownika o takiej nazwie.
 search-error-throttled = Za dużo wyszukiwań. Spróbuj za { $seconds } s.
+search-shortcuts = Skróty wyszukiwania
+search-newposts = Nowe posty od ostatniej wizyty
+search-egosearch = Twoje posty
+search-unanswered = Tematy bez odpowiedzi
+search-by-words = Szukaj słów lub autora
+search-new-since = Liczone od: { $date }.
+search-options = Opcje
+search-terms = Słowa
+search-terms-all = Wszystkie słowa
+search-terms-any = Dowolne słowo
+search-time = Napisane
+search-time-0 = Kiedykolwiek
+search-time-1 = W ostatnim dniu
+search-time-7 = W ostatnich 7 dniach
+search-time-14 = W ostatnich 2 tygodniach
+search-time-30 = W ostatnim miesiącu
+search-time-90 = W ostatnich 3 miesiącach
+search-time-180 = W ostatnich 6 miesiącach
+search-time-364 = W ostatnim roku
+search-show = Pokaż wyniki jako
+search-show-posts = Posty
+search-show-topics = Tematy
+search-sort = Sortuj według
+search-sort-0 = Czas
+search-sort-1 = Temat posta
+search-sort-2 = Tytuł tematu
+search-sort-3 = Autor
+search-sort-4 = Forum
+search-order = Kolejność
+search-order-desc = Malejąco
+search-order-asc = Rosnąco
+search-found-topics = { $count ->
+    [0] Nic nie znaleziono.
+    [one] Znaleziono jeden temat.
+    [few] Znaleziono { $count } tematy.
+    [many] Znaleziono { $count } tematów.
+   *[other] Znaleziono { $count } tematu.
+}
+search-more-topics = Pasuje ponad { $count } postów: to tematy { $count } najnowszych z nich.
+search-found-more-topics = Ponad { $count } tematów: to { $count } najnowszych.
+search-error-expired = Te wyniki wyszukiwania wygasły. Wyszukaj ponownie poniżej.
 members-title = Użytkownicy
 members-name = Nazwa użytkownika
 members-top = Najaktywniejsi
@@ -719,6 +793,12 @@ setting-core-registration-inviteOnly = Tylko z linkiem z zaproszeniem
 setting-core-registration-verifyEmail = Nowi użytkownicy potwierdzają adres e-mail
 setting-core-registration-rules = Regulamin (pokazywany przy rejestracji)
 setting-core-registration-rulesVersion = Wersja regulaminu (zwiększ przy zmianie)
+setting-core-registration-minimumAge = Minimalny wiek, potwierdzany przy rejestracji
+setting-core-registration-minimumAge-option = { $age ->
+    [0] Wyłączony
+   *[other] { $age } lat
+}
+setting-core-registration-minimumAge-help = Nowi użytkownicy zaznaczają „Mam co najmniej N lat”; nikt nie pyta o datę urodzenia. Późniejsze podniesienie wieku nie blokuje dotychczasowych użytkowników ani nie pyta ich ponownie.
 setting-core-registration-disallowedUsernames = Zakazane nazwy użytkowników, po jednej w wierszu (* jako wieloznacznik)
 setting-core-posting-floodSeconds = Sekundy między dwoma postami jednej osoby
 setting-core-posting-perHour = Posty na osobę na godzinę (0: bez limitu)
@@ -927,13 +1007,15 @@ setting-core-accounts-deletedPosts = Posty usuniętego użytkownika (keep: jako 
 privacy-default =
     { $board } działa na Postmodemie. Ta strona mówi, co przechowujemy o Tobie i po co.
 
-    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia i ostatniej wizyty oraz wersję zaakceptowanego regulaminu. Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
+    Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia, ostatniej wizyty i końca poprzedniej wizyty, wersję zaakceptowanego regulaminu oraz, jeśli forum wymaga minimalnego wieku, jaki wiek potwierdzasz i kiedy (nigdy datę urodzenia). Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
 
     To, co piszesz: posty, prywatne wiadomości i pola profilu. Posty są publiczne w forach, w których piszesz; prywatne wiadomości widzisz tylko Ty i druga osoba.
 
     Ciasteczka: jedno ciasteczko sesji po zalogowaniu i dwa na język i motyw, jeśli je wybierzesz. Bez śledzenia, bez reklam, bez skryptów zewnętrznych.
 
     Sesje zapamiętują rodzaj przeglądarki, żebyś widział, gdzie jesteś zalogowany. Moderatorzy mogą prowadzić zapis działań moderacyjnych z powodami.
+
+    Gdy jesteś zalogowany, forum pamięta ostatnią otwartą przez Ciebie stronę i czas jej otwarcia. Każdy, także niezalogowani goście, widzi na stronie głównej forum i na stronie „Kto jest na forum”, że tu jesteś, pod swoją nazwą, kiedy ostatnio coś robiłeś i jakiego rodzaju stronę oglądasz, na przykład wyszukiwarkę. Które to forum lub który temat, widzą tylko osoby, które mogą je czytać. Możesz to ukryć w ustawieniach konta: liczymy Cię wtedy tylko jako ukrytą osobę, ale administratorzy nadal to widzą, a Twój profil nadal pokazuje ostatnią wizytę. Ostatnio otwartą stronę forum zapomina wkrótce po Twoim wyjściu. Niezalogowanych gości tylko liczymy: forum przechowuje skrót ich adresu sieciowego, z którego bez tajnego klucza forum nie da się odtworzyć adresu, i usuwa go w ciągu godziny.
 
     W ustawieniach konta możesz pobrać wszystkie swoje dane i usunąć konto. Usunięcie kasuje profil, adres e-mail, hasło, prywatne wiadomości i ustawienia; posty zostają jako „Usunięty użytkownik”, chyba że to forum je usuwa.
 register-privacy = Co przechowujemy o Tobie i po co:
@@ -970,6 +1052,46 @@ admin-trash-empty = W koszu tego forum nie ma tematów.
 admin-trash-restore-to = Przywróć „{ $title }” do
 admin-trash-pick-forum = Wybierz forum
 admin-trash-restore = Przywróć temat
+
+# Forum pruning (#145)
+admin-prune = Czyszczenie
+admin-prune-help = Usuwa tematy, w których od podanej liczby dni nikt nie odpisał. Przyklejone, ogłoszenia i tematy z ankietą zostają. Podfora mają własne ustawienia. Temat znika tak samo, jak po usunięciu przez moderatora: nikt go nie widzi, ale zostaje w bazie danych.
+admin-prune-auto = Automatyczne czyszczenie
+admin-prune-enabled = Czyść to forum automatycznie
+admin-prune-days = Dni bez odpowiedzi
+admin-prune-every = Sprawdzaj co (dni)
+admin-prune-next = Następne czyszczenie: { $date }
+admin-prune-off = Automatyczne czyszczenie jest wyłączone.
+admin-prune-badge = { $count ->
+    [one] czyszczone po { $count } dniu
+   *[other] czyszczone po { $count } dniach
+}
+admin-prune-now = Wyczyść teraz
+admin-prune-preview = Pokaż, co zniknie
+admin-prune-list = { $count ->
+    [one] Bez odpowiedzi od { $count } dnia
+   *[other] Bez odpowiedzi od { $count } dni
+}
+admin-prune-found = Do usunięcia: { $topics }, a w nich { $posts }.
+admin-prune-none = Nie ma tak starych tematów.
+admin-prune-to-deleted = Zostaną usunięte. Na forum nie ma przycisku, który je przywróci.
+admin-prune-to-forum = Zostaną ukryte i przeniesione do „{ $forum }”.
+admin-prune-confirm = Tak, usuń te tematy
+admin-prune-submit = Wyczyść
+admin-prune-started = Czyszczenie trwa. Odśwież stronę, żeby zobaczyć, ile tematów zostało.
+admin-prune-left = { $count ->
+    [one] Został { $count } temat.
+    [few] Zostały { $count } tematy.
+    [many] Zostało { $count } tematów.
+   *[other] Zostało { $count } tematu.
+}
+admin-prune-hidden = Nie masz dostępu do czytania tego forum, więc tytuły są ukryte.
+admin-prune-error-days = Podaj liczbę całkowitą od 1 do 36 500.
+admin-prune-error-expired = Ta lista jest nieaktualna. Sprawdź ją ponownie i potwierdź.
+admin-prune-error-confirm = Zaznacz pole, żeby potwierdzić.
+admin-prune-error-destination = Odkąd widzisz tę listę, zmieniło się miejsce, do którego trafią tematy. Sprawdź je poniżej i potwierdź ponownie.
+admin-prune-error-not-found = Tego forum już nie ma.
+admin-prune-stopped = Czyszczenie zostaje przerwane: po potwierdzeniu zmieniło się miejsce, do którego trafią tematy. Sprawdź je poniżej i potwierdź ponownie.
 
 ip-logging-title = Historia adresów IP
 ip-logging-address = Adres IP

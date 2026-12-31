@@ -206,6 +206,11 @@ export const TOUR_FORUMS: DemoForum[] = [
     title: "Moderacja na pokaz · Moderation",
     description: "A locked topic, an open report and a banned member's post. Sign in as Admin.",
   },
+  {
+    key: "classifieds",
+    title: "Ogłoszenia drobne · Classifieds",
+    description: "Old ads to clear out: Admin → Forums → Pruning.",
+  },
 ];
 
 /** A post: who wrote it (a member key, or an original account: admin, ola, lukasz, fan). */
@@ -227,6 +232,10 @@ export interface DemoTopic {
   };
   /** Members watching it (notifications on reply). */
   watchedBy?: string[];
+  /** Members last here just before it, so it is under "New posts since your last visit" (#143). */
+  newFor?: string[];
+  /** Days between its first post and the demo's making; none: some four weeks, in order. */
+  age?: number;
 }
 
 export const TOUR_TOPICS: DemoTopic[] = [
@@ -413,7 +422,53 @@ export const TOUR_TOPICS: DemoTopic[] = [
       ["kasia", "Thank you! And I can read your post again under the form while I reply :-D"],
     ],
   },
+  // The search shortcuts (#143): without a reply, and new to Kasia.
+  {
+    forum: "english",
+    title: "Nobody has answered this yet",
+    posts: [
+      [
+        "tom",
+        "So it is under [b]Unanswered topics[/b], at the top of the board index. Members also find [b]New posts since your last visit[/b] and [b]Your posts[/b] there. Reply, and this topic leaves the list.",
+      ],
+    ],
+    newFor: ["kasia"],
+  },
+  // Forum pruning (#145): 14 days take the two old ads; the sticky and Kasia's ad stay.
+  {
+    forum: "classifieds",
+    title: "Zasady ogłoszeń · Read before you post",
+    type: "sticky",
+    age: 28,
+    posts: [
+      [
+        "admin",
+        "Stare ogłoszenia znikają: sprzątam je w Admin → Fora → Czyszczenie. / Old ads go: I clear them out under [i]Admin → Forums → Pruning[/i]. This topic is a sticky, so it stays.",
+      ],
+    ],
+  },
+  {
+    forum: "classifieds",
+    title: "Sprzedam Amigę 500",
+    age: 28,
+    posts: [["fan", "Sprawna, z myszką i pudełkiem dyskietek. Odbiór w Krakowie."]],
+  },
+  {
+    forum: "classifieds",
+    title: "Oddam monitor CRT",
+    age: 20,
+    posts: [["lukasz", "17 cali, ciężki, ale działa. Za darmo, tylko trzeba go wynieść."]],
+  },
+  {
+    forum: "classifieds",
+    title: "Kupię joystick",
+    age: 2,
+    posts: [["kasia", "Do Commodore 64, może być po przejściach :-)"]],
+  },
 ];
+
+/** The classifieds' pruning (#145): off, or it would empty its own exhibit within a week. */
+export const TOUR_PRUNING = { forum: "classifieds", days: 14, everyDays: 7 };
 
 /** The demo board's word censor (#138): see "Oh fiddlesticks" above. */
 export const TOUR_CENSOR = [{ word: "fiddlestick*", replacement: "****" }];
@@ -494,6 +549,12 @@ export const TOUR_MESSAGES: DemoMessage[] = [
 export const TOUR_REPORTS = [
   { topic: "Super okazja!!!", post: 0, by: "kasia", reason: "Spam: reklama zegarków." },
 ];
+
+/**
+ * Most users ever online (#142), some time before the demo was made. Well above what the e2e
+ * suite's visitors reach, so it stays this number.
+ */
+export const TOUR_ONLINE_RECORD = 137;
 
 // ── release notes (#175) ──────────────────────────────────────────────────────────────────
 

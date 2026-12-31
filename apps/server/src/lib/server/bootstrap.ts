@@ -25,6 +25,7 @@ import {
   MEMBER_MAIL_POLICY,
   type Permissions,
   POSTING_POLICY,
+  PRUNE_JOB,
   permissionsFor,
   postsPerHour,
   REGISTER_POLICY,
@@ -42,6 +43,7 @@ import { createExtensions, type Extensions } from "./extension-registry.ts";
 import { Worker } from "./jobs.ts";
 import { createMailer, defaultSender, type Mailer, type MailMessage } from "./mail.ts";
 import { Meilisearch } from "./meilisearch.ts";
+import { OnlineTracker } from "./online.ts";
 import {
   createPackageHost,
   INSTALLED_PACKAGES,
@@ -51,6 +53,7 @@ import {
 } from "./packages.ts";
 import { createPlatform, type Platform } from "./platform.ts";
 import { type BoardFields, boardFields } from "./profile-fields.ts";
+import { pruneJob } from "./pruning.ts";
 import { rebuildSearch, searchPlan } from "./search.ts";
 import { type BoardSmilies, boardSmilies } from "./smilies.ts";
 
@@ -99,6 +102,8 @@ export interface AppContext {
    * counters (topic views among them; started by roles that serve pages, flushed at shutdown).
    */
   platform: Platform;
+  /** Who's online (ADR 0033): started by roles that serve pages, saved at shutdown. */
+  online: OnlineTracker;
   /** The board's own profile fields (#150), reloaded with the settings. */
   profileFields: BoardFields;
   /** Permission view for one request (null = guest). Loads a fresh snapshot each call. */
@@ -230,6 +235,7 @@ export async function createContext(opts: {
         const posts = await rebuildSearch(db.repos, undefined, plan, false);
         log.info("rebuilt package search index", { posts });
       },
+      [PRUNE_JOB]: pruneJob(db.repos, settings, () => packages.contentHooks()),
     },
     log,
   );
@@ -279,6 +285,7 @@ export async function createContext(opts: {
     packages,
     extensions,
     platform,
+    online: new OnlineTracker(db.repos.online, { secretKey: config.secretKey, log }),
     profileFields,
     async sendMail(message) {
       await db.repos.jobs.enqueue("mail.send", message);
@@ -362,6 +369,7 @@ export function getContext(): Promise<AppContext> {
     ctx.externalSearch?.start();
     ctx.watchSettings();
     ctx.platform.counters.start();
+    ctx.online.start();
     return ctx;
   });
   return globalThis.__postmodem;

@@ -121,6 +121,10 @@ export interface TopicRepository {
   listByNode(nodeId: Id, page: PageRequest, opts?: { visibility?: VisibilityState[] }): Promise<Page<Topic>>;
   /** Public topics a user started in the given nodes, newest first (profiles). */
   recentByAuthor(authorId: Id, nodeIds: Id[], limit: number): Promise<Topic[]>;
+  /** Public topics nobody has answered in the given nodes, the latest activity first (#143). */
+  unanswered(nodeIds: Id[], limit: number): Promise<Topic[]>;
+  /** Public topics with a public post at or after `since`, the latest activity first (#143). */
+  activeSince(nodeIds: Id[], since: Millis, limit: number): Promise<Topic[]>;
   /** Recomputes reply count, first/last post and last activity from posts. */
   recount(id: Id): Promise<Topic>;
   /**
@@ -129,6 +133,21 @@ export interface TopicRepository {
    */
   insertMany(rows: (NewTopic & { id: Id })[]): Promise<void>;
   addViews(id: Id, n: number): Promise<void>;
+  /** What pruning would take (#145), oldest activity first; `posts` counts their public posts. */
+  prunable(which: PrunableTopics, page: PageRequest): Promise<Page<Topic> & { posts: number }>;
+  /** Up to `limit` of the same topics by id, locked until the transaction ends (Postgres). */
+  takePrunable(which: PrunableTopics, limit: number): Promise<Topic[]>;
+}
+
+/**
+ * Public topics of type "normal" in the forum itself, without a poll, whose last post is older than
+ * `before` (#145).
+ */
+export interface PrunableTopics {
+  nodeId: Id;
+  before: Millis;
+  /** Only topics last changed (`updatedAt`) before this moment: when the admin's list was made. */
+  unchangedSince?: Millis;
 }
 
 export interface NewPost extends Partial<PostOptions> {
@@ -186,6 +205,8 @@ export interface PostRepository {
   allInTopic(topicId: Id): Promise<Post[]>;
   /** When the user last posted (flood interval). */
   lastByAuthor(authorId: Id): Promise<Millis | undefined>;
+  /** What a list of posts is ordered by, without their texts (#143). */
+  headings(ids: Id[]): Promise<{ id: Id; subject: string; author: string }[]>;
   /** The topic's latest public posts, newest first (the topic review under the reply form). */
   latestInTopic(topicId: Id, limit: number): Promise<Post[]>;
   /** Bulk insert with explicit ids and node (importers); no per-row lookups. */
@@ -209,6 +230,8 @@ export interface NewUser {
   timezone?: string | null;
   rulesVersion?: number | null;
   rulesAcceptedAt?: Millis | null;
+  confirmedAge?: number | null;
+  ageConfirmedAt?: Millis | null;
   notifyPm?: boolean;
   allowEmail?: boolean;
   autoWatch?: boolean;
@@ -232,6 +255,12 @@ export interface UserRepository {
   lookalike(username: string): Promise<User | undefined>;
   byEmail(email: string): Promise<User | undefined>;
   update(id: Id, patch: Partial<Omit<User, "id" | "usernameKey" | "createdAt">>): Promise<User>;
+  /**
+   * Records that the member opened a page or signed in. After more than `gap` ms away this starts a new visit, and
+   * `lastVisitAt` becomes the end of the one before. One statement, so devices and replicas can't
+   * move it twice. Returns both times as they are now; undefined if there is no such member.
+   */
+  seen(id: Id, now: Millis, gap: Millis): Promise<Pick<User, "lastSeenAt" | "lastVisitAt"> | undefined>;
   adjustPostCount(id: Id, by: number): Promise<void>;
   /**
    * Active local members for the member list, in one of its orders or by a sortable profile
@@ -283,6 +312,64 @@ export interface SessionRepository {
   /** Users with an unexpired session used since `since` (who's online), most recent first. */
   activeUserIds(since: Millis, now: Millis): Promise<Id[]>;
   purgeExpired(now: Millis): Promise<number>;
+}
+
+/** What who's online says a member is looking at (ADR 0033). Anything not listed is "other". */
+export const PLACES = [
+  "index",
+  "forum",
+  "topic",
+  "search",
+  "members",
+  "groups",
+  "faq",
+  "profile",
+  "online",
+  "other",
+] as const;
+/** `id` is set for a forum and a topic only. */
+export type Place = { kind: (typeof PLACES)[number]; id: Id | null };
+
+/** Who's online: the last page of each session, guests as keyed hashes, the record (ADR 0033). */
+export interface OnlineRepository {
+  /** Members, hidden members and guests seen since; the same numbers for every viewer. */
+  summary(
+    since: Millis,
+    now: Millis,
+  ): Promise<{
+    /** Without the hidden ones. */
+    members: number;
+    hidden: number;
+    guests: number;
+    record: { total: number; at: Millis } | null;
+  }>;
+  /**
+   * Those this viewer may see named, most recent first: hidden members only for `seeHidden`, or
+   * as the viewer's own row. `total` counts them all, whatever the offset.
+   */
+  members(q: {
+    since: Millis;
+    now: Millis;
+    viewer: Id | null;
+    seeHidden: boolean;
+    offset: number;
+    limit: number;
+  }): Promise<{
+    total: number;
+    items: { user: { id: Id; slug: string; username: string }; hidden: boolean; seenAt: Millis }[];
+  }>;
+  /** The last page each member opened, on any session: one touched in the background says nothing. */
+  places(userIds: Id[], since: Millis, now: Millis): Promise<Map<Id, Place>>;
+  /** The last page of each of a member's sessions that has one, by session id (data export). */
+  lastPages(userId: Id): Promise<Map<string, { place: Place; at: Millis }>>;
+  /** Never brings an ended session back, nor replaces a newer place. */
+  saveMembers(rows: { sessionId: string; place: Place; at: Millis }[]): Promise<void>;
+  /** `present: false` once the visitor signed in. The later event wins, in any order. */
+  saveGuests(rows: { id: string; at: Millis; present: boolean }[]): Promise<void>;
+  /** Atomic: changes nothing unless the total is higher. */
+  raiseRecord(total: number, at: Millis): Promise<void>;
+  /** Deletes guests and clears places last seen before this time. Returns how many. */
+  forget(before: Millis): Promise<number>;
 }
 
 export interface JobRepository {
@@ -536,6 +623,26 @@ export interface SearchFilter {
   value: number;
 }
 
+/** What a search looks for. With no terms it is one author's posts; with neither, nothing. */
+export interface SearchQuery {
+  /** Folded words of [a-z0-9] only (see searchTerms); each matches as a prefix. */
+  terms: string[];
+  /** Whether a post needs every term (the default) or one of them. */
+  match?: "all" | "any";
+  /** The forums to look in: nothing outside them is found or counted. */
+  nodeIds: Id[];
+  authorId?: Id | null;
+  /** Only posts written at or after this. */
+  since?: Millis;
+  filters?: readonly SearchFilter[];
+}
+export interface SearchHit {
+  postId: Id;
+  topicId: Id;
+  nodeId: Id;
+  createdAt: Millis;
+}
+
 /** Search provider (registry #7): the database's full-text index until another is installed. */
 export interface SearchRepository {
   /** Adds or replaces documents. */
@@ -545,16 +652,10 @@ export interface SearchRepository {
   /** The member is gone: their posts stay searchable, but no longer by author. */
   forgetAuthor(authorId: Id): Promise<void>;
   /**
-   * Public posts matching every term (prefixes too), in the given nodes, newest first.
-   * Terms are folded words of [a-z0-9] only (see searchTerms).
+   * The newest matching public posts, newest first: at most SEARCH_RESULTS_MAX + 1, the last
+   * one saying that there are more. Showing and ordering them is the caller's job (ADR 0034).
    */
-  query(q: {
-    terms: string[];
-    nodeIds: Id[];
-    authorId?: Id | null;
-    filters?: readonly SearchFilter[];
-    page: PageRequest;
-  }): Promise<Page<Id>>;
+  query(q: SearchQuery): Promise<SearchHit[]>;
   /** Atomically queue one rebuild when the configured package search schema has changed. */
   scheduleRebuild(version: string): Promise<boolean>;
   finishRebuild(version: string): Promise<void>;
@@ -597,6 +698,28 @@ export interface ProfileFieldRepository {
   delete(id: Id): Promise<void>;
 }
 
+/** A forum's automatic pruning (#145). A forum without one is never pruned on a schedule. */
+export interface PruningRule {
+  nodeId: Id;
+  enabled: boolean;
+  /** Topics without a reply for this many days go. */
+  days: number;
+  everyDays: number;
+  /** null exactly while it's off. */
+  nextRunAt: Millis | null;
+}
+
+export interface PruningRepository {
+  get(nodeId: Id, options?: { forUpdate?: boolean }): Promise<PruningRule | undefined>;
+  all(): Promise<PruningRule[]>;
+  /** Creates or replaces the forum's rule. */
+  save(rule: PruningRule): Promise<void>;
+  /** Enabled rules whose next run is due. */
+  due(now: Millis): Promise<PruningRule[]>;
+  /** Moves the next run on, only if it is still `from` and enabled; false: someone else did. */
+  advance(nodeId: Id, from: Millis, to: Millis): Promise<boolean>;
+}
+
 export interface Repositories {
   fields: FieldStore;
   profileFields: ProfileFieldRepository;
@@ -606,6 +729,7 @@ export interface Repositories {
   users: UserRepository;
   credentials: CredentialRepository;
   sessions: SessionRepository;
+  online: OnlineRepository;
   emailTokens: EmailTokenRepository;
   jobs: JobRepository;
   throttle: ThrottleRepository;
@@ -624,6 +748,7 @@ export interface Repositories {
   digests: DigestRepository;
   search: SearchRepository;
   invites: InviteRepository;
+  pruning: PruningRepository;
   /** Runs fn atomically; the repositories passed in are bound to the transaction. */
   transaction<T>(fn: (repos: Repositories) => Promise<T>): Promise<T>;
   /**

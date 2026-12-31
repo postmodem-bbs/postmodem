@@ -41,7 +41,6 @@ import { DEMO_PASSWORD, seedDemo, seedLongTopic } from "../lib/server/demo.ts";
 import { TOUR_CENSOR } from "../lib/server/demo-content.ts";
 import { demoAccountsTable, demoFiles, isDemoBoard, setupDemo } from "../lib/server/demo-setup.ts";
 import { availableThemes } from "../lib/server/extensions.ts";
-import { sendDigests } from "../lib/server/notifications.ts";
 import { INSTALLED_PACKAGES, packageMigrations, packagePermissions } from "../lib/server/packages.ts";
 import { seedDefaultRanks } from "../lib/server/ranks.ts";
 import { rebuildSearch, searchPlan } from "../lib/server/search.ts";
@@ -63,6 +62,7 @@ import {
   USER_EXPIRE_HELP,
 } from "./admin.ts";
 import { clientAddressResolver } from "./client-address.ts";
+import { onShutdown, startRole } from "./roles.ts";
 
 const HELP = `postmodem — a modern bulletin board
 
@@ -120,8 +120,6 @@ ${PACKAGES_HELP}
   config print  show the effective configuration (secrets redacted)
   version       print version information
 `;
-
-const SHUTDOWN_GRACE_MS = 25_000;
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(`--${name}`);
@@ -439,6 +437,7 @@ async function startWeb(ctx: AppContext): Promise<Server> {
   globalThis.__postmodem = Promise.resolve(ctx);
   ctx.watchSettings();
   ctx.platform.counters.start();
+  ctx.online.start();
   const handlerUrl = pathToFileURL(join(import.meta.dirname, "handler.js")).href;
   const { handler } = (await import(handlerUrl)) as { handler: RequestListener };
   const server = createServer((req, res) => {
@@ -453,43 +452,6 @@ async function startWeb(ctx: AppContext): Promise<Server> {
   await new Promise<void>((resolve) => server.listen(config.port, config.host, resolve));
   ctx.log.info("web server listening", { host: config.host, port: config.port, publicUrl: config.publicUrl });
   return server;
-}
-
-function startRole(ctx: AppContext, role: "worker" | "scheduler") {
-  if (role === "worker") {
-    ctx.worker.start();
-    ctx.externalSearch?.start();
-    return;
-  }
-  ctx.log.info("scheduler started");
-  // Housekeeping only: expired rows are already refused on use.
-  const purge = async () => {
-    const now = Date.now();
-    try {
-      const sessions = await ctx.db.repos.sessions.purgeExpired(now);
-      const jobs = await ctx.db.repos.jobs.purgeFinished(now - 7 * 24 * 3600_000);
-      const throttle = await ctx.db.repos.throttle.purge(now - 24 * 3600_000);
-      const documents = await ctx.platform.collections.applyRetention(now);
-      const emailTokens = await ctx.db.repos.emailTokens.purgeExpired(now);
-      const packages = await ctx.packages.housekeeping(now);
-      if (sessions + jobs + throttle + documents + emailTokens + packages)
-        ctx.log.info("housekeeping", { sessions, jobs, throttle, documents, emailTokens, packages });
-    } catch (e) {
-      ctx.log.warn("housekeeping failed", { error: (e as Error).message });
-    }
-  };
-  setInterval(purge, 3600_000).unref();
-  // Daily digests go out at each member's chosen hour; checking every ten minutes keeps them close to it.
-  const digests = async () => {
-    try {
-      for (let sent = await sendDigests(ctx); sent > 0; sent = await sendDigests(ctx))
-        ctx.log.info("digests queued", { emails: sent });
-    } catch (e) {
-      ctx.log.warn("digests failed", { error: (e as Error).message });
-    }
-  };
-  void digests();
-  setInterval(digests, 10 * 60_000).unref();
 }
 
 /**
@@ -552,32 +514,6 @@ async function init(env: Record<string, string | undefined>): Promise<number> {
   } finally {
     await ctx.db.close();
   }
-}
-
-function onShutdown(ctx: AppContext, servers: Server[]) {
-  let stopping = false;
-  const stop = async (signal: string) => {
-    if (stopping) return;
-    stopping = true;
-    ctx.log.info("shutting down", { signal });
-    const force = setTimeout(() => {
-      ctx.log.warn("grace period over, closing remaining connections");
-      for (const s of servers) s.closeAllConnections();
-    }, SHUTDOWN_GRACE_MS);
-    force.unref();
-    ctx.platform.endStreams(); // live streams would otherwise hold the server open
-    await Promise.all([
-      ...servers.map((s) => new Promise((r) => s.close(r))),
-      ctx.worker.stop(),
-      ctx.externalSearch?.stop(),
-    ]);
-    await ctx.platform.close();
-    await ctx.db.close();
-    ctx.log.info("bye");
-    process.exit(0);
-  };
-  process.on("SIGTERM", () => void stop("SIGTERM"));
-  process.on("SIGINT", () => void stop("SIGINT"));
 }
 
 async function doctor(): Promise<number> {

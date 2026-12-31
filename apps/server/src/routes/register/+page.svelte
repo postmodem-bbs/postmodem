@@ -135,6 +135,22 @@
   </label>
   {#if errors.rules}<p class="field-error" id="rules-error">{t("rules-error-required")}</p>{/if}
 
+  {#if data.minimumAge}
+    <!-- The value is the age this page shows, so the server can tell if it has changed since. -->
+    <label class="check">
+      <input
+        type="checkbox"
+        name="minimumAge"
+        value={data.minimumAge}
+        required
+        aria-invalid={errors.minimumAge ? "true" : undefined}
+        aria-describedby={errors.minimumAge ? "minimum-age-error" : undefined}
+      />
+      {t("register-minimum-age", { age: data.minimumAge })}
+    </label>
+    {#if errors.minimumAge}<p class="field-error" id="minimum-age-error">{t(`minimum-age-error-${errors.minimumAge}`, { age: data.minimumAge })}</p>{/if}
+  {/if}
+
   <p class="muted">{t("register-privacy")} <a href="/privacy">{t("privacy-title")}</a></p>
   <button type="submit" aria-describedby={checking ? "captcha-status" : undefined}>{t("register-submit")}</button>
   <p id="captcha-status" class="muted" role="status">{checking ? t("register-captcha-checking") : ""}</p>

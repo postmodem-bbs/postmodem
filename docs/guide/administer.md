@@ -66,6 +66,33 @@ set under **Admin** → **Groups**, says how people get in:
 Group moderators don't need admin access. They add and remove members, but only an
 administrator appoints or removes a moderator.
 
+## Pruning old topics
+
+**Admin** → **Forums** → a forum → **Pruning** (for those who may manage forums) removes the
+topics nobody has replied to for a number of days, as in phpBB2.
+
+- **What stays:** stickies, announcements, topics with a poll (ended ones too) and links left by
+  moved topics. A sub-forum has settings of its own. Locked topics do go.
+- **Show what would go** lists the topics and changes nothing. Tick the box and press **Prune**
+  to remove them: the list is good for 24 hours. A topic that changes after the list was made
+  stays: one that got a reply, became a sticky, was moved in or was restored, say. The work runs in
+  the background; reload the page to follow it. If the forum's trash destination changes before
+  the work is done, pruning stops and the audit log says so (`moderation.prune-stopped`).
+- **Automatic pruning** is off until you switch it on for a forum. Its first run is then a full
+  period away; the page shows when. Switching it off also stops a scheduled
+  run in progress, but not one you started by hand.
+- **Where topics go:** to the forum's trash destination if the Trash bin extension is on and one
+  is set, and an administrator can restore them from there. A restored topic is still old: the
+  forum's next scheduled run takes it again, unless someone replies, you make it a sticky, or
+  automatic pruning is off. Otherwise they are deleted, just as
+  when a moderator deletes a topic: nobody sees them any more, and the board has no button to
+  bring them back. They stay in the database, so pruning frees no disk space. Either way, their
+  posts leave their authors' post counts.
+- **Runs that were missed** while the board was down happen once, soon after it starts. This also
+  applies to a backup you restore: if a forum's date has passed by then, it is pruned.
+- After an import, automatic pruning is off everywhere ([importing.md](importing.md)).
+- Settings, requests and every batch of removed topics are in the audit log.
+
 ## Smilies
 
 Under **Admin** → **Smilies** (`/admin/smilies`, for those who may change board settings) you
@@ -157,7 +184,14 @@ the data. The release notes in [docs/releases/](../releases/) say what changed.
 4. Invite-only while you start (`postmodem settings set core.registration.inviteOnly true`,
    links from **Admin** → Bans and invites or `postmodem invite create`).
 5. The privacy notice: **Admin** → Board settings, if the built-in one doesn't fit; name who
-   runs the board in it.
+   runs the board in it. A notice of your own must also say what "Who is online" keeps and
+   shows: the last page each member opened, until soon after they leave, and a scrambled form of
+   guests' addresses for less than an hour. Everyone, guests included, sees members' names and
+   when they were last active, unless they hide it (administrators still see it, and
+   profiles still show the last visit); only the forum or topic is limited to people who may read it. If the
+   board asks for a minimum age, it must also say that each new member's account keeps the age
+   they confirmed and when, never a date of birth. The built-in notice has text for both to copy
+   (`/privacy`).
 6. Scheduled backups, copied off the machine, and `/readyz` in your monitoring.
 
 Spam protection is on by default: a proof-of-work check on registration, e-mail confirmation,

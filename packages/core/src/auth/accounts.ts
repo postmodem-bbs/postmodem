@@ -12,16 +12,22 @@ export interface RegistrationInput {
   email: string;
   password: string;
   acceptRules: boolean;
+  /** The age the visitor confirmed: the one their form showed. Null: they confirmed none. */
+  confirmedAge?: number | null;
   locale?: string | null;
 }
 export interface RegistrationPolicy {
   disallowedUsernames: readonly string[];
   rulesVersion: number;
+  /** The age to confirm (ADR 0027); 0: the board doesn't ask. */
+  minimumAge: number;
   /** New accounts start "pending" until their e-mail address is confirmed. */
   verifyEmail: boolean;
   passwordPolicy?: PackagePasswordPolicy;
 }
-export type RegistrationErrors = Partial<Record<"username" | "email" | "password" | "rules", string>>;
+export type RegistrationErrors = Partial<
+  Record<"username" | "email" | "password" | "rules" | "minimumAge", string>
+>;
 
 export async function register(
   repos: Repositories,
@@ -45,6 +51,9 @@ export async function register(
     policy.passwordPolicy?.(input.password, { username, email });
   if (pwIssue) errors.password = pwIssue;
   if (!input.acceptRules) errors.rules = "required";
+  // Only the age in force counts: the setting may have changed while the form was open.
+  if (policy.minimumAge && input.confirmedAge !== policy.minimumAge)
+    errors.minimumAge = input.confirmedAge == null ? "required" : "changed";
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const { scheme, hash } = await hashPassword(input.password);
@@ -58,6 +67,7 @@ export async function register(
         locale: input.locale ?? null,
         rulesVersion: policy.rulesVersion,
         rulesAcceptedAt: now,
+        ...(policy.minimumAge ? { confirmedAge: policy.minimumAge, ageConfirmedAt: now } : {}),
       });
       await r.credentials.set(u.id, scheme, hash);
       await r.audit.append({
@@ -127,6 +137,8 @@ export const SESSION_IDLE_MS = 30 * 24 * 3600_000;
 export const SESSION_ABSOLUTE_MS = 90 * 24 * 3600_000;
 /** Activity is written at most this often, not on every request. */
 export const SESSION_TOUCH_MS = 5 * 60_000;
+/** A visit ends this long after its last page (phpBB2's session_length; ADR 0034). */
+export const VISIT_GAP_MS = 60 * 60_000;
 
 export async function startSession(
   repos: Repositories,
@@ -145,16 +157,21 @@ export async function startSession(
     ip: meta.ip.slice(0, 64),
   };
   await repos.sessions.create(session);
-  await repos.users.update(userId, { lastSeenAt: now });
+  await repos.users.seen(userId, now, VISIT_GAP_MS);
   return { token, session };
 }
 
-/** The signed-in user for a cookie value, or null (unknown, expired, or account no longer active). */
+/**
+ * The signed-in user for a cookie value, or null (unknown, expired, or account no longer active).
+ * Any request keeps the session alive; only `visiting` ones, which open a page, count as the
+ * member being here (users.lastSeenAt and the visits).
+ */
 export async function resolveSession(
   repos: Repositories,
   token: string,
   now: Millis = Date.now(),
   validate?: (session: Session) => boolean,
+  visiting = false,
 ): Promise<{ session: Session; user: User } | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const session = await repos.sessions.get(tokenHash(token));
@@ -172,9 +189,12 @@ export async function resolveSession(
   if (now - session.lastSeenAt >= SESSION_TOUCH_MS) {
     const expiresAt = Math.min(now + SESSION_IDLE_MS, session.createdAt + SESSION_ABSOLUTE_MS);
     await repos.sessions.touch(session.id, now, expiresAt);
-    await repos.users.update(user.id, { lastSeenAt: now });
     Object.assign(session, { lastSeenAt: now, expiresAt });
   }
+  // By the member's own time, not the session's: a background request may just have touched that.
+  if (visiting && (user.lastSeenAt === null || now - user.lastSeenAt >= SESSION_TOUCH_MS))
+    // This request already belongs to the new visit, if one starts here.
+    Object.assign(user, await repos.users.seen(user.id, now, VISIT_GAP_MS));
   return { session, user };
 }
 

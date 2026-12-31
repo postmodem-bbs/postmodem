@@ -26,7 +26,7 @@ import { messageIds, type SupportedLocale, translator } from "@postmodem/i18n";
 import { excerpt } from "@postmodem/markup";
 import { normaliseStart, POSTS_PER_PAGE, TOPICS_PER_PAGE } from "../pagination.ts";
 import type { NodeRef, TopicRef, UserRef } from "../urls.ts";
-import { mayShowOnline } from "./online.ts";
+import { ONLINE_WINDOW_MS } from "./online.ts";
 
 export { POSTS_PER_PAGE, TOPICS_PER_PAGE };
 
@@ -106,7 +106,7 @@ export function visibleTree(perms: Permissions, all: Node[]): Node[] {
 }
 
 /** The word censor (#138): titles, subjects and polls are plain text the renderer doesn't see. */
-type Censor = (text: string) => string;
+export type Censor = (text: string) => string;
 const uncensored: Censor = (text) => text;
 
 async function lastPosts(
@@ -189,8 +189,6 @@ export async function loadIndex(
     classic?: ClassicIds;
     decorate?: Decorate;
     censor?: Censor;
-    /** Which of these members hide their online status (#134); without it, none do. */
-    hiddenOnline?: (ids: Id[]) => Promise<Set<Id>>;
   } = {},
 ) {
   const tree = await repos.nodes.tree();
@@ -233,17 +231,6 @@ export async function loadIndex(
   );
   const readable = all.filter((n) => perms.can("node.read", n));
   const newest = await repos.users.newest();
-  const now = Date.now();
-  const onlineIds = await repos.sessions.activeUserIds(now - ONLINE_WINDOW_MS, now);
-  const onlineUsers = await repos.users.getMany(onlineIds.slice(0, ONLINE_LIST_MAX));
-  const hidden = opts.hiddenOnline ? await opts.hiddenOnline([...onlineUsers.keys()]) : new Set<Id>();
-  // Members who hide their status are left out (#134), unless the viewer may see them.
-  const online = onlineIds.flatMap((id) => {
-    const u = onlineUsers.get(id);
-    return u && u.status === "active" && mayShowOnline(perms, id, hidden.has(id))
-      ? [{ ref: { id: u.id, slug: u.slug } as UserRef, name: u.username, hidden: hidden.has(id) }]
-      : [];
-  });
   return {
     category: root
       ? { ...nodeRef(root, opts.classic), title: root.title, description: root.description }
@@ -255,12 +242,7 @@ export async function loadIndex(
       topics: readable.reduce((s, n) => s + n.topicCount, 0),
       users: await repos.users.count(),
       newest: newest ? { ref: { id: newest.id, slug: newest.slug } as UserRef, name: newest.username } : null,
-      /** Signed-in users seen in the last ONLINE_WINDOW_MS (sessions record activity every 5 min). */
-      online: {
-        count: online.length + Math.max(0, onlineIds.length - ONLINE_LIST_MAX),
-        users: online,
-        minutes: ONLINE_WINDOW_MS / 60_000,
-      },
+      online: await onlineNow(repos, perms),
     },
   };
 }
@@ -290,6 +272,42 @@ export interface TopicRow {
   lastPost: LastPost | null;
 }
 
+/** Topics as a list shows them: a forum's page, and search results shown as topics (#143). */
+export async function topicRows(
+  repos: Repositories,
+  list: Topic[],
+  readable: (nodeId: Id) => boolean,
+  decorate: Decorate | undefined,
+  censor: Censor,
+): Promise<TopicRow[]> {
+  const last = await lastPosts(
+    repos,
+    list.map((t) => t.lastPostId),
+    readable,
+    censor,
+  );
+  const authors = await repos.users.getMany(list.flatMap((t) => (t.authorId ? [t.authorId] : [])));
+  const moved = await repos.topics.getMany(list.flatMap((t) => (t.movedToTopicId ? [t.movedToTopicId] : [])));
+  const decorations = (await decorate?.topics?.(list)) ?? new Map();
+  const withPolls = await repos.polls.topicsWithPolls(list.map((t) => t.id));
+  return list.map((t) => ({
+    id: t.id,
+    ref: topicRef(t),
+    title: censor(t.title),
+    extras: flatten(decorations.get(t.id)),
+    type: t.type,
+    locked: t.locked,
+    poll: withPolls.has(t.id),
+    movedTo: t.movedToTopicId
+      ? topicRef(moved.get(t.movedToTopicId) ?? { ...t, id: t.movedToTopicId, slug: "" })
+      : null,
+    author: (t.authorId && authors.get(t.authorId)?.username) || t.authorName,
+    replyCount: t.replyCount,
+    viewCount: t.viewCount,
+    lastPost: t.lastPostId ? (last.get(t.lastPostId) ?? null) : null,
+  }));
+}
+
 export async function loadForum(
   repos: Repositories,
   perms: Permissions,
@@ -312,34 +330,8 @@ export async function loadForum(
   let page = await fetch(asked);
   const start = normaliseStart(asked, TOPICS_PER_PAGE, page.total);
   if (start !== asked) page = await fetch(start);
-  const last = await lastPosts(
-    repos,
-    page.items.map((t) => t.lastPostId),
-    () => true,
-    censor,
-  );
-  const authors = await repos.users.getMany(page.items.flatMap((t) => (t.authorId ? [t.authorId] : [])));
-  const moved = await repos.topics.getMany(
-    page.items.flatMap((t) => (t.movedToTopicId ? [t.movedToTopicId] : [])),
-  );
-  const decorations = (await decorate?.topics?.(page.items)) ?? new Map();
-  const withPolls = await repos.polls.topicsWithPolls(page.items.map((t) => t.id));
-  const topics: TopicRow[] = page.items.map((t) => ({
-    id: t.id,
-    ref: topicRef(t),
-    title: censor(t.title),
-    extras: flatten(decorations.get(t.id)),
-    type: t.type,
-    locked: t.locked,
-    poll: withPolls.has(t.id),
-    movedTo: t.movedToTopicId
-      ? topicRef(moved.get(t.movedToTopicId) ?? { ...t, id: t.movedToTopicId, slug: "" })
-      : null,
-    author: (t.authorId && authors.get(t.authorId)?.username) || t.authorName,
-    replyCount: t.replyCount,
-    viewCount: t.viewCount,
-    lastPost: t.lastPostId ? (last.get(t.lastPostId) ?? null) : null,
-  }));
+  // All of them are in this forum, so every last post is one the viewer may read.
+  const topics = await topicRows(repos, page.items, () => true, decorate, censor);
   return {
     forum: {
       ...nodeRef(node, classic),
@@ -481,8 +473,114 @@ export function avatarUrl(avatar: string | null): string | null {
     : null;
 }
 
-export const ONLINE_WINDOW_MS = 10 * 60_000;
 const ONLINE_LIST_MAX = 100;
+const ONLINE_PER_PAGE = 50;
+
+/** Who's online in numbers, the same for every viewer (ADR 0033). */
+export interface OnlineCounts {
+  /** The window that counts as online. */
+  minutes: number;
+  total: number;
+  /** Members who don't hide their status. */
+  members: number;
+  hidden: number;
+  guests: number;
+  /** Most users ever online, and when. */
+  record: { total: number; at: number } | null;
+}
+
+async function onlineCounts(repos: Repositories, now: number): Promise<OnlineCounts> {
+  const s = await repos.online.summary(now - ONLINE_WINDOW_MS, now);
+  return { minutes: ONLINE_WINDOW_MS / 60_000, total: s.members + s.hidden + s.guests, ...s };
+}
+
+/** The members this viewer may see named: hidden ones only if it's them, or with members.seeHidden. */
+const onlineMembers = (repos: Repositories, perms: Permissions, now: number, offset: number, limit: number) =>
+  repos.online.members({
+    since: now - ONLINE_WINDOW_MS,
+    now,
+    viewer: perms.viewer.userId,
+    seeHidden: perms.can("members.seeHidden", null),
+    offset,
+    limit,
+  });
+
+const onlineName = (m: { user: UserRef & { username: string }; hidden: boolean }) => ({
+  ref: { id: m.user.id, slug: m.user.slug } as UserRef,
+  name: m.user.username,
+  hidden: m.hidden,
+});
+
+/** The index's block: the numbers, and up to ONLINE_LIST_MAX names. */
+async function onlineNow(repos: Repositories, perms: Permissions) {
+  const now = Date.now();
+  const counts = await onlineCounts(repos, now);
+  const named = await onlineMembers(repos, perms, now, 0, ONLINE_LIST_MAX);
+  return { ...counts, users: named.items.map(onlineName), more: named.total - named.items.length };
+}
+
+/** Where a member is, as one viewer may know it. "elsewhere" never says why. */
+export type OnlinePlace =
+  | { kind: "index" | "search" | "members" | "groups" | "faq" | "profile" | "online" | "elsewhere" }
+  | { kind: "forum"; ref: NodeRef; title: string }
+  | { kind: "topic"; ref: TopicRef; title: string };
+
+/**
+ * /viewonline.php: who is online and where. A forum or topic is named only if this viewer may read
+ * it now, where it is now; anything else is "elsewhere", decided here so that neither the page
+ * nor its data ever holds a hint of what it was.
+ */
+export async function loadOnlinePage(
+  repos: Repositories,
+  perms: Permissions,
+  startParam: unknown,
+  censor: Censor = uncensored,
+) {
+  const now = Date.now();
+  const counts = await onlineCounts(repos, now);
+  let start = normaliseStart(startParam, ONLINE_PER_PAGE, Number.MAX_SAFE_INTEGER);
+  let named = await onlineMembers(repos, perms, now, start, ONLINE_PER_PAGE);
+  if (!named.items.length && start > 0) {
+    // Past the end, or people left meanwhile: the last page there is.
+    start = normaliseStart(start, ONLINE_PER_PAGE, named.total);
+    named = await onlineMembers(repos, perms, now, start, ONLINE_PER_PAGE);
+  }
+  const places = await repos.online.places(
+    named.items.map((m) => m.user.id),
+    now - ONLINE_WINDOW_MS,
+    now,
+  );
+  const topics = await repos.topics.getMany(
+    [...places.values()].flatMap((p) => (p.kind === "topic" && p.id !== null ? [p.id] : [])),
+  );
+  const visible = visibleTree(perms, await repos.nodes.tree());
+  const readable = new Map(visible.filter((n) => perms.can("node.read", n)).map((n) => [n.id, n]));
+
+  const placeFor = (userId: Id): OnlinePlace => {
+    const place = places.get(userId);
+    if (!place || place.kind === "other") return { kind: "elsewhere" };
+    if (place.kind === "forum") {
+      const node = place.id === null ? undefined : readable.get(place.id);
+      return node ? { kind: "forum", ref: nodeRef(node), title: node.title } : { kind: "elsewhere" };
+    }
+    if (place.kind === "topic") {
+      const topic = place.id === null ? undefined : topics.get(place.id);
+      return topic?.visibility === "core:public" &&
+        topic.movedToTopicId === null &&
+        readable.has(topic.nodeId)
+        ? { kind: "topic", ref: topicRef(topic), title: censor(topic.title) }
+        : { kind: "elsewhere" };
+    }
+    return { kind: place.kind };
+  };
+  return {
+    counts,
+    start,
+    perPage: ONLINE_PER_PAGE,
+    listed: named.total,
+    members: named.items.map((m) => ({ ...onlineName(m), at: m.seenAt, place: placeFor(m.user.id) })),
+  };
+}
 
 /** Where a post lives, for `viewtopic.php?p=` links. */
 export async function locatePost(repos: Repositories, perms: Permissions, postId: Id) {

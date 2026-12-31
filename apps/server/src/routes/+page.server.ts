@@ -2,7 +2,6 @@
 import { redirect } from "@sveltejs/kit";
 import { loadIndex } from "#lib/server/board.ts";
 import { classicCategoryIds } from "#lib/server/links.ts";
-import { hiddenMembers } from "#lib/server/online.ts";
 import { forRequest } from "#lib/server/packages.ts";
 import type { PageServerLoad } from "./$types";
 
@@ -20,7 +19,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       classic,
       decorate: pkg.decorate,
       censor: locals.ctx.censor.text,
-      hiddenOnline: (ids) => hiddenMembers(locals.ctx.platform, ids),
     }))!,
     tools: await pkg.slot("forum.tools"),
     // One-off confirmations after a redirect (?notice=…), only for the signed-in user they concern.

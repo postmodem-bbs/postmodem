@@ -3,7 +3,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { signatureMaxLength } from "@postmodem/core";
+import { minimumAge, signatureMaxLength } from "@postmodem/core";
 import { expect, it } from "vitest";
 import { type AppContext, createContext, readConfig } from "#lib/server/bootstrap.ts";
 import { actions } from "./+page.server.ts";
@@ -27,6 +27,31 @@ const save = (ctx: AppContext, changes: Record<string, string>) =>
     url: new URL("http://board/admin/settings"),
     request: new Request("http://board/admin/settings", { method: "POST", body: formFrom(ctx, changes) }),
   } as unknown as Parameters<typeof action>[0]); // only the fields the action reads
+
+it("saves the minimum age as a number, and only an age the form offers (#192)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "pm-admin-age-"));
+  const loaded = readConfig();
+  loaded.config.dataDir = dir;
+  loaded.config.databaseUrl = `sqlite://${join(dir, "board.db")}`;
+  const ctx = await createContext({ loaded, migrate: true });
+  try {
+    const key = minimumAge.key;
+    expect(await save(ctx, { [key]: "16" })).toEqual({ saved: 1 });
+    expect(ctx.settings.get(minimumAge)).toBe(16);
+    expect(await save(ctx, { [key]: "16" })).toEqual({ saved: 0 });
+    for (const bad of ["", "15", "21", "-13", "sixteen"])
+      expect(await save(ctx, { [key]: bad })).toMatchObject({
+        status: 400,
+        data: { errors: { [key]: "invalid" } },
+      });
+    expect(ctx.settings.get(minimumAge)).toBe(16);
+    expect(await save(ctx, { [key]: "0" })).toEqual({ saved: 1 });
+    expect(ctx.settings.get(minimumAge)).toBe(0);
+  } finally {
+    await ctx.db.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 it("writes a value that only another replica has seen change", async () => {
   const dir = await mkdtemp(join(tmpdir(), "pm-admin-settings-"));

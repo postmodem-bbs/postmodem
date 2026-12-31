@@ -779,5 +779,68 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
         await sql`update groups set kind = 'closed' where kind = 'open'`.execute(db);
       },
     },
+    "0026_whos_online": {
+      // Who's online (#142, ADR 0033). A session holds the last page its member opened, so the
+      // page goes when the session does. Guests are one row per keyed hash of their address,
+      // never the address; present = 0 marks an address whose visitor has signed in. The record
+      // is one row that only rises.
+      async up(db: Db) {
+        await db.schema.alterTable("sessions").addColumn("place", "text", empty).execute();
+        await db.schema.alterTable("sessions").addColumn("place_id", "bigint").execute();
+        await db.schema.alterTable("sessions").addColumn("place_at", "bigint").execute();
+        await db.schema
+          .createTable("online_guests")
+          .addColumn("id", "text", (c) => c.primaryKey())
+          .addColumn("seen_at", "bigint", notNull)
+          .addColumn("present", "integer", notNull)
+          .execute();
+        await db.schema.createIndex("online_guests_seen").on("online_guests").column("seen_at").execute();
+        await db.schema
+          .createTable("online_record")
+          .addColumn("id", "integer", (c) => c.primaryKey())
+          .addColumn("total", "integer", notNull)
+          .addColumn("at", "bigint", notNull)
+          .execute();
+      },
+    },
+    "0027_minimum_age": {
+      // Which minimum age the member confirmed at registration, and when (ADR 0027, #192). Null
+      // for everyone already here: they were never asked.
+      async up(db: Db) {
+        await db.schema.alterTable("users").addColumn("confirmed_age", "integer").execute();
+        await db.schema.alterTable("users").addColumn("age_confirmed_at", "bigint").execute();
+      },
+    },
+    "0028_search_shortcuts": {
+      // phpBB2's search shortcuts (#143): when each member's previous visit ended, and indexes
+      // for one member's posts by date and for topics without a reply.
+      async up(db: Db) {
+        await db.schema.alterTable("users").addColumn("last_visit_at", "bigint").execute();
+        await db.schema
+          .createIndex("posts_author_time")
+          .on("posts")
+          .columns(["author_id", "created_at"])
+          .execute();
+        await db.schema.dropIndex("posts_author").execute();
+        // The repository repeats this condition word for word, or SQLite wouldn't use the index.
+        await sql`create index topics_unanswered on topics (last_post_at, id)
+          where reply_count = 0 and moved_to_topic_id is null and visibility = 'core:public'`.execute(db);
+      },
+    },
+    "0029_forum_pruning": {
+      // Each forum's automatic pruning (#145). No row means off, so nothing is pruned on a board
+      // that updates. A table and not a setting: the scheduler claims one forum's run by moving
+      // its date on, which takes a conditional update of one row.
+      async up(db: Db) {
+        await db.schema
+          .createTable("forum_pruning")
+          .addColumn("node_id", "bigint", (c) => c.primaryKey().references("nodes.id").onDelete("cascade"))
+          .addColumn("enabled", "integer", zero)
+          .addColumn("days", "integer", notNull)
+          .addColumn("every_days", "integer", notNull)
+          .addColumn("next_run_at", "bigint")
+          .execute();
+      },
+    },
   };
 }

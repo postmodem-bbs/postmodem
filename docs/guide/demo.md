@@ -118,7 +118,9 @@ Use a normal window and a private window to be two people at once.
    which grants decide it. Under **Extensions**, an enabled package that has settings links to
    them: give "Edit policy" a time limit, and members can edit their posts only that long.
 10. **Joining.** Sign out and **Register** a new account: the anti-bot check runs invisibly
-    (no puzzles to solve) and you're in.
+    (no puzzles to solve). The demo asks for a minimum age: leave **I am at least 16 years old**
+    unticked and registration refuses; tick it and you're in. As `Admin`, **Board settings** →
+    **Registration** sets the age or switches it off.
 11. **The feature tour.** The **Pokaz funkcji · Feature tour** category on the index has a place
     for each feature: avatars (uploaded and from the gallery), signatures and a special rank in
     "Przedstaw się", polls (one to vote in) and members in other time zones in "English corner", a locked
@@ -168,6 +170,18 @@ Use a normal window and a private window to be two people at once.
     once, and see that "Tłumacze · Translators" is still waiting for an answer. As `Kasia`, open
     that group and accept or refuse Tom. She also sees "Organizatorzy zlotu", a hidden group;
     Tom doesn't.
+22. **Who's online.** The bottom of the index counts members, hidden members and guests, and has
+    the record: 137. In the private window, open a topic as `Kasia`; within ten seconds
+    **See where everyone is** shows her there, with a link. Open "Moderatornia" as `Ola`: guests see
+    her "Elsewhere on the board". `Mika` is only counted; `Admin` sees her name in italics.
+23. **Search shortcuts.** At the top of the index, **Unanswered topics** has "Nobody has
+    answered this yet". As `Kasia`, **New posts since your last visit** lists it as well, and
+    **Your posts** the topics she wrote in. In **Search**, look for `amiga pentium` with **Any
+    word**, show the results as topics and sort them by author.
+24. **Pruning.** As `Admin`, **Admin** → **Forums** → "Ogłoszenia drobne · Classifieds" →
+    **Pruning** → **Show what would go**: 14 days would take the two old ads, but not the sticky
+    or Kasia's new ad. Tick the box, press **Prune** and reload: they are gone, and the
+    **Audit log** says which. Automatic pruning, below, is off until you switch it on.
 
 E-mails the board would send (notifications, password resets) go to its log instead: the
 first terminal for C, or `docker logs -f postmodem-demo` for A, or `docker compose -f

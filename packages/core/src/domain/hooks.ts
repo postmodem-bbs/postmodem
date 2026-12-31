@@ -48,7 +48,8 @@ export interface EditDraft {
 export interface DeleteContext {
   topic: Topic;
   node: Node;
-  actor: User;
+  /** null: the system itself (scheduled pruning, #145). */
+  actor: User | null;
   post?: Post;
 }
 

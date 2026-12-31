@@ -11,6 +11,7 @@ import {
   type Grant,
   type Group,
   type GroupKind,
+  hideOnline,
   type Id,
   type Invite,
   idsOf,
@@ -23,15 +24,21 @@ import {
   type Page,
   type PageRequest,
   type PasswordScheme,
+  PLACES,
+  type Place,
   type Post,
   type PostOptions,
   type PrivateMessage,
   type ProfileField,
+  type PrunableTopics,
+  type PruningRule,
   planMove,
   type Rank,
   type Repositories,
   type Role,
   rootPath,
+  SEARCH_RESULTS_MAX,
+  SESSION_TOUCH_MS,
   type Session,
   type Smiley,
   SORTABLE_KEY,
@@ -45,9 +52,6 @@ import {
   type UserStatus,
 } from "@postmodem/core";
 import { type ExpressionBuilder, type Insertable, type Kysely, type Selectable, sql } from "kysely";
-
-/** Search results are counted (and paged) up to this many, as phpBB2 did. */
-export const SEARCH_RESULTS_MAX = 1000;
 
 import { fieldStore } from "./platform.ts";
 import type {
@@ -278,6 +282,7 @@ const toUser = (r: Selectable<UsersTable>): User => ({
   status: r.status as UserStatus,
   createdAt: n(r.createdAt),
   lastSeenAt: r.lastSeenAt === null ? null : n(r.lastSeenAt),
+  lastVisitAt: r.lastVisitAt === null ? null : n(r.lastVisitAt),
   postCount: n(r.postCount),
   rankId: r.rankId,
   signatureSource: r.signatureSource,
@@ -287,6 +292,8 @@ const toUser = (r: Selectable<UsersTable>): User => ({
   timezone: r.timezone,
   rulesVersion: r.rulesVersion === null ? null : n(r.rulesVersion),
   rulesAcceptedAt: r.rulesAcceptedAt === null ? null : n(r.rulesAcceptedAt),
+  confirmedAge: r.confirmedAge,
+  ageConfirmedAt: r.ageConfirmedAt === null ? null : n(r.ageConfirmedAt),
   notifyPm: !!r.notifyPm,
   allowEmail: !!r.allowEmail,
   autoWatch: !!r.autoWatch,
@@ -316,6 +323,32 @@ const toSession = (r: Selectable<SessionsTable>): Session => ({
   userAgent: r.userAgent,
   ip: r.ip,
 });
+
+/** When a session was last used: its row is touched every 5 minutes, its place every 10 seconds. */
+const SEEN = sql`case when s.place_at > s.last_seen_at then s.place_at else s.last_seen_at end`;
+
+/**
+ * Who is online (ADR 0033): `active (user_id, seen)`, active members with an unexpired session
+ * used since. `last_seen_at` lags by up to SESSION_TOUCH_MS, so sessions that much older are
+ * looked at too. "materialized" keeps SQLite on the sessions_last_seen index; without it, it
+ * walks every session there is.
+ */
+const onlineMembers = (since: number, now: number) => sql`recent as materialized (
+    select user_id, last_seen_at, place_at from sessions
+    where last_seen_at >= ${since - SESSION_TOUCH_MS} and expires_at > ${now}),
+  active as (
+    select s.user_id, max(${SEEN}) as seen
+    from recent s join users u on u.id = s.user_id and u.status = 'active'
+    group by s.user_id having max(${SEEN}) >= ${since})`;
+
+/** Members who hide their status (#134). Only choices that differ from the default are stored. */
+const hiddenJoin = sql`left join user_preferences h
+  on h.user_id = a.user_id and h.key = ${hideOnline.key} and h.value = 'true'`;
+
+const toPlace = (kind: string, id: number | null): Place => {
+  const known = PLACES.find((k) => k === kind) ?? "other";
+  return { kind: known, id: known === "forum" || known === "topic" ? id : null };
+};
 
 const emailKey = (email: string | null | undefined) => (email ? email.trim().toLowerCase() : null);
 
@@ -478,6 +511,11 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
     },
     async recount(id) {
+      // Counted under the row's lock: a reply that commits between the count and the update would
+      // be lost from the counters, and pruning (#145) recounts forums people are posting in. Not
+      // "for update", which would also hold up every new topic's foreign key check.
+      if (dialect === "pg")
+        await db.selectFrom("nodes").select("id").where("id", "=", id).forNoKeyUpdate().execute();
       const topicCount = await db
         .selectFrom("topics")
         .select((eb) => eb.fn.countAll().as("c"))
@@ -507,6 +545,26 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       return (await nodes.get(id))!;
     },
   };
+
+  /**
+   * The topics pruning takes (#145): one condition for the preview and the run. `type = 'normal'`
+   * keeps stickies and announcements, and any type a package adds. A change in the very millisecond
+   * the list was made counts as later: such a topic is neither listed nor taken.
+   */
+  const prunableTopics = ({ nodeId, before, unchangedSince }: PrunableTopics) =>
+    db
+      .selectFrom("topics")
+      .where("nodeId", "=", nodeId)
+      .where("visibility", "in", PUBLIC)
+      .where("type", "=", "normal")
+      .where("movedToTopicId", "is", null)
+      .where(sql<number>`coalesce(last_post_at, topics.created_at)`, "<", before)
+      .$if(unchangedSince !== undefined, (q) => q.where("updatedAt", "<", unchangedSince!))
+      .where((eb) =>
+        eb.not(
+          eb.exists(eb.selectFrom("polls").select("polls.id").whereRef("polls.topicId", "=", "topics.id")),
+        ),
+      );
 
   const topics: Repositories["topics"] = {
     async create(input) {
@@ -643,6 +701,39 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
       return rows.map(toTopic);
     },
+    async unanswered(nodeIds, limit) {
+      if (!nodeIds.length) return [];
+      const rows = await db
+        .selectFrom("topics")
+        .selectAll()
+        // Literals, the same as in the index topics_unanswered (0028): with bound values SQLite
+        // can't tell that the partial index covers them.
+        .where(sql<boolean>`reply_count = 0 and moved_to_topic_id is null and visibility = 'core:public'`)
+        .where("lastPostAt", "is not", null)
+        // The plus keeps SQLite from going forum by forum and sorting: with it, the partial index
+        // gives the latest topics in order, and reading stops at the limit.
+        .where(sql<boolean>`+node_id in (${sql.join(nodeIds)})`)
+        .orderBy("lastPostAt", "desc")
+        .orderBy("id", "desc")
+        .limit(limit)
+        .execute();
+      return rows.map(toTopic);
+    },
+    async activeSince(nodeIds, since, limit) {
+      if (!nodeIds.length) return [];
+      const rows = await db
+        .selectFrom("topics")
+        .selectAll()
+        .where("nodeId", "in", nodeIds)
+        .where("visibility", "in", PUBLIC)
+        .where("movedToTopicId", "is", null)
+        .where("lastPostAt", ">=", since)
+        .orderBy("lastPostAt", "desc")
+        .orderBy("id", "desc")
+        .limit(limit)
+        .execute();
+      return rows.map(toTopic);
+    },
     async recount(id) {
       const visible = db.selectFrom("posts").where("topicId", "=", id).where("visibility", "in", PUBLIC);
       const count = await visible.select((eb) => eb.fn.countAll().as("c")).executeTakeFirstOrThrow();
@@ -660,6 +751,8 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           firstPostId: first?.id ?? null,
           lastPostId: last?.id ?? null,
           lastPostAt: last ? n(last.createdAt) : null,
+          // A deleted reply or a split can make a topic old at once: pruning must see that (#145).
+          updatedAt: Date.now(),
         })
         .where("id", "=", id)
         .execute();
@@ -712,6 +805,28 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .set({ viewCount: sql<number>`view_count + ${by}` })
         .where("id", "=", id)
         .execute();
+    },
+    async prunable(which, page) {
+      const base = prunableTopics(which);
+      const sums = await base
+        .select((eb) => eb.fn.countAll().as("topics"))
+        // A topic with no public post left has a reply count of 0, like one with a single post.
+        .select(sql<number>`sum(case when last_post_id is null then 0 else reply_count + 1 end)`.as("posts"))
+        .executeTakeFirstOrThrow();
+      const rows = await base
+        .selectAll("topics")
+        .orderBy(sql`coalesce(last_post_at, topics.created_at)`)
+        .orderBy("id")
+        .limit(page.perPage)
+        .offset(offset(page))
+        .execute();
+      return { ...paginate(rows.map(toTopic), n(sums.topics), page), posts: n(sums.posts) };
+    },
+    async takePrunable(which, limit) {
+      // By id: the order mergeTopics locks topics in. On Postgres the condition is checked again
+      // after waiting for a row, so a topic that just got a reply isn't taken.
+      const query = prunableTopics(which).selectAll("topics").orderBy("id").limit(limit);
+      return (await (dialect === "pg" ? query.forUpdate("topics") : query).execute()).map(toTopic);
     },
   };
 
@@ -936,6 +1051,16 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
         .execute();
       return rows.map(toPost);
     },
+    async headings(ids) {
+      if (!ids.length) return [];
+      const rows = await db
+        .selectFrom("posts")
+        .leftJoin("users", "users.id", "posts.authorId")
+        .select(["posts.id", "posts.subject", "posts.authorName", "users.username"])
+        .where("posts.id", "in", ids)
+        .execute();
+      return rows.map((r) => ({ id: r.id, subject: r.subject, author: r.username || r.authorName }));
+    },
     async lastByAuthor(authorId) {
       const r = await db
         .selectFrom("posts")
@@ -962,6 +1087,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           status: input.status ?? "active",
           createdAt: input.createdAt ?? Date.now(),
           lastSeenAt: input.lastSeenAt ?? null,
+          lastVisitAt: null,
           postCount: input.postCount ?? 0,
           rankId: input.rankId ?? null,
           signatureSource: input.signatureSource ?? "",
@@ -971,6 +1097,8 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
           timezone: input.timezone ?? null,
           rulesVersion: input.rulesVersion ?? null,
           rulesAcceptedAt: input.rulesAcceptedAt ?? null,
+          confirmedAge: input.confirmedAge ?? null,
+          ageConfirmedAt: input.ageConfirmedAt ?? null,
           notifyPm: input.notifyPm === false ? 0 : 1,
           allowEmail: input.allowEmail ? 1 : 0,
           autoWatch: input.autoWatch === false ? 0 : 1,
@@ -1091,6 +1219,33 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       const user = await users.get(id);
       if (!user) throw new Error(`user ${id} does not exist`);
       return user;
+    },
+    async seen(id, now, gap) {
+      // Both columns are set from the row as it was, so a second caller finds the visit started.
+      await db
+        .updateTable("users")
+        .set({
+          lastVisitAt: sql<
+            number | null
+          >`case when last_visit_at is null or last_seen_at <= ${now - gap} then last_seen_at else last_visit_at end`,
+          lastSeenAt: now,
+        })
+        .where("id", "=", id)
+        // A request still under way when the account is deleted must not write to it again.
+        .where("status", "!=", "deleted")
+        .where((eb) => eb.or([eb("lastSeenAt", "is", null), eb("lastSeenAt", "<", now)]))
+        .execute();
+      const r = await db
+        .selectFrom("users")
+        .select(["lastSeenAt", "lastVisitAt"])
+        .where("id", "=", id)
+        .executeTakeFirst();
+      return (
+        r && {
+          lastSeenAt: r.lastSeenAt === null ? null : n(r.lastSeenAt),
+          lastVisitAt: r.lastVisitAt === null ? null : n(r.lastVisitAt),
+        }
+      );
     },
     async list(q) {
       const base = db.selectFrom("users").where("origin", "=", "local").where("status", "=", "active");
@@ -2012,46 +2167,63 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       await db.deleteFrom("searchMeta").execute();
     },
     async query(q) {
-      const terms = q.terms.filter((t) => /^[a-z0-9]+$/.test(t));
-      if (!terms.length || !q.nodeIds.length) return paginate([], 0, q.page);
+      if (!q.nodeIds.length) return [];
+      const integer = (value: number) => {
+        if (!Number.isSafeInteger(value)) throw new Error("invalid search value");
+        return value;
+      };
       // Only folded [a-z0-9] words reach here, so the match expressions can't be injected.
-      const match = sqlite
-        ? sql`m.post_id in (select rowid from search_fts where search_fts match ${terms.map((t) => `"${t}"*`).join(" ")})`
-        : sql`m.document @@ to_tsquery('simple', ${terms.map((t) => `${t}:*`).join(" & ")})`;
+      const terms = q.terms.filter((t) => /^[a-z0-9]+$/.test(t));
+      // Dropping a bad term must not turn a search by words into one by author alone.
+      if (!terms.length && (q.terms.length || q.authorId == null)) return [];
+      const any = q.match === "any";
+      const match = !terms.length
+        ? sql`p.author_id = ${integer(q.authorId!)}`
+        : sqlite
+          ? sql`m.post_id in (select rowid from search_fts where search_fts match ${terms.map((t) => `"${t}"*`).join(any ? " OR " : " ")})`
+          : sql`m.document @@ to_tsquery('simple', ${terms.map((t) => `${t}:*`).join(any ? " | " : " & ")})`;
+      // By author alone the board's own table answers; by words, the index.
+      const from = terms.length
+        ? sql`search_meta m
+          join posts p on p.id = m.post_id and p.topic_id = m.topic_id
+          join topics t on t.id = p.topic_id and t.node_id = m.node_id`
+        : sql`posts p join topics t on t.id = p.topic_id`;
+      const source = terms.length ? "m" : "p";
       const fields = {
-        authorId: "m.author_id",
-        topicId: "m.topic_id",
-        postId: "m.post_id",
-        createdAt: "m.created_at",
+        authorId: `${source}.author_id`,
+        topicId: `${source}.topic_id`,
+        postId: terms.length ? "m.post_id" : "p.id",
+        createdAt: `${source}.created_at`,
       };
       const operators = { eq: sql`=`, gte: sql`>=`, lte: sql`<=` };
-      const filters = (q.filters ?? []).map(({ field, op, value }) => {
-        if (!Object.hasOwn(fields, field) || !Object.hasOwn(operators, op) || !Number.isSafeInteger(value))
+      const conditions = [
+        ...(q.filters ?? []),
+        ...(terms.length && q.authorId != null
+          ? [{ field: "authorId", op: "eq", value: q.authorId } as const]
+          : []),
+        ...(q.since !== undefined ? [{ field: "createdAt", op: "gte", value: q.since } as const] : []),
+      ].map(({ field, op, value }) => {
+        if (!Object.hasOwn(fields, field) || !Object.hasOwn(operators, op))
           throw new Error("invalid search filter");
-        return sql`and ${sql.ref(fields[field])} ${operators[op]} ${value}`;
+        return sql`and ${sql.ref(fields[field])} ${operators[op]} ${integer(value)}`;
       });
-      const base = sql`from search_meta m
-        join posts p on p.id = m.post_id and p.topic_id = m.topic_id and p.visibility = 'core:public'
-        join topics t on t.id = p.topic_id and t.visibility = 'core:public'
-          and t.moved_to_topic_id is null and t.node_id = m.node_id
-        where ${match} and t.node_id in (${sql.join(q.nodeIds)}) ${sql.join(filters, sql` `)}
-        ${q.authorId != null ? sql`and m.author_id = ${q.authorId}` : sql``}`;
-      // Like phpBB2, results stop at SEARCH_RESULTS_MAX: counting 50,000 matches costs more
-      // than anyone reads. The count says "more" with SEARCH_RESULTS_MAX + 1.
-      const total = await sql<{
-        c: number;
-      }>`select count(*) as c from (select 1 ${base} limit ${SEARCH_RESULTS_MAX + 1}) x`.execute(db);
-      // "pid", not post_id: the CamelCasePlugin renames result columns of raw queries too.
-      const rows = await sql<{
-        pid: number;
-      }>`select m.post_id as pid ${base} order by m.created_at desc, m.post_id desc limit ${q.page.perPage} offset ${offset(q.page)}`.execute(
-        db,
-      );
-      return paginate(
-        rows.rows.map((r) => Number(r.pid)),
-        n(total.rows[0]?.c ?? 0),
-        q.page,
-      );
+      // Like phpBB2, a search covers SEARCH_RESULTS_MAX posts: 50,000 matches cost more than
+      // anyone reads. One row over the limit says "more". The short names are there because the
+      // CamelCasePlugin renames the result columns of raw queries too.
+      const { rows } = await sql<{ pid: number; tid: number; nid: number; at: number }>`
+        select p.id as pid, p.topic_id as tid, t.node_id as nid, p.created_at as at
+        from ${from}
+        where ${match} and p.visibility = 'core:public' and t.visibility = 'core:public'
+          and t.moved_to_topic_id is null and t.node_id in (${sql.join(q.nodeIds)})
+          ${sql.join(conditions, sql` `)}
+        order by ${sql.ref(fields.createdAt)} desc, ${sql.ref(fields.postId)} desc
+        limit ${SEARCH_RESULTS_MAX + 1}`.execute(db);
+      return rows.map((r) => ({
+        postId: n(r.pid),
+        topicId: n(r.tid),
+        nodeId: n(r.nid),
+        createdAt: n(r.at),
+      }));
     },
   };
 
@@ -2193,6 +2365,12 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     async remove(pollId) {
       // Options and voters first, in one transaction, rather than relying on the cascade.
       await atomic(db, async (tx) => {
+        // Without its poll the topic can be pruned: that is a change of the topic (#145).
+        await tx
+          .updateTable("topics")
+          .set({ updatedAt: Date.now() })
+          .where("id", "in", tx.selectFrom("polls").select("topicId").where("id", "=", pollId))
+          .execute();
         await tx.deleteFrom("pollVoters").where("pollId", "=", pollId).execute();
         await tx.deleteFrom("pollOptions").where("pollId", "=", pollId).execute();
         await tx.deleteFrom("polls").where("id", "=", pollId).execute();
@@ -2263,20 +2441,122 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
       return rows.map(toSession);
     },
     async activeUserIds(since, now) {
-      const rows = await db
-        .selectFrom("sessions")
-        .select("userId")
-        .select((eb) => eb.fn.max("lastSeenAt").as("seen"))
-        .where("lastSeenAt", ">=", since)
-        .where("expiresAt", ">", now)
-        .groupBy("userId")
-        .orderBy("seen", "desc")
-        .execute();
-      return rows.map((r) => r.userId);
+      const { rows } = await sql<{ userId: number }>`
+        with ${onlineMembers(since, now)} select user_id from active order by seen desc, user_id`.execute(db);
+      return rows.map((r) => n(r.userId));
     },
     async purgeExpired(now) {
       const r = await db.deleteFrom("sessions").where("expiresAt", "<=", now).executeTakeFirst();
       return Number(r.numDeletedRows);
+    },
+  };
+
+  const online: Repositories["online"] = {
+    async summary(since, now) {
+      const { rows } = await sql<Record<"all" | "hidden" | "guests" | "total" | "at", number | null>>`
+        with ${onlineMembers(since, now)}
+        select count(*) as "all", count(h.user_id) as hidden,
+          (select count(*) from online_guests where present = 1 and seen_at >= ${since}) as guests,
+          (select total from online_record where id = 1) as total,
+          (select at from online_record where id = 1) as at
+        from active a ${hiddenJoin}`.execute(db);
+      const r = rows[0]!;
+      return {
+        members: n(r.all) - n(r.hidden),
+        hidden: n(r.hidden),
+        guests: n(r.guests),
+        record: r.total === null ? null : { total: n(r.total), at: n(r.at) },
+      };
+    },
+    async members(q) {
+      const may = q.seeHidden
+        ? sql``
+        : q.viewer === null
+          ? sql`where h.user_id is null`
+          : sql`where h.user_id is null or a.user_id = ${q.viewer}`;
+      // The count comes along with the page, also past the last one (where the page is empty).
+      const { rows } = await sql<{
+        total: number;
+        id: number | null;
+        slug: string;
+        username: string;
+        seen: number;
+        hidden: number;
+      }>`
+        with ${onlineMembers(q.since, q.now)},
+        shown as (
+          select a.user_id, a.seen, case when h.user_id is null then 0 else 1 end as hidden
+          from active a ${hiddenJoin} ${may})
+        select c.total, p.* from (select count(*) as total from shown) c left join (
+          select u.id, u.slug, u.username, s.seen, s.hidden from shown s join users u on u.id = s.user_id
+          order by s.seen desc, u.id limit ${q.limit} offset ${q.offset}) p on 1 = 1
+        order by p.seen desc, p.id`.execute(db);
+      return {
+        total: n(rows[0]?.total),
+        items: rows.flatMap((r) =>
+          r.id === null
+            ? []
+            : [
+                {
+                  user: { id: n(r.id), slug: r.slug, username: r.username },
+                  hidden: n(r.hidden) === 1,
+                  seenAt: n(r.seen),
+                },
+              ],
+        ),
+      };
+    },
+    async places(userIds, since, now) {
+      const out = new Map<Id, Place>();
+      if (!userIds.length) return out;
+      const { rows } = await sql<{ userId: number; place: string; placeId: number | null }>`
+        select user_id, place, place_id from sessions s
+        where user_id in (${sql.join(userIds)}) and last_seen_at >= ${since - SESSION_TOUCH_MS} and expires_at > ${now}
+        order by place_at desc nulls last, id`.execute(db);
+      for (const r of rows) if (!out.has(n(r.userId))) out.set(n(r.userId), toPlace(r.place, r.placeId));
+      return out;
+    },
+    async lastPages(userId) {
+      const rows = await db
+        .selectFrom("sessions")
+        .select(["id", "place", "placeId", "placeAt"])
+        .where("userId", "=", userId)
+        .where("placeAt", "is not", null)
+        .execute();
+      return new Map(rows.map((r) => [r.id, { place: toPlace(r.place, r.placeId), at: n(r.placeAt) }]));
+    },
+    async saveMembers(rows) {
+      // In one order, so two replicas saving the same sessions wait for each other, never deadlock.
+      const sorted = rows.toSorted((a, b) => (a.sessionId < b.sessionId ? -1 : 1));
+      for (let i = 0; i < sorted.length; i += 100)
+        await atomic(db, async (db) => {
+          for (const { sessionId, place, at } of sorted.slice(i, i + 100))
+            await sql`update sessions set place = ${place.kind}, place_id = ${place.id}, place_at = ${at}
+              where id = ${sessionId} and (place_at is null or place_at < ${at})`.execute(db);
+        });
+    },
+    async saveGuests(rows) {
+      const sorted = rows.toSorted((a, b) => (a.id < b.id ? -1 : 1));
+      for (let i = 0; i < sorted.length; i += 500) {
+        const values = sorted.slice(i, i + 500).map((r) => sql`(${r.id}, ${r.at}, ${r.present ? 1 : 0})`);
+        await sql`insert into online_guests (id, seen_at, present) values ${sql.join(values)}
+          on conflict (id) do update set seen_at = excluded.seen_at, present = excluded.present
+          where excluded.seen_at > online_guests.seen_at`.execute(db);
+      }
+    },
+    async raiseRecord(total, at) {
+      await sql`insert into online_record (id, total, at) values (1, ${total}, ${at})
+        on conflict (id) do update set total = excluded.total, at = excluded.at
+        where excluded.total > online_record.total`.execute(db);
+    },
+    async forget(before) {
+      const guests = await db.deleteFrom("onlineGuests").where("seenAt", "<", before).executeTakeFirst();
+      const places = await db
+        .updateTable("sessions")
+        .set({ place: "", placeId: null, placeAt: null })
+        .where("placeAt", "<", before)
+        .executeTakeFirst();
+      return Number(guests.numDeletedRows) + Number(places.numUpdatedRows);
     },
   };
 
@@ -2427,6 +2707,52 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     },
   };
 
+  const toRule = (r: Selectable<Schema["forumPruning"]>): PruningRule => ({
+    nodeId: r.nodeId,
+    enabled: r.enabled === 1,
+    days: r.days,
+    everyDays: r.everyDays,
+    nextRunAt: r.nextRunAt === null ? null : n(r.nextRunAt),
+  });
+  const pruning: Repositories["pruning"] = {
+    async get(nodeId, options) {
+      const query = db.selectFrom("forumPruning").selectAll().where("nodeId", "=", nodeId);
+      const r = await (options?.forUpdate && dialect === "pg" ? query.forUpdate() : query).executeTakeFirst();
+      return r && toRule(r);
+    },
+    async all() {
+      return (await db.selectFrom("forumPruning").selectAll().orderBy("nodeId").execute()).map(toRule);
+    },
+    async save({ nodeId, ...rule }) {
+      const values = { ...rule, enabled: rule.enabled ? 1 : 0 };
+      await db
+        .insertInto("forumPruning")
+        .values({ nodeId, ...values })
+        .onConflict((oc) => oc.column("nodeId").doUpdateSet(values))
+        .execute();
+    },
+    async due(now) {
+      const rows = await db
+        .selectFrom("forumPruning")
+        .selectAll()
+        .where("enabled", "=", 1)
+        .where("nextRunAt", "<=", now)
+        .orderBy("nodeId")
+        .execute();
+      return rows.map(toRule);
+    },
+    async advance(nodeId, from, to) {
+      const r = await db
+        .updateTable("forumPruning")
+        .set({ nextRunAt: to })
+        .where("nodeId", "=", nodeId)
+        .where("enabled", "=", 1)
+        .where("nextRunAt", "=", from)
+        .executeTakeFirst();
+      return Number(r.numUpdatedRows) === 1;
+    },
+  };
+
   const throttle: Repositories["throttle"] = {
     async get(key) {
       const r = await db.selectFrom("throttle").selectAll().where("key", "=", key).executeTakeFirst();
@@ -2472,6 +2798,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     users,
     credentials,
     sessions,
+    online,
     emailTokens,
     jobs,
     throttle,
@@ -2491,6 +2818,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     digests,
     search,
     invites,
+    pruning,
     fields: fieldStore(db),
     raw: db.withoutPlugins(),
     transaction: (fn) =>
