@@ -9,7 +9,7 @@
 //               or veto)                       tables, atomically)
 import type { Permissions } from "./core-permissions.ts";
 import type { Repositories } from "./ports.ts";
-import type { Id, Millis, Node, Post, Topic, User } from "./types.ts";
+import type { Conversation, Id, Millis, Node, Post, Topic, User } from "./types.ts";
 
 /** A refusal a reader can understand: a message id (the package's) and its parameters. */
 export interface Refusal {
@@ -45,6 +45,12 @@ export interface EditDraft {
   title: string | null;
 }
 
+/** A private message about to be sent (`pm.send`, ADR 0035). */
+export interface MessageDraft {
+  subject: string;
+  source: string;
+}
+
 export interface DeleteContext {
   topic: Topic;
   node: Node;
@@ -72,6 +78,16 @@ export interface ContentHooks {
     actor: User;
     draft: EditDraft;
   }): Promise<FilterResult<EditDraft>>;
+  /**
+   * EP-3 before-filter on `pm.send`: `conversation` is null for a new one. A changed subject
+   * counts only there; a reply has its conversation's.
+   */
+  beforeMessage?(e: {
+    sender: User;
+    recipient: User;
+    conversation: Conversation | null;
+    draft: MessageDraft;
+  }): Promise<FilterResult<MessageDraft>>;
   /**
    * EP-3 in-transaction hooks: run in the command's transaction with repositories bound to it
    * (`tx.raw` for the package's own tables). They can't veto; throwing aborts the command.

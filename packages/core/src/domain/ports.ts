@@ -6,6 +6,7 @@ import type { NewProfileField, ProfileField } from "./profile-field.ts";
 import type {
   AuditEntry,
   Ban,
+  Conversation,
   Effect,
   EmailTokenPurpose,
   Grant,
@@ -549,26 +550,115 @@ export interface BanRepository {
   active(now: Millis): Promise<Ban[]>;
 }
 
+/** A conversation as one member's list shows it. */
+export interface ConversationRow {
+  conversation: Conversation;
+  archived: boolean;
+  /** The latest message this member sees. null only until the start-up job has repaired the row. */
+  last: PrivateMessage | null;
+  lastAt: Millis;
+  /** Messages they haven't read. */
+  unread: number;
+  /** Where the list leads: their first unread message, else the latest. */
+  openAt: Id | null;
+  /** The newest message id they see: archiving and deleting go no further than this. */
+  upTo: Id;
+}
+
+/** A conversation as a page showed it: messages that came after `upTo` aren't touched. */
+export interface ShownConversation {
+  id: Id;
+  upTo: Id;
+}
+
+/**
+ * Private conversations (ADR 0035). Everything takes the member asking and answers only from what
+ * they still see. What changes a conversation locks it and brings both sides in line, in one
+ * transaction; lock order: members by id, then conversations by id.
+ */
 export interface PrivateMessageRepository {
-  create(
-    m: Omit<PrivateMessage, "id" | "readAt" | "senderDeleted" | "recipientDeleted"> & {
-      id?: Id;
-      readAt?: Millis | null;
-      senderDeleted?: boolean;
-      recipientDeleted?: boolean;
-    },
-  ): Promise<PrivateMessage>;
-  get(id: Id): Promise<PrivateMessage | undefined>;
-  /** The folder's messages, newest first, that the user hasn't deleted. */
-  inbox(userId: Id, page: PageRequest): Promise<Page<PrivateMessage>>;
-  sent(userId: Id, page: PageRequest): Promise<Page<PrivateMessage>>;
+  /** A new conversation with its first message. */
+  start(m: {
+    starterId: Id | null;
+    otherId: Id;
+    board?: boolean;
+    subject: string;
+    source: string;
+    createdAt: Millis;
+    readAt?: Millis | null;
+  }): Promise<{ conversation: Conversation; message: PrivateMessage }>;
+  /** Another message; `first`: the recipient had nothing unread here. Back to both inboxes. */
+  reply(m: {
+    conversationId: Id;
+    senderId: Id;
+    recipientId: Id;
+    source: string;
+    createdAt: Millis;
+    readAt?: Millis | null;
+  }): Promise<{ message: PrivateMessage; first: boolean }>;
+  /** The conversation, if the member sees anything of it. `lock`: until the transaction ends. */
+  conversation(id: Id, userId: Id, options?: { lock?: boolean }): Promise<Conversation | undefined>;
+  /** A message the member still sees. */
+  get(id: Id, userId: Id): Promise<PrivateMessage | undefined>;
+  /** That message and up to `before` earlier ones they see, oldest first. */
+  context(id: Id, userId: Id, before: number): Promise<PrivateMessage[]>;
+  isArchived(id: Id, userId: Id): Promise<boolean>;
+  list(userId: Id, archived: boolean, page: PageRequest): Promise<Page<ConversationRow>>;
+  /** 0-based position of a message among those the member sees in its conversation. */
+  position(message: PrivateMessage, userId: Id): Promise<number>;
+  /**
+   * A page of a conversation, oldest first. Marks what the member receives on it as read *first*
+   * and returns only messages so marked: nobody reads a text that changes afterwards. `fresh`:
+   * the ones this call marked.
+   */
+  open(
+    conversationId: Id,
+    userId: Id,
+    page: PageRequest,
+    now: Millis,
+  ): Promise<Page<PrivateMessage> & { fresh: Set<Id>; upTo: Id }>;
+  /**
+   * New text, only while the recipient hasn't read it: false when too late. The subject changes
+   * with it only while this is the conversation's one message.
+   */
+  edit(
+    id: Id,
+    senderId: Id,
+    change: { source: string; subject?: string; editedAt: Millis },
+  ): Promise<boolean>;
+  /** Whether the author's edit form offers the subject: nothing else is in the conversation. */
+  isOnly(id: Id): Promise<boolean>;
+  /** Takes an unread message back for both. "gone": the conversation went with it. */
+  withdraw(id: Id, senderId: Id): Promise<"withdrawn" | "gone" | false>;
+  /** Returns the ids that changed; one with a newer message isn't archived. */
+  setArchived(userId: Id, shown: ShownConversation[], archived: boolean): Promise<Id[]>;
+  /**
+   * Deletes the member's copies, which counts as reading them. Returns the conversations it
+   * deleted from; `kept`: those still there because of a newer message.
+   */
+  deleteFor(userId: Id, shown: ShownConversation[], now: Millis): Promise<{ deleted: Id[]; kept: Id[] }>;
+  /** Every copy the member has (account deletion). */
+  eraseFor(userId: Id, now: Millis): Promise<void>;
+  /** Conversations in the inbox with something unread: the header, on every page. */
   unreadCount(userId: Id): Promise<number>;
-  inboxCount(userId: Id): Promise<number>;
-  markRead(id: Id, at: Millis): Promise<void>;
-  /** Deletes one side's view; the row goes when both sides have deleted it. */
-  deleteFor(id: Id, userId: Id): Promise<void>;
-  /** Every message the user still sees (data export, account deletion). */
+  /** Every message the member still sees, oldest first (data export). */
   allFor(userId: Id): Promise<PrivateMessage[]>;
+  /** The conversations the member has archived (data export). */
+  archivedIds(userId: Id): Promise<Set<Id>>;
+  /** Bulk insert with explicit ids and no conversation yet: `group` gives them one (importers). */
+  insertMany(rows: (Omit<PrivateMessage, "conversationId" | "editedAt"> & { id: Id })[]): Promise<void>;
+  /**
+   * Gives messages without a conversation one, by the rule in conversations.ts, for up to `pairs`
+   * pairs of members: imported ones, and what the previous release writes during a rolling update.
+   * `unmatched`: replies that found no conversation and started their own.
+   */
+  group(pairs: number): Promise<{ messages: number; conversations: number; unmatched: number }>;
+  /** Is there anything for `group`? */
+  ungrouped(): Promise<boolean>;
+  /** Brings in line what the previous release deleted; returns how many conversations changed. */
+  repair(now: Millis): Promise<number>;
+  /** Archives each member's conversations in which all they see is in `saved` (importers). */
+  archiveSaved(saved: ReadonlySet<Id>): Promise<number>;
 }
 
 /** phpBB2's topics_watch: who gets an e-mail on a reply, once until they visit again. */

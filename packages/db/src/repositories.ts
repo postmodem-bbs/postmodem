@@ -28,7 +28,6 @@ import {
   type Place,
   type Post,
   type PostOptions,
-  type PrivateMessage,
   type ProfileField,
   type PrunableTopics,
   type PruningRule,
@@ -53,6 +52,7 @@ import {
 } from "@postmodem/core";
 import { type ExpressionBuilder, type Insertable, type Kysely, type Selectable, sql } from "kysely";
 
+import { messageRepository } from "./conversations.ts";
 import { fieldStore } from "./platform.ts";
 import type {
   JobsTable,
@@ -1847,114 +1847,6 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     },
   };
 
-  const toMessage = (m: Selectable<Schema["privateMessages"]>): PrivateMessage => ({
-    id: m.id,
-    senderId: m.senderId,
-    recipientId: m.recipientId,
-    subject: m.subject,
-    source: m.source,
-    createdAt: n(m.createdAt),
-    readAt: m.readAt === null ? null : n(m.readAt),
-    senderDeleted: !!m.senderDeleted,
-    recipientDeleted: !!m.recipientDeleted,
-  });
-  const messageFolder = async (column: "recipientId" | "senderId", userId: Id, page: PageRequest) => {
-    const deleted = column === "recipientId" ? "recipientDeleted" : "senderDeleted";
-    const base = db.selectFrom("privateMessages").where(column, "=", userId).where(deleted, "=", 0);
-    const total = await base.select((eb) => eb.fn.countAll().as("c")).executeTakeFirstOrThrow();
-    const rows = await base
-      .selectAll()
-      .orderBy("createdAt", "desc")
-      .orderBy("id", "desc")
-      .limit(page.perPage)
-      .offset(offset(page))
-      .execute();
-    return paginate(rows.map(toMessage), n(total.c), page);
-  };
-  const messages: Repositories["messages"] = {
-    async create(m) {
-      const { id } = await db
-        .insertInto("privateMessages")
-        .values({
-          ...(m.id !== undefined ? { id: m.id } : {}),
-          senderId: m.senderId,
-          recipientId: m.recipientId,
-          subject: m.subject,
-          source: m.source,
-          createdAt: m.createdAt,
-          readAt: m.readAt ?? null,
-          senderDeleted: m.senderDeleted ? 1 : 0,
-          recipientDeleted: m.recipientDeleted ? 1 : 0,
-        })
-        .returning("id")
-        .executeTakeFirstOrThrow();
-      return (await messages.get(id))!;
-    },
-    async get(id) {
-      const r = await db.selectFrom("privateMessages").selectAll().where("id", "=", id).executeTakeFirst();
-      return r && toMessage(r);
-    },
-    inbox: (userId, page) => messageFolder("recipientId", userId, page),
-    sent: (userId, page) => messageFolder("senderId", userId, page),
-    async unreadCount(userId) {
-      const r = await db
-        .selectFrom("privateMessages")
-        .select((eb) => eb.fn.countAll().as("c"))
-        .where("recipientId", "=", userId)
-        .where("recipientDeleted", "=", 0)
-        .where("readAt", "is", null)
-        .executeTakeFirstOrThrow();
-      return n(r.c);
-    },
-    async inboxCount(userId) {
-      const r = await db
-        .selectFrom("privateMessages")
-        .select((eb) => eb.fn.countAll().as("c"))
-        .where("recipientId", "=", userId)
-        .where("recipientDeleted", "=", 0)
-        .executeTakeFirstOrThrow();
-      return n(r.c);
-    },
-    async markRead(id, at) {
-      await db
-        .updateTable("privateMessages")
-        .set({ readAt: at })
-        .where("id", "=", id)
-        .where("readAt", "is", null)
-        .execute();
-    },
-    async allFor(userId) {
-      const rows = await db
-        .selectFrom("privateMessages")
-        .selectAll()
-        .where((eb) =>
-          eb.or([
-            eb.and([eb("recipientId", "=", userId), eb("recipientDeleted", "=", 0)]),
-            eb.and([eb("senderId", "=", userId), eb("senderDeleted", "=", 0)]),
-          ]),
-        )
-        .orderBy("createdAt")
-        .execute();
-      return rows.map(toMessage);
-    },
-    async deleteFor(id, userId) {
-      const m = await messages.get(id);
-      if (!m) return;
-      const patch = {
-        ...(m.recipientId === userId ? { recipientDeleted: 1 } : {}),
-        ...(m.senderId === userId ? { senderDeleted: 1 } : {}),
-      };
-      if (!Object.keys(patch).length) return;
-      await db.updateTable("privateMessages").set(patch).where("id", "=", id).execute();
-      await db
-        .deleteFrom("privateMessages")
-        .where("id", "=", id)
-        .where("recipientDeleted", "=", 1)
-        .where((eb) => eb.or([eb("senderDeleted", "=", 1), eb("senderId", "is", null)]))
-        .execute();
-    },
-  };
-
   const watches: Repositories["watches"] = {
     async watch(userId, topicId) {
       await db
@@ -2813,7 +2705,7 @@ export function createRepositories(db: Db, dialect: "sqlite" | "pg"): Repositori
     smilies,
     polls,
     bans,
-    messages,
+    messages: messageRepository(db, dialect),
     watches,
     digests,
     search,

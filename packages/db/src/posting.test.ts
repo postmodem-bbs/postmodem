@@ -9,7 +9,6 @@ import {
   installCorePermissions,
   loadSnapshot,
   may,
-  openMessage,
   type Permissions,
   permissionsFor,
   type Repositories,
@@ -229,42 +228,6 @@ describe.each(testEngines())("posting on %s", (engine) => {
     expect(may.createTopic(pa, locked)).toBe(false);
   });
 
-  it("sends private messages within limits, and each side deletes its own view", async () => {
-    const pm = { maxLength: 1000, inboxLimit: 2 };
-    const p = await perms(alice);
-    expect(await sendMessage(r, p, alice, { to: "nobody", subject: "x", source: "y" }, pm)).toEqual({
-      ok: false,
-      problem: "recipient-unknown",
-    });
-    expect(await sendMessage(r, p, alice, { to: "bob", subject: " ", source: "y" }, pm)).toMatchObject({
-      problem: "subject-missing",
-    });
-    expect(
-      await sendMessage(r, await perms(null), null, { to: "bob", subject: "x", source: "y" }, pm),
-    ).toMatchObject({ problem: "sign-in" });
-    const sent = await sendMessage(r, p, alice, { to: "BOB", subject: "Cześć", source: "Jak leci?" }, pm);
-    if (!sent.ok) throw new Error(sent.problem);
-    expect(await r.messages.unreadCount(bob.id)).toBe(1);
-    expect(await openMessage(r, (await r.users.get(bob.id))!, sent.message.id)).toMatchObject({
-      subject: "Cześć",
-    });
-    expect(await r.messages.unreadCount(bob.id)).toBe(0);
-    // Nobody else can open it.
-    const carol = await r.users.create({ username: "carol", email: null });
-    expect(await openMessage(r, carol, sent.message.id)).toBeNull();
-    await sendMessage(r, p, alice, { to: "bob", subject: "2", source: "y" }, pm);
-    expect(await sendMessage(r, p, alice, { to: "bob", subject: "3", source: "y" }, pm)).toMatchObject({
-      problem: "inbox-full",
-    });
-    expect((await r.messages.inbox(bob.id, { page: 1, perPage: 10 })).total).toBe(2);
-    expect((await r.messages.sent(alice.id, { page: 1, perPage: 10 })).total).toBe(2);
-    await r.messages.deleteFor(sent.message.id, bob.id);
-    expect((await r.messages.inbox(bob.id, { page: 1, perPage: 10 })).total).toBe(1);
-    expect(await r.messages.get(sent.message.id)).toBeDefined(); // alice still has it
-    await r.messages.deleteFor(sent.message.id, alice.id);
-    expect(await r.messages.get(sent.message.id)).toBeUndefined();
-  });
-
   it("notifies each watcher once until they visit the topic again", async () => {
     const t = await createTopic(
       r,
@@ -367,7 +330,7 @@ describe.each(testEngines())("posting on %s", (engine) => {
         p,
         alice,
         { to: "bob", subject: "x", source: "y" },
-        { maxLength: 1000, inboxLimit: 0, newMemberPosts: 2 },
+        { maxLength: 1000, newMemberPosts: 2 },
       ),
     ).toEqual({ ok: false, problem: "new-member" });
     const first = await createTopic(
@@ -407,7 +370,7 @@ describe.each(testEngines())("posting on %s", (engine) => {
       await perms(alice),
       alice,
       { to: "bob", subject: "s", source: "m" },
-      { maxLength: 1000, inboxLimit: 0 },
+      { maxLength: 1000 },
     );
     await r.watches.watch(bob.id, t.topic.id);
     await r.credentials.set(bob.id, "argon2id", "x");

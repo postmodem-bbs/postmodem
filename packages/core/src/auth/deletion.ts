@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Deleting one's account (M2 slice 9, decision 2 of M2.md). Everything personal goes: profile
 // fields, e-mail, password, sessions, memberships, personal grants, watches and the member's
-// side of every private message; the account row stays as "deleted-<id>" (ids in posts and
+// copy of every private message (the other member keeps theirs, ADR 0035); the account row stays as "deleted-<id>" (ids in posts and
 // the audit log keep pointing somewhere) with status "deleted". Posts stay, credited to
 // "Deleted user" (phpBB2), or are removed if the board says so (core.accounts.deletedPosts).
 import type { Repositories } from "../domain/ports.ts";
@@ -47,7 +47,7 @@ export async function deleteAccount(
     await r.posts.anonymiseAuthor(user.id, opts.deletedName);
     await r.search.forgetAuthor(user.id);
 
-    for (const m of await r.messages.allFor(user.id)) await r.messages.deleteFor(m.id, user.id);
+    await r.messages.eraseFor(user.id, Date.now());
     await r.watches.removeAllFor(user.id);
     await r.digests.removeAllFor(user.id);
     await r.groups.removeAllFor(user.id);

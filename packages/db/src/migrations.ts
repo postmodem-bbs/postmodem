@@ -842,5 +842,149 @@ export function migrations(dialect: Dialect): Record<string, Migration> {
           .execute();
       },
     },
+    "0030_conversations": {
+      // Private messages become conversations (#149, ADR 0035). Tables and columns are only added
+      // and the old columns keep their meaning, so the previous release still runs. The grouping
+      // happens in a table of its own first: altering private_messages locks it on Postgres, and
+      // the previous release reads it for every page it serves.
+      async up(db: Db) {
+        const pg = dialect === "pg";
+        await withId(db.schema.createTable("conversations"), dialect)
+          .addColumn("subject", "text", notNull)
+          .addColumn("starter_id", "bigint")
+          .addColumn("other_id", "bigint", notNull)
+          .addColumn("board", "integer", zero)
+          .execute();
+        await db.schema
+          .createTable("conversation_sides")
+          .addColumn("conversation_id", "bigint", (c) =>
+            c.notNull().references("conversations.id").onDelete("cascade"),
+          )
+          .addColumn("user_id", "bigint", notNull)
+          .addColumn("archived", "integer", zero)
+          .addColumn("last_message_id", "bigint", notNull)
+          .addColumn("last_at", "bigint", notNull)
+          .addPrimaryKeyConstraint("conversation_sides_pk", ["conversation_id", "user_id"])
+          .execute();
+
+        await sql`create table pm_grouping as select id, sender_id, recipient_id, created_at,
+          coalesce(${sql.raw(pg ? "least" : "min")}(sender_id, recipient_id), 0) as lo,
+          case when sender_id is null then recipient_id
+            else ${sql.raw(pg ? "greatest" : "max")}(sender_id, recipient_id) end as hi,
+          0 as conversation_id from private_messages`.execute(db);
+        // Postgres's least() skips nulls: a missing sender is 0, so that it is a pair of its own.
+        await sql`update pm_grouping set lo = 0 where sender_id is null`.execute(db);
+        await sql`create unique index pm_grouping_id on pm_grouping (id)`.execute(db);
+        await sql`create index pm_grouping_pair on pm_grouping (lo, hi, created_at, id)`.execute(db);
+
+        // The rule of planConversations (core), copied as it was when this shipped.
+        const isReply = (subject: string) => /^re:/i.test(subject.trim());
+        const key = (subject: string) =>
+          subject
+            .trim()
+            .replace(/^(re:\s*)+/i, "")
+            .trim()
+            .toLowerCase();
+        type Heading = {
+          id: number;
+          sender_id: number | null;
+          recipient_id: number;
+          subject: string;
+          created_at: number;
+          lo: number;
+          hi: number;
+        };
+        let conversation = 0;
+        let pair = "";
+        let bySubject = new Map<string, number>();
+        let byCopy = new Map<string, number>();
+        for (let after = [-1, -1, -1, -1]; ; ) {
+          const { rows } = await sql<Heading>`
+            select g.id, g.sender_id, g.recipient_id, m.subject, g.created_at, g.lo, g.hi
+            from pm_grouping g join private_messages m on m.id = g.id
+            where (g.lo, g.hi, g.created_at, g.id) > (${sql.join(after)})
+            order by g.lo, g.hi, g.created_at, g.id limit 500`.execute(db);
+          if (!rows.length) break;
+          const started: { id: number; m: Heading }[] = [];
+          const found: [message: number, conversation: number][] = [];
+          for (const m of rows) {
+            if (pair !== `${m.lo} ${m.hi}`) {
+              pair = `${m.lo} ${m.hi}`;
+              bySubject = new Map();
+              byCopy = new Map();
+            }
+            const copy = JSON.stringify([m.sender_id, m.created_at, m.subject]);
+            let id =
+              byCopy.get(copy) ??
+              (isReply(m.subject) && m.sender_id !== null ? bySubject.get(key(m.subject)) : undefined);
+            if (id === undefined) {
+              id = ++conversation;
+              started.push({ id, m });
+              bySubject.set(key(m.subject), id);
+            }
+            byCopy.set(copy, id);
+            found.push([m.id, id]);
+          }
+          if (started.length)
+            await sql`insert into conversations (id, subject, starter_id, other_id, board) values ${sql.join(
+              started.map(({ id, m }) => sql`(${id}, ${m.subject}, ${m.sender_id}, ${m.recipient_id}, 0)`),
+            )}`.execute(db);
+          await sql`update pm_grouping set conversation_id = case id ${sql.join(
+            found.map(([m, id]) => sql`when ${sql.lit(m)} then ${sql.lit(id)}`),
+            sql` `,
+          )} end where id in (${sql.join(found.map(([m]) => sql.lit(m)))})`.execute(db);
+          const last = rows.at(-1)!;
+          after = [last.lo, last.hi, last.created_at, last.id];
+        }
+
+        await db.schema.alterTable("private_messages").addColumn("conversation_id", "bigint").execute();
+        await db.schema.alterTable("private_messages").addColumn("edited_at", "bigint").execute();
+        await sql`update private_messages set conversation_id = pm_grouping.conversation_id
+          from pm_grouping where pm_grouping.id = private_messages.id`.execute(db);
+        await sql`drop table pm_grouping`.execute(db);
+        // Deleted unread: nobody will open it, so its author mustn't be able to change it.
+        await sql`update private_messages set read_at = created_at
+          where recipient_deleted = 1 and read_at is null`.execute(db);
+        await sql`insert into conversation_sides (conversation_id, user_id, archived, last_message_id, last_at)
+          select conversation_id, user_id, 0, id, created_at from (
+            select v.*, row_number() over (
+              partition by conversation_id, user_id order by created_at desc, id desc) as n
+            from (
+              select conversation_id, recipient_id as user_id, id, created_at from private_messages
+                where recipient_deleted = 0 and conversation_id is not null
+              union all
+              select conversation_id, sender_id as user_id, id, created_at from private_messages
+                where sender_deleted = 0 and sender_id is not null and conversation_id is not null
+            ) v
+          ) newest where n = 1`.execute(db);
+        // The previous release deleted something while this ran.
+        await sql`delete from conversations where not exists (
+          select 1 from conversation_sides s where s.conversation_id = conversations.id)`.execute(db);
+
+        await db.schema
+          .createIndex("conversation_sides_list")
+          .on("conversation_sides")
+          .columns(["user_id", "archived", "last_at", "conversation_id"])
+          .execute();
+        await db.schema
+          .createIndex("conversations_pair")
+          .on("conversations")
+          .columns(["starter_id", "other_id"])
+          .execute();
+        await db.schema
+          .createIndex("pm_conversation")
+          .on("private_messages")
+          .columns(["conversation_id", "created_at", "id"])
+          .execute();
+        // The repository repeats these conditions word for word, or SQLite wouldn't use the indexes.
+        await sql`create index pm_unread on private_messages (recipient_id, conversation_id)
+          where read_at is null and recipient_deleted = 0`.execute(db);
+        await sql`create index pm_ungrouped on private_messages (recipient_id, sender_id)
+          where conversation_id is null`.execute(db);
+        if (pg)
+          await sql`select setval(pg_get_serial_sequence('conversations', 'id'),
+            coalesce((select max(id) from conversations), 0) + 1, false)`.execute(db);
+      },
+    },
   };
 }

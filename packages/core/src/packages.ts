@@ -11,7 +11,18 @@ import type { Permissions } from "./domain/core-permissions.ts";
 import type { ContentHooks } from "./domain/hooks.ts";
 import type { CapabilityDef, Viewer } from "./domain/permissions.ts";
 import type { Repositories, SearchDocument, SearchFilter } from "./domain/ports.ts";
-import type { Effect, Id, Millis, Node, Poll, Post, Session, Topic, User } from "./domain/types.ts";
+import type {
+  Effect,
+  Id,
+  Millis,
+  Node,
+  Poll,
+  Post,
+  PrivateMessage,
+  Session,
+  Topic,
+  User,
+} from "./domain/types.ts";
 import type { Logger } from "./log.ts";
 import type { ChannelDef, Channels } from "./platform/channels.ts";
 import type { CollectionDef, Collections } from "./platform/collections.ts";
@@ -31,6 +42,8 @@ export interface BoardEvents {
   "post.deleted": { topic: Topic; post: Post; actor: User; topicDeleted: boolean };
   /** A member voted in a topic's poll (#137); which option isn't said, as the core doesn't keep it. */
   "poll.voted": { topic: Topic; poll: Poll; actor: User };
+  /** A private message went out (ADR 0035): ids only, never the text. */
+  "message.sent": { messageId: Id; conversationId: Id; senderId: Id; recipientId: Id };
   "topic.viewed": { topic: Topic; viewer: Viewer; lastPostAt: number | null };
   "moderation.action": { action: string; topicId: Id; actor: User; reason: string };
 }
@@ -48,7 +61,12 @@ export interface Decoration {
  * Slots: places in the core pages where packages add something. Contributions are data, not
  * markup (the core renders them), so a package can't break a page's accessibility or CSP.
  */
-export type SlotName = "topic.afterPosts" | "post.actions" | "header.badges" | "forum.tools";
+export type SlotName =
+  | "topic.afterPosts"
+  | "post.actions"
+  | "message.actions"
+  | "header.badges"
+  | "forum.tools";
 export type SlotItem =
   | { kind: "link"; key: string; label: string; href: string; count?: number }
   | {
@@ -73,6 +91,8 @@ export interface SlotArgs {
   topic?: Topic;
   node?: Node;
   post?: Post;
+  /** "message.actions": a private message the viewer has just read, or wrote. */
+  message?: PrivateMessage;
 }
 
 export interface PackageContext {

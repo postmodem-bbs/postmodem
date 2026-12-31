@@ -277,13 +277,31 @@ export interface PollVotersTable {
   userId: number;
 }
 
+export interface ConversationsTable {
+  id: Generated<number>;
+  subject: string;
+  starterId: number | null;
+  otherId: number;
+  board: Bool;
+}
+
+export interface ConversationSidesTable {
+  conversationId: number;
+  userId: number;
+  archived: Bool;
+  lastMessageId: number;
+  lastAt: number;
+}
+
 export interface PrivateMessagesTable {
   id: Generated<number>;
+  conversationId: number | null;
   senderId: number | null;
   recipientId: number;
   subject: string;
   source: string;
   createdAt: number;
+  editedAt: number | null;
   readAt: number | null;
   senderDeleted: Bool;
   recipientDeleted: Bool;
@@ -422,6 +440,8 @@ export interface Schema {
   pollOptions: PollOptionsTable;
   pollVoters: PollVotersTable;
   bans: BansTable;
+  conversations: ConversationsTable;
+  conversationSides: ConversationSidesTable;
   privateMessages: PrivateMessagesTable;
   topicWatches: TopicWatchesTable;
   notificationDigests: NotificationDigestsTable;
@@ -455,5 +475,6 @@ export const ID_TABLES = [
   "smilies",
   "audit_log",
   "polls",
+  "conversations",
   "private_messages",
 ] as const;

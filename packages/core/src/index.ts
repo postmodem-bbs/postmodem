@@ -11,6 +11,7 @@ export * from "./auth/usernames.ts";
 export * from "./censor.ts";
 export * from "./config.ts";
 export * from "./core-settings.ts";
+export * from "./domain/conversations.ts";
 export * from "./domain/core-permissions.ts";
 export * from "./domain/groups.ts";
 export * from "./domain/hooks.ts";

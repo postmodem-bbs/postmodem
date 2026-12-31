@@ -264,14 +264,30 @@ export interface Ban {
 }
 
 /** phpBB2's privmsgs: one row per message; each side can delete its own view of it. */
+/** A private conversation (ADR 0035): one subject and at most two members, a column for each. */
+export interface Conversation {
+  id: Id;
+  subject: string;
+  /** Who wrote first. null: the board itself (`board`), or a member an import couldn't find. */
+  starterId: Id | null;
+  otherId: Id;
+  /** The board wrote it; nobody can answer. */
+  board: boolean;
+}
+
 export interface PrivateMessage {
   id: Id;
-  /** null: sent by the board itself. */
+  /** null: only for the previous release, until the start-up job gives it a conversation. */
+  conversationId: Id | null;
+  /** null: the board itself, or a member an import couldn't find (see the conversation). */
   senderId: Id | null;
   recipientId: Id;
   subject: string;
   source: string;
   createdAt: Millis;
+  /** When its author last changed it, which is possible only until it is read. */
+  editedAt: Millis | null;
+  /** Read, or deleted unread by its recipient. */
   readAt: Millis | null;
   senderDeleted: boolean;
   recipientDeleted: boolean;
