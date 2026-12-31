@@ -1,6 +1,6 @@
 # ADR 0035 — Private messages are conversations between two members
 
-- Status: proposed · 2026-12-31 · an exception to [ADR 0004](0004-core-is-vanilla-phpbb2.md) in
+- Status: accepted · 2026-12-31 · an exception to [ADR 0004](0004-core-is-vanilla-phpbb2.md) in
   form: phpBB2's feature, without its four folders ·
   [#149](https://github.com/postmodem-bbs/postmodem/issues/149)
 
@@ -109,11 +109,11 @@ to many, if it is ever built, sends each recipient a conversation of their own t
   second state per member. Archiving already separates done from not done.
 - **Labels and filters:** ruled out by "very simple".
 
-## Open for the owner
+## Left out for now
 
-- **A star?** Proposed: no. The archive already keeps things, and it can be added later.
-- **Search in one's messages?** Proposed: not in #149, but as an issue of its own, since nothing
-  limits how much piles up. It must stay in the board's database: Meilisearch never gets private text.
+- **A star.** The archive already keeps things, and it can be added later.
+- **Search in one's messages.** It comes later, as an issue of its own, since nothing limits how
+  much piles up. It must stay in the board's database: Meilisearch never gets private text.
 
 ## Consequences
 
