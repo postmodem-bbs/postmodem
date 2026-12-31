@@ -80,11 +80,14 @@ describe("generator", () => {
       "field_1",
       "field_2",
       "field_3",
+      "field_5",
     ])
       expect(by.get(`user_${c}`)?.shown, c).toBeGreaterThan(0);
     expect(by.get("user_aim")?.hidden).toBeGreaterThan(0);
     expect(by.get("user_field_1")?.hidden).toBeGreaterThan(0);
-    expect(by.has("user_field_4")).toBe(false); // staff's note
+    // Staff's note, and what only staff saw after registration.
+    for (const c of ["user_field_4", "user_field_6"]) expect(by.has(c)).toBe(false);
+    expect(sql.toString("latin1")).toContain("'no_image.gif'");
     expect(sql.toString("latin1")).toContain("CREATE TABLE phpbb_profile_fields");
   });
 

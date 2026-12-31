@@ -395,6 +395,8 @@ describe.skipIf(!URL || !MANIFEST).each(testEngines())("Przemo fixture import (%
     expect(Object.fromEntries(made)).toEqual(Object.fromEntries(expected));
     expect(made).toHaveLength(expected.length);
     expect(report.issues["unusable-field-value"]?.count ?? 0).toBe(planted("unusable-field-value").length);
+    // Fields 4 and 6: what their members never saw, or not since registration.
+    expect(report.issues["custom-field-left-out"]?.count ?? 0).toBe(manifest.profileFields ? 2 : 0);
     expect((await r.profileFields.all()).filter((f) => f.required)).toEqual([]);
   });
 

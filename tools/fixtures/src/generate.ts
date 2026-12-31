@@ -113,12 +113,18 @@ export function generate(presetName: string, seed: number, write: (chunk: Buffer
   customFields.add([3, enc("W sieci od roku"), enc(""), 4, 4, 1, enc(""), 0, 0, 1, 0]);
   // A note only staff saw: never shown to its member, so the importer leaves it out.
   customFields.add([4, enc("Notatka ekipy"), enc(""), 100, 1, 0, enc(""), 0, 0, 0, 2]);
+  // A list of images, whose "None" the board could store as a file name of its own.
+  customFields.add([5, enc("Maskotka"), enc(""), 45, 1, 0, enc("kot_z_amigi.gif, pingwin.gif"), 0, 2, 1, 0]);
+  // Typed at registration, then shown to administrators only: left out too.
+  customFields.add([6, enc("Skąd znasz forum"), enc(""), 100, 1, 0, enc(""), 1, 0, 0, 3]);
   customFields.flush();
   for (const [id, type] of [
     [1, "VARCHAR(45) DEFAULT '' NULL"],
     [2, "VARCHAR(45) DEFAULT '' NULL"],
     [3, "INT(4) DEFAULT '0' NOT NULL"],
     [4, "VARCHAR(100) DEFAULT '' NULL"],
+    [5, "VARCHAR(45) DEFAULT '' NULL"],
+    [6, "VARCHAR(100) DEFAULT '' NULL"],
   ] as const)
     line(
       `ALTER TABLE phpbb_users ADD user_field_${id} ${type}, ADD user_allow_field_${id} tinyint(1) DEFAULT '1';`,
@@ -166,6 +172,8 @@ export function generate(presetName: string, seed: number, write: (chunk: Buffer
       "user_field_2",
       "user_field_3",
       "user_field_4",
+      "user_field_5",
+      "user_field_6",
     ],
     out,
   );
@@ -224,6 +232,13 @@ export function generate(presetName: string, seed: number, write: (chunk: Buffer
         : has("user_field_2", 0.4, system, none),
       has("user_field_3", 0.3, fieldRng.int(1993, 2005), 0),
       fieldRng.chance(0.05) ? enc("Uwaga: dwa ostrzeżenia") : none,
+      has(
+        "user_field_5",
+        0.3,
+        Buffer.from(fieldRng.pick(["kot_z_amigi.gif", "pingwin.gif"])),
+        Buffer.from(fieldRng.chance(0.5) ? "no_image.gif" : ""),
+      ),
+      fieldRng.chance(0.5) ? enc("od kolegi") : none,
     ];
   };
   const memberships = new InsertBatcher("phpbb_user_group", ["group_id", "user_id", "user_pending"], out);
