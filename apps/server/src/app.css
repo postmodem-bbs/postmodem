@@ -1207,6 +1207,12 @@ tr.pm-unread a {
   margin-top: 0;
   font-size: 1rem;
 }
+/* Who's online (#142): a long name or title breaks instead of pushing a phone's page wider. */
+.online-table th,
+.online-table td,
+.stats .online {
+  overflow-wrap: anywhere;
+}
 
 /* Groups (#141) */
 .group-about {

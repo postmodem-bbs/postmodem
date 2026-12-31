@@ -139,7 +139,7 @@ are never editable from the browser).
 | `POSTMODEM_COUNTERS_URL` | `memory://` (flush every 10 s) | `valkey://valkey:6379` (shared by every replica) |
 | `POSTMODEM_AV_URL` *(planned)* | — (scanning off) | `clamd://clamav:3310` |
 | `POSTMODEM_PROFILE` | `essentials` | `vanilla` · `essentials` · `przemo` (first boot only; see PACKAGES.md §5) |
-| `POSTMODEM_SECRET_KEY(_FILE)` | generated into `/data/secrets` | Compose secret |
+| `POSTMODEM_SECRET_KEY(_FILE)` | generated into `/data/secrets` | Compose secret. Also keys the hashes guests are counted by ([ADR 0033](adr/0033-whos-online.md)) |
 | `POSTMODEM_TRUSTED_PROXIES` | — | Comma-separated IPv4/IPv6 addresses or CIDRs. The shipped stack defaults to `172.16.0.0/12` for Caddy on Docker's private network. |
 | `POSTMODEM_PROXY_HOPS` | `0` | `1` when trusted proxies are configured, or the number of proxies between the visitor and Postmodem |
 | `POSTMODEM_ADMIN_EMAIL/PASSWORD_FILE` | used by `postmodem init` on first boot (`POSTMODEM_ADMIN_USERNAME` optional, default `admin`) | |

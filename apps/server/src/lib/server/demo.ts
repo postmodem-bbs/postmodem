@@ -32,6 +32,7 @@ import {
   TOUR_GROUPS,
   TOUR_MEMBERS,
   TOUR_MESSAGES,
+  TOUR_ONLINE_RECORD,
   TOUR_RANK,
   TOUR_REPORTS,
   TOUR_TOPICS,
@@ -505,6 +506,8 @@ async function seedTour(r: Repositories, c: TourContext) {
         now: c.tick(),
       });
   }
+
+  await r.online.raiseRecord(TOUR_ONLINE_RECORD, c.tick());
 
   return { forums: [...forums.values()], members };
 }
