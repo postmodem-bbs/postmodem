@@ -56,7 +56,7 @@
             <th scope="row">
               <a href={c.href}>{c.subject}</a>
               {#if c.unread}<span class="badge pkg-badge pkg-unread">{t("unread-new")}</span>{/if}
-              {#if c.waiting}<span class="badge pm-state">{t("pm-not-read")}</span>{/if}
+              {#if c.waiting}<span class="badge muted-badge">{t("pm-not-read")}</span>{/if}
               {#if c.snippet}<p class="pm-snippet">{c.mine ? t("pm-you-wrote", { text: c.snippet }) : c.snippet}</p>{/if}
             </th>
             <td class="pm-latest"><time datetime={isoDate(c.at)}>{formatDateTime(c.at, data.dates)}</time></td>
