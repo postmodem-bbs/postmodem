@@ -24,6 +24,8 @@ interface Board {
   users: Row[];
   config?: Record<string, string>;
   custom?: Row[];
+  /** The columns of an empty profile_fields table; else they are its rows' keys. */
+  customColumns?: string[];
   /** Fails when the import asks for members after this one, as a lost connection would. */
   failAfter?: number;
 }
@@ -33,7 +35,12 @@ function source(b: Board): LegacySource {
   return {
     prefix: "phpbb_",
     tables: async () => ["phpbb_users", "phpbb_config", ...(b.custom ? ["phpbb_profile_fields"] : [])],
-    columns: async (table) => (table === "users" ? columns : []),
+    columns: async (table) =>
+      table === "users"
+        ? columns
+        : table === "profile_fields"
+          ? (b.customColumns ?? [...new Set((b.custom ?? []).flatMap((row) => Object.keys(row)))])
+          : [],
     all: async (table) => {
       if (table === "config")
         return Object.entries(b.config ?? {}).map(([config_name, config_value]) => ({
@@ -296,6 +303,53 @@ describe("which fields, and who sees them", () => {
     expect(problems(report)).toEqual(["3 user_aim: not a number"]);
   });
 
+  // 1.13.x: remove_gadu_gadu.sql and its sisters drop cgg, user_aim and user_viewaim, then the
+  // ICQ, Yahoo and MSN columns and switches. The rest of Przemo's fields stay.
+  const OLD_1_13 = { cjob: "1", cinter: "0", gender: "1", require_gender: "1" };
+
+  it("imports gender and custom fields of a Przemo 1.13 board, which has no Gadu-Gadu", async () => {
+    const { byTitle, read, report } = await imported({
+      config: OLD_1_13,
+      custom: [custom(1)],
+      users: [
+        user(3, {
+          user_gender: 1,
+          user_occ: "a",
+          user_interests: "b",
+          user_field_1: "x",
+          user_allow_field_1: 1,
+        }),
+      ],
+    });
+    expect(Object.keys(byTitle)).toEqual(["Occupation", "Interests", "Gender", "Field 1"]);
+    expect(await read("guest", 3)).toEqual({ Occupation: "a", Gender: "Male", "Field 1": "x" });
+    expect(report.profileFields.find((f) => f.source === "user_gender")?.requiredBefore).toBe(true);
+    expect(report.notImported.config).toEqual([]);
+    expect(report.notImported.tables).toEqual([]);
+    expect(report.notImported.byOrigin?.unknown).toEqual({ tables: [], columns: {} });
+  });
+
+  it("knows Przemo's custom fields by their table alone, and then a missing switch is off", async () => {
+    const { byTitle } = await imported({
+      custom: [custom(1)],
+      users: [user(3, { user_occ: "a", user_icq: "123", user_field_1: "x", user_allow_field_1: 1 })],
+    });
+    expect(visibilities(byTitle)).toEqual({ Occupation: "self", ICQ: "self", "Field 1": "everyone" });
+  });
+
+  it("keeps an old number private when a Przemo board can't say whether its member showed it", async () => {
+    const { byTitle } = await imported({ config: OLD_1_13, users: [user(3, { user_aim: "12345" })] });
+    expect(visibilities(byTitle)).toEqual({ AIM: "self" });
+  });
+
+  it.each([
+    ["Przemo's", ["id", "desc_short", "view_by"], []],
+    ["another mod's", ["id", "name"], ["phpbb_profile_fields"]],
+  ])("an empty profile_fields table that is %s", async (_name, customColumns, left) => {
+    const { report } = await imported({ users: [user(3)], custom: [], customColumns });
+    expect(report.notImported.tables).toEqual(left);
+  });
+
   it("reads only a profile_fields table with Przemo's columns", async () => {
     const { all, report } = await imported({
       config: SWITCHES_ON,
@@ -363,7 +417,7 @@ describe("Przemo's custom fields", () => {
     const { all, report } = await withFields(
       [
         custom(1, { view_by: 2, editable: 0 }),
-        custom(2, { view_by: 3, editable: 0, requires: 1 }),
+        custom(2, { view_by: 3, editable: 0 }),
         custom(3, { view_profile: 0, view_post: 0 }),
         custom(4, { editable: 0 }),
         custom(5, { desc_short: "adv_person", editable: 0 }),
@@ -385,6 +439,125 @@ describe("Przemo's custom fields", () => {
     expect(report.notImported.byOrigin?.przemo.columns.phpbb_users).toContain("user_field_1");
     expect(report.notImported.byOrigin?.unknown.columns).toEqual({});
   });
+
+  const leftOut = (report: Awaited<ReturnType<typeof importPrzemo>>) =>
+    report.issues["custom-field-left-out"]?.examples.map((e) => `${e.id} ${e.note}`) ?? [];
+
+  it("leaves out what members typed at registration but never saw again, and words it so", async () => {
+    const x = Object.fromEntries([1, 2, 3, 4, 5].map((id) => [`user_field_${id}`, "x"]));
+    const { all, report } = await withFields(
+      [
+        custom(1, { view_by: 2, editable: 0, requires: 1 }),
+        custom(2, { view_by: 5, editable: 0, requires: 1, view_profile: 0, view_post: 0 }),
+        custom(3, { view_by: 2, editable: 0 }),
+        // The member list offered this one for sorting, so its members could see it.
+        custom(4, { view_by: 1, editable: 0, requires: 1, view_profile: 0, view_post: 0 }),
+        // Typed at registration and still in the member's form.
+        custom(5, { view_by: 3, requires: 1 }),
+      ],
+      [x],
+    );
+    const typed = "members typed it at registration but never saw it again";
+    expect(leftOut(report)).toEqual([`1 ${typed}`, `2 ${typed}`, "3 its members never saw it"]);
+    expect(all.map((f) => [f.title, f.visibility, f.editable])).toEqual([
+      ["Field 4", "self", "staff"],
+      ["Field 5", "self", "member"],
+    ]);
+  });
+
+  it.each([
+    ["more choices than a list may have", Array.from({ length: 51 }, (_, i) => `c${i}`).join(","), "c50"],
+    ["a choice that is too long", `${"x".repeat(101)},ok`, "ok"],
+    ["a choice that isn't text", "a\x07b,ok", "ok"],
+    ["a choice with a direction override", "a&#8238;b,ok", "ok"],
+  ])("with %s, a text field still shows only the old choices", async (_name, jumpbox, good) => {
+    const { all, read, report } = await withFields(
+      [custom(1, { jumpbox })],
+      [{ user_field_1: good }, { user_field_1: "taken off the list" }, { user_field_1: "a\x07b" }],
+    );
+    expect(all.map((f) => f.type)).toEqual(["text"]);
+    expect(await read("guest", 3)).toEqual({ "Field 1": good });
+    expect(await read("admin", 4)).toEqual({});
+    expect(await read("admin", 5)).toEqual({});
+    expect(problems(report)).toHaveLength(2);
+    expect(report.issues["unusable-choices"]?.count).toBe(1);
+  });
+
+  it.each([",", " "])("a list with no choices at all (%j) showed nothing", async (jumpbox) => {
+    const { all } = await withFields([custom(1, { jumpbox })], [{ user_field_1: "x" }]);
+    expect(all).toEqual([]);
+  });
+
+  it("compares a value with the choices as stored, as Przemo did", async () => {
+    // The form escaped what members picked, the admin panel didn't: Przemo never showed this one.
+    const { read } = await withFields(
+      [custom(1, { jumpbox: "R&B,rock" })],
+      [{ user_field_1: "R&amp;B" }, { user_field_1: "rock" }],
+    );
+    expect(await read("admin", 3)).toEqual({});
+    expect(await read("guest", 4)).toEqual({ "Field 1": "rock" });
+  });
+
+  it.each([2, 60])('"None" of %i pictures is empty, not unusable', async (length) => {
+    const jumpbox = Array.from({ length }, (_, i) => `my_pic${i}.gif`).join(", ");
+    const { read, report } = await withFields(
+      [custom(1, { jumpbox })],
+      [{ user_field_1: "no_image.gif" }, { user_field_1: "my_pic1.gif" }],
+    );
+    expect(await read("admin", 3)).toEqual({});
+    expect(await read("guest", 4)).toEqual({ "Field 1": "my pic1" });
+    expect(problems(report)).toEqual([]);
+  });
+
+  it.each([
+    ["crossed", { min_value: 10, max_value: 5 }, "abcdefgh"],
+    ["crossed, for a number", { min_value: 5, max_value: 2, numerics: 1 }, 123],
+    ["crossed, for a list", { min_value: 10, max_value: 5, jumpbox: "one,two" }, "one"],
+    ["a maximum of nothing", { max_value: 0 }, "abc"],
+    ["a negative maximum", { max_value: -1 }, "abc"],
+  ])("limits Przemo showed nothing under (%s) keep the field private", async (_name, limits, stored) => {
+    const { all, read, report } = await withFields([custom(1, limits)], [{ user_field_1: stored }]);
+    expect(all.map((f) => [f.visibility, f.min, f.max])).toEqual([["self", null, null]]);
+    expect(await read("moderator", 3)).toEqual({});
+    expect(await read(3, 3)).toEqual({ "Field 1": stored });
+    expect(report.issues["unusable-limits"]?.examples.map((e) => e.id)).toEqual([1]);
+  });
+
+  it.each([
+    ["a number under a minimum no number reaches", { numerics: 1, min_value: 11, max_value: 12 }, 1234],
+    ["a number longer than its maximum with the sign", { numerics: 1, max_value: 2 }, -55],
+    ["a short text under a minimum over ours", { min_value: 2500, max_value: 9000 }, "short"],
+    ["a choice under the minimum", { jumpbox: "one,three", min_value: 4 }, "one"],
+    ["a choice that isn't a number in a number field", { jumpbox: "one,2", numerics: 1 }, "one"],
+    ["entities longer than the maximum", { max_value: 6 }, "a&amp;b&amp;"],
+  ])("leaves out %s, which Przemo hid or cut", async (_name, row, stored) => {
+    const { all, report } = await withFields([custom(1, row)], [{ user_field_1: stored }]);
+    expect(all).toEqual([]);
+    expect(problems(report)).toHaveLength(1);
+  });
+
+  it("uses no name or help with characters that aren't text", async () => {
+    const { all } = await withFields(
+      [
+        custom(1, { desc_short: "a\x07b", desc_long: "c\x07d" }),
+        custom(2, { desc_short: "a&#8238;b", desc_long: "c&#8238;d" }),
+      ],
+      [{ user_field_1: "x", user_field_2: "x" }],
+    );
+    expect(all.map((f) => [f.title, f.help])).toEqual([
+      ["Field 1", ""],
+      ["Field 2", ""],
+    ]);
+  });
+
+  it.each(["one\x07\ntwo", "one\n&#8238;two", "one\n&#8203;two", "one\ttwo"])(
+    "a longer text refuses control and direction characters: %j",
+    async (stored) => {
+      const { all, report } = await withFields([custom(1, { set_form: 1 })], [{ user_field_1: stored }]);
+      expect(all).toEqual([]);
+      expect(problems(report)).toEqual(["3 user_field_1: characters that aren't text"]);
+    },
+  );
 
   it("puts a value an administrator switched off for a member in a field of its own", async () => {
     const { read } = await withFields(

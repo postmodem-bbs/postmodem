@@ -95,7 +95,8 @@ export type IssueKind =
   | "pruning-switched-off"
   | "unusable-field-value"
   | "custom-field-left-out"
-  | "unusable-choices";
+  | "unusable-choices"
+  | "unusable-limits";
 
 export interface ImportReport {
   source: { kind: "przemo"; prefix: string; tables: number };
@@ -573,7 +574,9 @@ export async function importPrzemo(
     const oldFields = planProfileFields({
       columns: has("users") ? await source.columns("users") : [],
       config: new Map([...config].map(([key, value]) => [key, plain(value)])),
-      custom: has("profile_fields") ? await source.all("profile_fields") : [],
+      custom: has("profile_fields")
+        ? { columns: await source.columns("profile_fields"), rows: await source.all("profile_fields") }
+        : { columns: [], rows: [] },
       locale: report.settings.defaultLocale ?? "en",
       text,
     });

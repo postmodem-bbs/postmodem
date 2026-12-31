@@ -57,15 +57,19 @@ export interface ProfileFieldPlan {
   usedColumns: string[];
   usedConfig: string[];
   usedTable: boolean;
-  problems: { kind: "custom-field-left-out" | "unusable-choices"; id: number; note: string }[];
+  problems: {
+    kind: "custom-field-left-out" | "unusable-choices" | "unusable-limits";
+    id: number;
+    note: string;
+  }[];
 }
 
 export interface ProfileFieldSource {
   /** The columns of the users table. */
   columns: readonly string[];
   config: ReadonlyMap<string, string>;
-  /** Rows of Przemo's profile_fields table, if there is one. */
-  custom: readonly Row[];
+  /** The profile_fields table, if there is one: Przemo's, or another mod's of the same name. */
+  custom: { columns: readonly string[]; rows: readonly Row[] };
   locale: Locale;
   /** Decodes a stored value's bytes; entities stay as they are. */
   text(value: unknown): string;
@@ -135,27 +139,34 @@ function readDigits(def: NewProfileField, raw: string): ReadValue {
   return /^\d{1,15}$/.test(v) ? checked(def, v) : { problem: "not a number" };
 }
 
-/** The choices of a Przemo "jumpbox", each stored value with the name members saw; null if unusable. */
-function readChoices(raw: string): Map<string, string> | null {
-  const stored = raw.split(",").map(oneLine).filter(Boolean);
+/**
+ * A Przemo "jumpbox": each choice as stored, with the name members saw. A value counts only if it
+ * equals a stored one, as in Przemo (viewtopic.php, usercp_viewprofile.php), whether or not the
+ * choices fit a list here.
+ */
+function readChoices(raw: string): { names: Map<string, string>; images: boolean; usable: boolean } {
+  const stored = raw.replaceAll(", ", ",").split(",");
   // Choices that were images showed their file name without extension and underscores.
   const images = /\.(gif|jpg)/i.test(stored.at(-1) ?? "");
-  const name = (v: string) =>
-    images
-      ? v
-          .replace(/_/g, " ")
-          .replace(/\.(gif|jpg)/gi, "")
-          .trim()
-      : v;
-  const out = new Map(stored.map((v) => [v, name(v)]));
-  if (new Set(out.values()).size < out.size) for (const v of out.keys()) out.set(v, v);
-  const names = [...out.values()];
+  const name = (v: string) => oneLine(images ? v.replace(/_/g, " ").replace(/\.(gif|jpg)/gi, "") : v);
+  const choices = stored.filter((v) => !isEmpty(v.trim()) && !(images && v === NO_IMAGE));
+  let names = new Map(choices.map((v) => [v, name(decodeEntities(v))]));
+  if (new Set(names.values()).size < names.size)
+    names = new Map(choices.map((v) => [v, oneLine(decodeEntities(v))]));
+  const all = [...names.values()];
   const usable =
-    names.length > 0 &&
-    names.length <= FIELD_OPTIONS_MAX &&
-    names.every((v) => LINE.test(v) && [...v].length <= FIELD_OPTION_MAX);
-  return usable ? out : null;
+    all.length > 0 &&
+    all.length <= FIELD_OPTIONS_MAX &&
+    new Set(all).size === all.length &&
+    all.every((v) => LINE.test(v) && [...v].length <= FIELD_OPTION_MAX);
+  return { names, images, usable };
 }
+
+/** What the form sent for "None" in a list of images (usercp_register.php). */
+const NO_IMAGE = "no_image.gif";
+
+/** Przemo's own config keys for the fields: vanilla phpBB2 has none of them. */
+const SWITCHES = ["cgg", "cjob", "cinter", "cicq", "cyahoo", "cmsn", "gender"];
 
 export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan {
   const { config, locale } = source;
@@ -170,8 +181,12 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
   const value = (row: Row, column: string) => decodeEntities(source.text(row[column]));
   const isOne = (row: Row, column: string) => source.text(row[column]).trim() === "1";
 
-  // Vanilla phpBB2 has neither; every Przemo board has both (issue #133).
-  const przemo = config.has("cgg") || columns.has("user_viewaim");
+  // Whether user_aim holds a Gadu-Gadu number (issue #133). Only that: Przemo 1.13 dropped
+  // Gadu-Gadu, and its remove_gadu_gadu.sql deletes both of these from a board that upgrades.
+  const gaduGadu = config.has("cgg") || columns.has("user_viewaim");
+  // Another mod has a table of the same name: only Przemo's has these columns.
+  const customTable = ["id", "desc_short", "view_by"].every((c) => source.custom.columns.includes(c));
+  const przemo = gaduGadu || customTable || SWITCHES.some((key) => config.has(key));
   // Guests couldn't open a profile on such a board, so nothing in one was public.
   const closed = ["login_require", "crestrict"].some((key) => !isEmpty((config.get(key) ?? "").trim()));
   const open: FieldVisibility = closed ? "members" : "everyone";
@@ -243,16 +258,18 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
 
   add("user_occ", standard("user_occ", on("cjob") ? open : "self"), asText("user_occ"));
   add("user_interests", standard("user_interests", on("cinter") ? open : "self"), asText("user_interests"));
-  if (przemo) {
-    out.usedColumns.push("user_viewaim", "user_gender");
+  if (gaduGadu) {
+    out.usedColumns.push("user_viewaim");
     add("user_aim", standard("gg", on("cgg") ? open : "self"), {
       requiredBefore: setTo1("require_aim"),
       read: (def, row) => readDigits(def, value(row, "user_aim")),
       shown: (row) => isOne(row, "user_viewaim"),
       hidden: { title: STANDARD_TITLES.ggHidden[locale], titleKey: STANDARD_TITLES.ggHidden.key },
     });
-  } else
-    add("user_aim", standard("aim", "staff"), {
+  }
+  // On a Przemo board this may be a number its member hid, with the record of that gone.
+  else
+    add("user_aim", standard("aim", przemo ? "self" : "staff"), {
       // phpBB2 stored an AIM name's spaces as "+", for the link it made.
       read: (def, row) => readText(def, value(row, "user_aim").replace(/\+/g, " ")),
     });
@@ -263,6 +280,7 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
   add("user_msnm", standard("user_msnm", messenger("cmsn")), asText("user_msnm"));
   if (!przemo) return out;
 
+  out.usedColumns.push("user_gender");
   const genders = GENDERS[locale];
   add(
     "user_gender",
@@ -278,10 +296,8 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
   );
 
   // ── the fields an administrator defined (admin_custom_fields.php) ──────────
-  // Another mod has a table of the same name: only Przemo's has these columns.
-  const custom = source.custom.filter((row) => "desc_short" in row && "view_by" in row);
-  out.usedTable = source.custom.length === custom.length;
-  for (const row of custom) {
+  out.usedTable = customTable;
+  for (const row of customTable ? source.custom.rows : []) {
     const setting = (name: string) => int(source.text(row[name]).trim());
     const id = setting("id");
     const column = `user_field_${id}`;
@@ -300,11 +316,23 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
     const requiredBefore = setting("requires") === 1;
     const inProfile = setting("view_profile") !== 0;
     const byPosts = setting("view_post");
-    // Here a member always sees their own values, so a note about them they never saw stays out.
-    const inForm = editable && (inProfile || byPosts !== 0 || requiredBefore);
-    const seen = inForm || ([0, 1, 4, 5].includes(viewBy) && (inProfile || byPosts !== 0));
+    const [least, most] = [setting("min_value"), setting("max_value")];
+    // Przemo cut a value to its maximum, then hid it if that was under the minimum. With these
+    // limits that is every value.
+    const showsNothing = most < Math.max(1, least);
+    // Here a member always sees their own values. So a field whose values its members couldn't
+    // see stays out: staff may have written them, or changed what the member typed. They saw it
+    // in the form, in the member list (which sorts by any field in use) or where it was placed.
+    const placed = inProfile || byPosts !== 0;
+    const inUse = placed || requiredBefore;
+    const seen =
+      (inUse && (editable || viewBy === 0 || viewBy === 1)) ||
+      (placed && !showsNothing && (viewBy === 4 || viewBy === 5));
     if (!seen) {
-      out.problems.push({ kind: "custom-field-left-out", id, note: "its members never saw it" });
+      const note = requiredBefore
+        ? "members typed it at registration but never saw it again"
+        : "its members never saw it";
+      out.problems.push({ kind: "custom-field-left-out", id, note });
       continue;
     }
 
@@ -313,27 +341,39 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
     // Kept out of some forums there; here a place by posts means every forum.
     if (place && source.text(row.no_forum).trim() === "") placements.push(place);
     const audience: Record<number, FieldVisibility> = { 0: open, 1: "members", 2: "staff", 4: "staff" };
-    const visibility = placements.length ? (audience[viewBy] ?? "self") : "self";
+    const visibility = placements.length && !showsNothing ? (audience[viewBy] ?? "self") : "self";
+    if (showsNothing)
+      out.problems.push({ kind: "unusable-limits", id, note: "imported as private, without limits" });
 
-    const jumpbox = decodeEntities(source.text(row.jumpbox)).trim();
-    const choices = jumpbox ? readChoices(jumpbox) : null;
-    if (jumpbox && !choices)
+    // PHP took "0" for no list, and a list of nothing for one that no value matches.
+    const jumpbox = source.text(row.jumpbox);
+    const choices = isEmpty(jumpbox) ? null : readChoices(jumpbox);
+    if (choices && !choices.usable)
       out.problems.push({ kind: "unusable-choices", id, note: "imported as a text field" });
-    const numeric = !jumpbox && setting("numerics") === 1;
-    const [least, most] = [setting("min_value"), setting("max_value")];
+    const numeric = setting("numerics") === 1;
     const longText = setting("set_form") === 1 || most > FIELD_TEXT_MAX.text;
-    const type = choices ? "select" : numeric ? "number" : longText ? "textarea" : "text";
+    const type = choices?.usable
+      ? "select"
+      : choices
+        ? "text"
+        : numeric
+          ? "number"
+          : longText
+            ? "textarea"
+            : "text";
     // Both limits count characters: for a number, the smallest and largest with that many digits.
+    // A list has none here, but its values had to keep to them there: `read` checks that.
     let min: number | null = null;
     let max: number | null = null;
-    if (type === "number") {
+    if (showsNothing || choices?.usable) {
+      // No limits.
+    } else if (type === "number") {
       if (least > 1 && least <= 10) min = 10 ** (least - 1);
-      if (most >= 1 && most <= 10) max = 10 ** most - 1;
+      if (most <= 10) max = 10 ** most - 1;
     } else if (type !== "select") {
-      if (least > 1 && least <= FIELD_TEXT_MAX[type]) min = least;
-      if (most >= 1 && most <= FIELD_TEXT_MAX[type]) max = most;
+      if (!choices && least > 1 && least <= FIELD_TEXT_MAX[type]) min = least;
+      if (most <= FIELD_TEXT_MAX[type]) max = most;
     }
-    if (min !== null && max !== null && min > max) min = max = null;
 
     const suffix = HIDDEN[locale];
     const title = label(name, FIELD_TITLE_MAX) || `${UNNAMED[locale]} ${id}`;
@@ -345,7 +385,7 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
         titleKey: null,
         help: label(source.text(row.desc_long), FIELD_HELP_MAX),
         type,
-        options: choices ? [...choices.values()] : [],
+        options: choices?.usable ? [...choices.names.values()] : [],
         min,
         max,
         visibility,
@@ -355,12 +395,20 @@ export function planProfileFields(source: ProfileFieldSource): ProfileFieldPlan 
       {
         requiredBefore,
         read: (def, r) => {
-          const raw = value(r, column);
-          if (!choices && !numeric) return readText(def, raw);
-          const v = oneLine(raw);
-          if (isEmpty(v)) return null;
-          if (choices) return checked(def, choices.get(v) ?? "");
-          return /^-?\d{1,12}$/.test(v) ? checked(def, Number(v)) : { problem: "not a number" };
+          const stored = source.text(r[column]);
+          const v = stored.trim();
+          if (isEmpty(v) || (choices?.images && v === NO_IMAGE)) return null;
+          // Przemo hid what was shorter and cut what was longer, counting entities as stored.
+          if (!showsNothing && (stored.length < least || stored.length > most))
+            return { problem: "a length the old board hid or cut" };
+          if (numeric && !/^-?\d+(\.\d+)?$/.test(v)) return { problem: "not a number" };
+          if (choices) {
+            const name = choices.names.get(stored);
+            if (name === undefined) return { problem: "not one of the field's choices" };
+            return choices.usable ? checked(def, name) : readText(def, name);
+          }
+          if (!numeric) return readText(def, decodeEntities(stored));
+          return /^-?\d{1,12}$/.test(v) ? checked(def, Number(v)) : { problem: "not a whole number" };
         },
         // An administrator could switch the field off for one member.
         shown: (r) => isOne(r, allow),
