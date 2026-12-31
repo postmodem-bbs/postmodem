@@ -296,6 +296,16 @@ describe("which fields, and who sees them", () => {
     expect(problems(report)).toEqual(["3 user_aim: not a number"]);
   });
 
+  it("reads only a profile_fields table with Przemo's columns", async () => {
+    const { all, report } = await imported({
+      config: SWITCHES_ON,
+      users: [user(3, { user_field_1: "x", user_allow_field_1: 1 })],
+      custom: [{ id: 1, name: "favourite", view_profile: 1, editable: 1 }],
+    });
+    expect(all).toEqual([]);
+    expect(report.notImported.tables).toEqual(["phpbb_profile_fields"]);
+  });
+
   it("leaves another mod's gender column and profile_fields table alone", async () => {
     const { all, report } = await imported({
       users: [user(3, { user_gender: 1, favourite: "x" })],
@@ -498,6 +508,16 @@ describe("hostile and broken values", () => {
       expect(all).toEqual([]);
     },
   );
+
+  // Each of these is a number to JavaScript, but the old board stored digits.
+  it.each(["0x7CE", "1e3", "1998.5", "1998 ", " "])("a number is digits only: %j", async (stored) => {
+    const { all } = await imported({
+      config: SWITCHES_ON,
+      custom: [custom(1, { numerics: 1 })],
+      users: [user(3, { user_field_1: stored, user_allow_field_1: 1 })],
+    });
+    expect(all).toHaveLength(stored === "1998 " ? 1 : 0);
+  });
 
   it("refuses a gender that isn't one of the choices", async () => {
     const { all, report } = await imported({ config: SWITCHES_ON, users: [user(3, { user_gender: 3 })] });

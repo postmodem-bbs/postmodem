@@ -1420,7 +1420,7 @@ export function summarise(report: ImportReport): string {
     "",
     ...Object.entries(report.counts).map(
       ([k, c]) =>
-        `  ${k.padEnd(12)} ${String(c.imported).padStart(8)} imported${c.skipped ? `, ${c.skipped} skipped` : ""}`,
+        `  ${k.padEnd(14)} ${String(c.imported).padStart(8)} imported${c.skipped ? `, ${c.skipped} skipped` : ""}`,
     ),
     "",
     ...fieldLines(report.profileFields),
