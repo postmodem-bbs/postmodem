@@ -1140,6 +1140,16 @@ tr.pm-unread a {
 .pm-message-head {
   margin-block-start: 0;
 }
+.pm-thread + .panel,
+.pm-thread + .pagination {
+  margin-block-start: var(--pm-space-3);
+}
+/* Quieter than "new", which asks for something. */
+.badge.pm-state {
+  background: var(--pm-color-surface-alt);
+  color: var(--pm-color-text-muted);
+  border: 1px solid var(--pm-color-border);
+}
 .pm-message:target {
   outline: 2px solid var(--pm-color-focus);
 }

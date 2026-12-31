@@ -52,7 +52,7 @@
 </svelte:head>
 
 <h1 class="page-title">{title}</h1>
-<nav class="pm-folders" aria-label={t("pm-title")}>
+<nav class="pm-folders" aria-label={t("pm-views")}>
   <a href="/privmsg.php?folder=inbox" aria-current={data.mode === "list" && data.folder === "inbox" ? "page" : undefined}>{t("pm-inbox")}</a>
   <a href="/privmsg.php?folder=savebox" aria-current={data.mode === "list" && data.folder === "archive" ? "page" : undefined}>{t("pm-archive")}</a>
   <a class="button-link" href="/privmsg.php?mode=post" aria-current={data.mode === "post" ? "page" : undefined}>{t("pm-new")}</a>

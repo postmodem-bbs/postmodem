@@ -13,7 +13,7 @@ const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6
 /** A signed-in member in a browser of their own. */
 async function member(browser: Browser, name: string, options: BrowserContextOptions = {}) {
   const page = await (await browser.newContext({ locale: "en-US", ...options })).newPage();
-  await signIn(page, name, PASSWORD);
+  await signIn(page, name, name === "Admin" ? (process.env.PM_ADMIN_PASSWORD ?? "") : PASSWORD);
   return page;
 }
 async function write(page: Page, to: string, subject: string, text: string) {
@@ -22,6 +22,10 @@ async function write(page: Page, to: string, subject: string, text: string) {
   await page.getByLabel("Subject").fill(subject);
   await page.getByLabel("Message", { exact: true }).fill(text);
   await page.getByRole("button", { name: "Send", exact: true }).click();
+}
+async function chooseTheme(page: Page, theme: string) {
+  await page.getByRole("combobox", { name: "Theme", exact: true }).selectOption(theme);
+  await page.getByRole("button", { name: "OK", exact: true }).click();
 }
 const row = (page: Page, subject: string) => page.locator("tr", { hasText: subject });
 const message = (page: Page, text: string) => page.locator(".pm-message", { hasText: text });
@@ -119,7 +123,6 @@ test("archiving with undo, and deleting one's own copy, work without JavaScript 
     expect(await tom.locator("html").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   await tom.goto("/privmsg.php");
   await fits();
-  await expectNoAxeViolations(tom);
   // Ticking them all takes JavaScript, so it isn't offered.
   await expect(tom.getByLabel("Tick all")).toHaveCount(0);
   await tom.getByRole("button", { name: "Archive" }).click();
@@ -138,10 +141,8 @@ test("archiving with undo, and deleting one's own copy, work without JavaScript 
   await tom.goto("/privmsg.php?folder=savebox");
   await tom.getByRole("link", { name: one }).click();
   await fits();
-  await expectNoAxeViolations(tom);
   await tom.getByRole("button", { name: "Delete" }).click();
   await expect(tom.getByText("Delete your copy of this conversation? retro_fan keeps theirs.")).toBeVisible();
-  await expectNoAxeViolations(tom);
   await tom.getByRole("button", { name: "Delete" }).first().click();
   await expect(tom.getByRole("status")).toHaveText("Your copy was deleted.");
   await expect(row(tom, one)).toHaveCount(0);
@@ -159,20 +160,44 @@ test("archiving with undo, and deleting one's own copy, work without JavaScript 
   await expect(row(fan, two)).toContainText("new");
 });
 
+test("the list, a conversation and the questions are accessible on a phone, in every theme", async ({
+  browser,
+}) => {
+  const subject = `Dostępny ${unique()}`;
+  const fan = await member(browser, "retro_fan");
+  await write(fan, "Tom", subject, "Raz");
+  const tom = await member(browser, "Tom", { viewport: { width: 360, height: 740 } });
+  for (const theme of ["classic", "modern", "terminal"]) {
+    await tom.goto("/privmsg.php");
+    await chooseTheme(tom, theme);
+    await expect(tom.locator("html")).toHaveAttribute("data-board-theme", theme);
+    await expectNoAxeViolations(tom);
+    await tom.getByRole("link", { name: subject }).click();
+    await expectNoAxeViolations(tom);
+    await tom.getByRole("button", { name: "Delete" }).click();
+    await expect(tom.locator(".pm-confirm")).toBeVisible();
+    await expectNoAxeViolations(tom);
+    expect(await tom.locator("html").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await chooseTheme(tom, "board");
+});
+
 test("nobody else can open a message, and Tick all ticks them all", async ({ browser }) => {
   const subject = `Tajne ${unique()}`;
   const fan = await member(browser, "retro_fan");
-  await write(fan, "Ola", subject, "Tylko dla Oli");
+  await write(fan, "Kasia", subject, "Tylko dla Kasi");
   const link = (await fan.getByRole("link", { name: subject }).getAttribute("href"))!;
   await fan.getByLabel("Tick all").check();
   for (const box of await fan.locator("input[name=c]").all()) await expect(box).toBeChecked();
-  const admin = await member(browser, "Admin");
-  expect((await admin.goto(link))!.status()).toBe(404);
-  await expect(admin.locator("body")).not.toContainText("Tylko dla Oli");
+  // Not even a moderator, by the address.
+  const other = await member(browser, "Ola");
+  expect((await other.goto(link))!.status()).toBe(404);
+  await expect(other.locator("body")).not.toContainText("Tylko dla Kasi");
 });
 
 test("a reported message goes to the staff as a copy, and opening it is on record", async ({ browser }) => {
   test.skip(!ESSENTIALS, "reports is a package (essentials profile)");
+  test.skip(!process.env.PM_ADMIN_PASSWORD, "needs PM_ADMIN_PASSWORD (CI sets the demo Admin's password)");
   const subject = `Wyzwiska ${unique()}`;
   const reason = `Obraża mnie ${unique()}`;
   const fan = await member(browser, "retro_fan");

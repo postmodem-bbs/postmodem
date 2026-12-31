@@ -46,7 +46,7 @@
 <div class="pm-head">
   <p>
     {#if c.board}{t("pm-from-board", { board: c.other })}{:else}{t("pm-with")}: {#if c.otherRef}<a href={urls.user(c.otherRef)}>{c.other}</a>{:else}{c.other}{/if}{/if}
-    {#if c.archived}<span class="badge pkg-badge">{t("pm-archived")}</span>{/if}
+    {#if c.archived}<span class="badge pm-state">{t("pm-archived")}</span>{/if}
   </p>
   <form method="POST" action={action(c.archived ? "unarchive" : "archive")} class="pm-bar">
     <input type="hidden" name="c" value={c.shown} />
@@ -68,7 +68,7 @@
           {#if m.editedAt}· {t("pm-edited", { date: formatDateTime(m.editedAt, data.dates) })}{/if}
         </span>
         {#if m.fresh}<span class="badge pkg-badge pkg-unread">{t("unread-new")}</span>{/if}
-        {#if m.mine && !c.board}<span class="badge pkg-badge">{m.read ? t("pm-read") : t("pm-not-read")}</span>{/if}
+        {#if m.mine && !c.board}<span class="badge pm-state">{m.read ? t("pm-read") : t("pm-not-read")}</span>{/if}
       </p>
       {#if data.editing?.id === m.id}
         {#if editing?.preview}{@render preview(editing.preview)}{/if}

@@ -552,6 +552,7 @@ watch-stop = Stop watching
 pm-title = Private messages
 pm-inbox = Inbox
 pm-archive = Archive
+pm-views = Inbox and archive
 pm-new = New message
 pm-empty = No conversations here.
 pm-empty-archive = Nothing is archived.

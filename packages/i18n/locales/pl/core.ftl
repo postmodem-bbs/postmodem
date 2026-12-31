@@ -576,6 +576,7 @@ watch-stop = Przestań obserwować
 pm-title = Prywatne wiadomości
 pm-inbox = Odebrane
 pm-archive = Archiwum
+pm-views = Odebrane i archiwum
 pm-new = Nowa wiadomość
 pm-empty = Nie ma tu żadnych rozmów.
 pm-empty-archive = Archiwum jest puste.
