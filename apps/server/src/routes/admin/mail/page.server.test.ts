@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type AppContext, createContext } from "#lib/server/bootstrap.ts";
 import type { MailMessage } from "#lib/server/mail.ts";
 import { massMailJob } from "#lib/server/mass-mail.ts";
+import { GET as exportData } from "../../account/export/+server.ts";
 import { actions, load } from "./+page.server.ts";
 
 const PASSWORD = "correct horse battery";
@@ -220,6 +221,14 @@ describe("sending", () => {
     await post("send", confirmed(s, { body }));
     await work();
     expect(bulk[0]!.text).toContain(body);
+  });
+
+  it("the author's data export has what they sent, and never to whom", async () => {
+    await post("send", confirmed(await shown()));
+    const answer = await exportData({ locals: { ctx, user: admin, locale: "en" } } as never);
+    const { massMail } = (await answer.json()) as { massMail: unknown };
+    expect(massMail).toMatchObject({ written: [{ subject: "News", text: "Hello\neveryone" }], onTheWay: [] });
+    expect(JSON.stringify(massMail)).not.toContain("ann");
   });
 
   it("stops at the button, and only while it runs", async () => {

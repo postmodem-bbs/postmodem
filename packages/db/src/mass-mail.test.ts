@@ -287,6 +287,32 @@ describe.each(testEngines())("mass e-mail on %s", (engine) => {
       expect(await mailing(id)).toMatchObject({ status: "done", sent: 26 });
     });
 
+    it("a worker that looked a moment too early takes nobody in hand again", async () => {
+      const ann = await member("ann");
+      const id = await started();
+      const { cursor } = await mailing(id);
+      expect(await r.massMail.take(id, cursor, admin.id, now)).toBe(true);
+      expect(await r.massMail.take(id, cursor, admin.id, now)).toBe(false);
+      await r.massMail.settle(id, admin.id);
+      // Dealt with, so no row says so any more: only the cursor does.
+      expect(await r.massMail.take(id, cursor, admin.id, now)).toBe(false);
+      expect(await r.massMail.anyPending(id)).toBe(false);
+      await stopMassMail(r, { id, actorId: admin.id }, now);
+      expect(await r.massMail.take(id, admin.id, ann.id, now)).toBe(false);
+      expect(await r.massMail.anyPending(id)).toBe(false);
+    });
+
+    it("a member waiting for another try isn't taken once it was stopped", async () => {
+      const id = await started();
+      await r.massMail.take(id, 0, admin.id, now);
+      await r.massMail.wait(id, admin.id, now, 1);
+      await r.massMail.update(id, { status: "stopped" });
+      expect(await r.massMail.retake(id, admin.id, now)).toBe(false);
+      await r.massMail.update(id, { status: "sending" });
+      expect(await r.massMail.retake(id, admin.id, now)).toBe(true);
+      expect(await r.massMail.retake(id, admin.id, now)).toBe(false);
+    });
+
     it("a crash with a message in hand: the chain goes on, that member is unclear and not repeated", async () => {
       await member("ann");
       await member("bob");
