@@ -43,7 +43,9 @@ const expectPlace = (page: Page, name: string, place: string) =>
     await expect(rowOf(page, name).getByRole("cell").last()).toHaveText(place, { timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
 
-test("a guest reaches the page from the index, and is counted there", async ({ page }) => {
+// Not that the guest is counted: guests here share one address, and every sign-in from it takes that
+// guest off the count until the next save (ADR 0033). online.test.ts checks the numbers.
+test("a guest reaches the page from the index, with its counts and the record", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".stats .online-counts")).toHaveText(
     /On the board in the last 10 minutes: \d+ (person|people) \(\d+ registered, \d+ hidden, \d+ guests?\)/,
@@ -51,10 +53,9 @@ test("a guest reaches the page from the index, and is counted there", async ({ p
   await page.getByRole("link", { name: "See where everyone is" }).click();
   await expect(page).toHaveURL(/\/viewonline\.php$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who is online");
-  await expect(async () => {
-    await page.goto(PAGE);
-    await expect(page.locator(".online-counts")).toHaveText(/[1-9]\d* guests?\)/, { timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  await expect(page.locator(".online-counts")).toHaveText(
+    /On the board in the last 10 minutes: \d+ (person|people) \(\d+ registered, \d+ hidden, \d+ guests?\)/,
+  );
   await expect(page.locator(".online-record time")).toHaveAttribute("datetime", /^\d{4}-/);
 });
 
