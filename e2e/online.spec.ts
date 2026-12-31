@@ -44,6 +44,9 @@ const expectPlace = (page: Page, name: string, place: string) =>
   }).toPass({ timeout: 30_000 });
 
 test("a guest reaches the page from the index, and is counted there", async ({ page }) => {
+  // Every spec signing in from this address ends its guest entry (ADR 0033), so with many of them
+  // it can take several saves, ten seconds apart, until the count is seen.
+  test.setTimeout(120_000);
   await page.goto("/");
   await expect(page.locator(".stats .online-counts")).toHaveText(
     /On the board in the last 10 minutes: \d+ (person|people) \(\d+ registered, \d+ hidden, \d+ guests?\)/,
@@ -54,7 +57,7 @@ test("a guest reaches the page from the index, and is counted there", async ({ p
   await expect(async () => {
     await page.goto(PAGE);
     await expect(page.locator(".online-counts")).toHaveText(/[1-9]\d* guests?\)/, { timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 90_000 });
   await expect(page.locator(".online-record time")).toHaveAttribute("datetime", /^\d{4}-/);
 });
 
