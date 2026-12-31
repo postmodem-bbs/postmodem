@@ -59,7 +59,7 @@ export const actions: Actions = {
       board,
       subject: checked.subject,
       message: checked.body,
-      reply: linkTo(ctx, `/privmsg.php?mode=post&u=${encodeURIComponent(sender.username)}`),
+      reply: linkTo(ctx, `/privmsg.php?mode=post&u=${sender.id}`),
       profile: linkTo(ctx, locals.urls.user({ id: sender.id, slug: sender.slug })),
       account: linkTo(ctx, "/account"),
     };

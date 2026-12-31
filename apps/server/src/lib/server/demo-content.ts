@@ -511,37 +511,66 @@ export const TOUR_GROUPS: {
   },
 ];
 
-/** Private messages. Unread ones show as a count in the recipient's header. */
-export interface DemoMessage {
-  from: string;
+/** Private conversations (ADR 0035). Unread ones show as a count in the recipient's header. */
+export interface DemoConversation {
+  /** Who starts it; null: the board itself. */
+  from: string | null;
   to: string;
   subject: string;
-  source: string;
-  read: boolean;
+  messages: { from: string | null; source: string; read: boolean }[];
+  /** Who has it in their archive. */
+  archivedBy?: string[];
 }
 
-export const TOUR_MESSAGES: DemoMessage[] = [
+export const TOUR_MESSAGES: DemoConversation[] = [
+  {
+    from: "kasia",
+    to: "ola",
+    subject: "Zlot w Krakowie · Meet-up in Kraków",
+    messages: [
+      { from: "kasia", source: "Bilety kupione, widzimy się na dworcu o 9:00!", read: true },
+      { from: "ola", source: "Super, do zobaczenia! Do archiwum, żeby nie zginęło. :-)", read: true },
+    ],
+    archivedBy: ["kasia"],
+  },
+  {
+    from: null,
+    to: "kasia",
+    subject: "Twoje zgłoszenie zostało rozpatrzone",
+    messages: [
+      {
+        from: null,
+        source:
+          "Moderatorzy zajęli się zgłoszonym przez Ciebie postem. The board writes such messages itself.",
+        read: true,
+      },
+    ],
+  },
   {
     from: "kasia",
     to: "admin",
     subject: "Spam w moderacji",
-    source: "Zgłosiłam post w „Super okazja!!!”. Zajrzysz do zgłoszeń? :-)",
-    read: false,
+    messages: [
+      {
+        from: "kasia",
+        source: "Zgłosiłam post w „Super okazja!!!”. Zajrzysz do zgłoszeń? :-)",
+        read: false,
+      },
+    ],
   },
   {
     from: "tom",
     to: "kasia",
     subject: "Amiga 500 parts",
-    source: "Hi Kasia, do you still have that spare Amiga 500 keyboard?",
-    read: true,
-  },
-  {
-    from: "kasia",
-    to: "tom",
-    subject: "Re: Amiga 500 parts",
-    source:
-      '[quote="Tom"]do you still have that spare Amiga 500 keyboard?[/quote]Yes! Send me a message when you need it.',
-    read: false,
+    messages: [
+      { from: "tom", source: "Hi Kasia, do you still have that spare Amiga 500 keyboard?", read: true },
+      {
+        from: "kasia",
+        source:
+          '[quote="Tom"]do you still have that spare Amiga 500 keyboard?[/quote]Yes! Send me a message when you need it.',
+        read: false,
+      },
+    ],
   },
 ];
 

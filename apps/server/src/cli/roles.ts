@@ -3,6 +3,7 @@
 // from postmodem.ts, which runs a command as soon as it is loaded, so that tests can load it.
 import type { Server } from "node:http";
 import type { AppContext } from "../lib/server/bootstrap.ts";
+import { startMessageUpkeep } from "../lib/server/message-upkeep.ts";
 import { sendDigests } from "../lib/server/notifications.ts";
 import { ONLINE_WINDOW_MS } from "../lib/server/online.ts";
 import { startPruningSchedule } from "../lib/server/pruning.ts";
@@ -45,6 +46,7 @@ export function startRole(ctx: AppContext, role: "worker" | "scheduler") {
   void digests();
   setInterval(digests, 10 * 60_000).unref();
   startPruningSchedule(ctx);
+  startMessageUpkeep(ctx);
   // Who's online (ADR 0033): guests and last pages go about 20 minutes after they were last seen,
   // and at start after a stop. The hourly purge would leave them for longer than that.
   const forgetOnline = async () => {

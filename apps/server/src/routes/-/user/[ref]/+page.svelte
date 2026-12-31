@@ -64,7 +64,7 @@
   <h2>{t("profile-contact", { name: p.username })}</h2>
   <ul>
     {#if !c.self && c.message}
-      <li><a href={`/privmsg.php?mode=post&u=${encodeURIComponent(p.username)}`}>{t("profile-send-message")}</a></li>
+      <li><a href={`/privmsg.php?mode=post&u=${p.id}`}>{t("profile-send-message")}</a></li>
     {/if}
     {#if !c.self && c.email}<li><a href={`/email/${p.id}`}>{t("profile-send-email")}</a></li>{/if}
     <li><a href={`/search.php?search_author=${encodeURIComponent(p.username)}`}>{t("profile-find-posts", { name: p.username })}</a></li>

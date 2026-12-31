@@ -354,6 +354,21 @@ export async function createPackageHost(opts: {
           }
           return { draft };
         },
+        async beforeMessage(e) {
+          let draft = e.draft;
+          for (const [key, h] of withHooks) {
+            if (!h.beforeMessage) continue;
+            try {
+              const r = await h.beforeMessage({ ...e, draft });
+              if ("veto" in r) return r;
+              draft = r.draft;
+            } catch (err) {
+              log.error("package filter failed; refusing", { package: key, error: (err as Error).message });
+              return { veto: { package: "core", code: "package-error" } };
+            }
+          }
+          return { draft };
+        },
         async beforeDelete(e, tx) {
           for (const [key, hooks] of withHooks) {
             const redirect = await hooks.beforeDelete?.(e, tx);

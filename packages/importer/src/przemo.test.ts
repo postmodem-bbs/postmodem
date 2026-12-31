@@ -218,6 +218,91 @@ it("imports Przemo hide tags using the post's own BBCode UID", async () => {
   }
 });
 
+it("imports private messages as conversations, also after an interruption (ADR 0035)", async () => {
+  const db = await openTestDatabase("sqlite");
+  try {
+    await db.migrate();
+    const m = (id: number, type: number, from: number, to: number, subject: string, at: number) => ({
+      privmsgs_id: id,
+      privmsgs_type: type,
+      privmsgs_subject: subject,
+      privmsgs_from_userid: from,
+      privmsgs_to_userid: to,
+      privmsgs_date: at,
+    });
+    const messages = [
+      m(1, 0, 2, 3, "Zlot", 100), // read by 3 …
+      m(2, 2, 2, 3, "Zlot", 100), // … and 2's sent copy
+      m(3, 1, 3, 2, "Re: Zlot", 200), // not seen yet
+      m(4, 3, 2, 3, "Saved", 300), // saved by the recipient
+      m(5, 4, 2, 3, "Saved", 300), // and by the sender
+      m(6, 5, 3, 2, "Re: Changed subject", 400), // no such conversation
+      m(7, 0, 99, 3, "From nobody", 500),
+      m(8, 0, 2, 99, "To nobody", 600),
+      m(9, 0, 2, 3, "Zlot", 700), // the same subject, not a reply
+      m(10, 3, 2, 3, "Re: Zlot", 800), // saved, but its conversation has more
+    ];
+    const users = [2, 3].map((id) => ({
+      user_id: id,
+      username: `user${id}`,
+      user_active: 1,
+      user_regdate: 1,
+    }));
+    let fail = true;
+    const source: LegacySource = {
+      prefix: "phpbb_",
+      tables: async () => ["users", "privmsgs", "privmsgs_text", "attachments"].map((t) => `phpbb_${t}`),
+      columns: async (t) => (t === "attachments" ? ["attach_id", "privmsgs_id"] : []),
+      all: async () => [],
+      batch: async (table, key, after, limit) =>
+        (table === "users" ? users : table === "privmsgs" ? messages : [])
+          .filter((r) => Number((r as Record<string, unknown>)[key]) > after)
+          .slice(0, limit),
+      query: async (sql, params = []) => {
+        if (sql.includes("privmsgs_type IN")) {
+          if (fail) throw new Error("connection lost");
+          return messages.filter((x) => params.includes(x.privmsgs_type));
+        }
+        if (sql.includes("{p}attachments")) return [{ n: 2 }];
+        if (sql.includes("{p}privmsgs_text"))
+          return (params as number[]).map((id) => ({ privmsgs_text_id: id, privmsgs_text: `text ${id}` }));
+        return [];
+      },
+      close: async () => {},
+    };
+    const r = db.repos;
+    await expect(importPrzemo(r, source, { batchSize: 4 })).rejects.toThrow("connection lost");
+    fail = false;
+    const report = await importPrzemo(r, source, { batchSize: 4 });
+    expect(report.resumed).toBe(true);
+    expect(report.counts.conversations).toMatchObject({ imported: 5 });
+    expect(report.issues["unmatched-reply"]?.count).toBe(1);
+    expect(report.issues["message-attachment"]?.count).toBe(2);
+    const ids = async (user: number, archived: boolean) =>
+      (await r.messages.list(user, archived, { page: 1, perPage: 50 })).items.map((c) => c.last?.id);
+    // 3 has saved all they have of "Saved"; of the second "Zlot" only the reply.
+    expect(await ids(3, false)).toEqual([10, 7, 6, 3]);
+    expect(await ids(3, true)).toEqual([4]);
+    expect(await ids(2, false)).toEqual([6, 3]);
+    expect(await ids(2, true)).toEqual([5]);
+    const zlot = (await r.messages.get(1, 3))!.conversationId;
+    expect((await r.messages.get(2, 2))!.conversationId).toBe(zlot);
+    expect((await r.messages.get(3, 2))!.conversationId).toBe(zlot);
+    // Each sees their own copy only, and the unread one can still be changed.
+    expect(await r.messages.get(2, 3)).toBeUndefined();
+    expect(await r.messages.get(1, 2)).toBeUndefined();
+    expect(await r.messages.edit(3, 3, { source: "x", editedAt: 1 })).toBe(true);
+    expect(await r.messages.edit(2, 2, { source: "x", editedAt: 1 })).toBe(false);
+    expect(await r.messages.conversation((await r.messages.get(7, 3))!.conversationId!, 3)).toMatchObject({
+      starterId: null,
+      board: false,
+    });
+    expect(await r.messages.get(8, 2)).toBeUndefined();
+  } finally {
+    await db.close();
+  }
+});
+
 it("brings the online record, not on a dry run, and never lowers one (#142)", async () => {
   const db = await openTestDatabase("sqlite");
   try {

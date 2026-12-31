@@ -267,15 +267,19 @@ export async function sendDigests(ctx: AppContext, now = Date.now()): Promise<nu
   return sent;
 }
 
-/** "You have a new private message", if the recipient wants it. Never the message itself. */
+/**
+ * "You have a new private message", if the recipient wants it. Never the message itself. One
+ * e-mail per conversation until they open it (`first`, ADR 0035); the header counts every time.
+ */
 export async function afterMessage(
   ctx: AppContext,
-  message: PrivateMessage,
+  sent: { message: PrivateMessage; first: boolean },
   recipient: User,
   sender: User | null,
 ) {
+  const { message } = sent;
   await live(ctx, "core.user", recipient.id, "message.received", { messageId: message.id });
-  if (!recipient.notifyPm || !recipient.email || recipient.status !== "active") return;
+  if (!sent.first || !recipient.notifyPm || !recipient.email || recipient.status !== "active") return;
   const tr = t(ctx, recipient);
   const vars = {
     name: recipient.username,

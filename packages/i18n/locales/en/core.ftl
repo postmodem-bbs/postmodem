@@ -476,6 +476,16 @@ reports-by = Reported by { $name }
 reports-outcome = Outcome
 reports-close = Close report
 reports-view-post = View post
+reports-message-title = Report a private message
+reports-message-reason = What's wrong with this message?
+reports-message-help = The staff get a copy of this message and of up to three before it in this conversation, as you see them. They can't open your messages in any other way. Closing the report deletes the copy.
+reports-message-submit = Send to the staff
+reports-message-queue = Reported private messages
+reports-message-queue-help = Each time you open one, the audit log keeps a record.
+reports-message-open = Open the reported message
+reports-message-review = Reported private message
+reports-message-reported = reported
+reports-message-back = Back to the reports
 
 ## Package: unread-tracking
 unread-new = new
@@ -533,37 +543,83 @@ mail-pm-body =
 
     Read it: { $link }
 
+    You won't get another e-mail about this conversation until you open it.
     You can turn these e-mails off in your account settings.
 watch-start = Watch this topic
 watch-stop = Stop watching
 
 ## Private messages
 pm-title = Private messages
-pm-folders = Folders
 pm-inbox = Inbox
-pm-sent = Sent
+pm-archive = Archive
 pm-new = New message
-pm-sent-notice = Message sent.
-pm-empty = No messages here.
+pm-empty = No conversations here.
+pm-empty-archive = Nothing is archived.
+pm-tick = Tick
+pm-tick-all = Tick all
+pm-tick-one = Tick “{ $subject }”, with { $name }
+pm-with = With
+pm-conversation = Conversation
+pm-latest = Latest
+pm-from-board = From { $board }
+pm-you = (you)
+pm-you-wrote = You: { $text }
+pm-archive-do = Archive
+pm-unarchive = Move to inbox
+pm-archived = archived
+pm-delete = Delete
+pm-delete-ask = Delete your copy of this conversation? { $name } keeps theirs. This can't be undone.
+pm-delete-ask-board = Delete this conversation? This can't be undone.
+pm-delete-ask-many = { $count ->
+    [one] Delete your copy of { $count } conversation? The other member keeps theirs. This can't be undone.
+   *[other] Delete your copies of { $count } conversations? The other members keep theirs. This can't be undone.
+}
+pm-cancel = Cancel
+pm-undo = Undo
+pm-done-archived = Archived. A new message brings a conversation back to the inbox.
+pm-done-unarchived = Back in the inbox.
+pm-done-deleted = Your copy was deleted.
+pm-done-newer = A new message came in the meantime, so what is new is still here.
+pm-done-withdrawn = The message was withdrawn.
+pm-done-sent = Message sent.
+pm-done-edited = Your changes are saved.
+pm-message-by = Message from { $name }
+pm-edited = edited { $date }
+pm-read = read
+pm-not-read = not read yet
+pm-edit = Edit
+pm-edit-body = Your message
+pm-save = Save
+pm-withdraw = Withdraw
+pm-withdraw-ask = Withdraw this message? It disappears for { $name } too.
+pm-quote = Quote
+pm-reply-to = Reply to { $name }
+pm-late = { $name } has read this message, so it can't be changed any more.
+pm-no-reply-board = The board wrote this message. It can't be answered.
+pm-no-reply-self = You can't write to yourself.
+pm-no-reply-deleted = This member's account was deleted. You can read this conversation, but not answer it.
+pm-no-reply-forbidden = You can't send private messages.
 pm-subject = Subject
-pm-from = From
 pm-to = To
 pm-date = Date
-pm-not-read = not read yet
-pm-reply = Reply
-pm-delete = Delete
 pm-send = Send
 pm-header = Messages
+pm-error-none-ticked = Tick a conversation first.
+pm-error-self = You can't write to yourself.
+pm-error-not-found = This conversation isn't here any more.
+pm-error-no-reply = This conversation can't be answered.
+pm-error-read = { $name } has read this message in the meantime, so it can't be changed. Your text is still here: send it as a reply if you like.
+pm-error-read-withdraw = { $name } has read it in the meantime, so it stays.
 pm-error-sign-in = Sign in to send messages.
 pm-error-forbidden = You can't send private messages.
 pm-error-recipient-unknown = There's no member with that name.
-pm-error-inbox-full = Their inbox is full. Try again later.
 pm-error-subject-missing = Give the message a subject.
 pm-error-subject-long = The subject is too long (at most 100 characters).
 pm-error-body-missing = Write a message.
 pm-error-body-long = The message is too long.
 pm-error-flood = You're sending too fast. Try again in { $seconds } s.
 reports-closed-subject = Your report was handled
+reports-closed-message-body = The staff have looked at the private message you reported.{ $outcome }
 reports-closed-body = The moderators have looked at the post you reported ({ $link }).{ $outcome }
 
 ## Account
@@ -775,7 +831,6 @@ setting-core-posting-perHour = Posts per member and hour (0: no limit)
 setting-core-posting-maxLength = Longest post, in characters
 setting-core-polls-maxOptions = Most options a poll may have
 setting-core-newMembers-posts = Posts before members may post links and send messages
-setting-core-pm-inboxLimit = Messages an inbox holds
 setting-core-search-perMinute = Searches per IP and minute (0: no limit)
 setting-core-memberlist-guests = Guests may see the member list
 setting-core-notify-digestHour = Hour daily digests go out (0–23, in each member's time zone)
@@ -976,7 +1031,7 @@ privacy-default =
 
     When you register: your username, e-mail address, a hash of your password (never the password itself), when you joined, when you last visited and when your visit before that ended, the version of the board rules you accepted and, if the board asks for a minimum age, which age you confirmed and when (never your date of birth). Your e-mail address is used for confirming it, resetting your password and the notifications you choose; it isn't shown to other members.
 
-    What you write: posts, private messages and your profile fields. Posts are public in the forums you post in; private messages only to you and the other member.
+    What you write: posts, private messages and your profile fields. Posts are public in the forums you post in; private messages only to you and the other member. Until the other member has opened a message, its author can change it or take it back; the author sees that it was read, not when. If someone reports a message they received, a copy of it and of up to three before it goes to the board's staff, each look at it is recorded, and the copy is deleted when the report is closed. Nobody on the staff can open private messages in any other way on this site.
 
     Cookies: one session cookie when you sign in, and two for your language and theme if you choose them. No tracking, no advertising, no third-party scripts.
 
@@ -984,7 +1039,7 @@ privacy-default =
 
     While you are signed in, the board keeps the last page you opened and when. Everyone, visitors who aren't signed in included, can see on the board index and the Who is online page that you are here, by name, when you were last active and what kind of page you are on, such as the search. Which forum or topic it is, only people who may read it can see. You can hide this in your account settings: you are then only counted as a hidden member, but administrators still see it, and your profile still shows your last visit. The last page you opened is forgotten soon after you leave. Visitors who aren't signed in are only counted: the board keeps a scrambled form of their network address, which can't be turned back without the board's secret key, and deletes it within the hour.
 
-    You can download everything about you and delete your account in your account settings. Deleting it erases your profile, e-mail address, password, private messages and settings; your posts stay under "Deleted user" unless this board removes them.
+    You can download everything about you and delete your account in your account settings. Deleting it erases your profile, e-mail address, password, your copies of private messages and settings; the people you wrote to keep theirs, without your name; your posts stay under "Deleted user" unless this board removes them.
 register-privacy = What we store about you, and why:
 
 password-error-package-min-length = This password is shorter than the board’s minimum length.
@@ -1200,7 +1255,7 @@ faq-editing-answer = Use [i]Edit[/i] on your own post. An edited post says so, a
 faq-notifications-question = How do I hear about replies?
 faq-notifications-answer = Use [i]Watch this topic[/i] on a topic. Under [i]Notifications[/i] on your account page, choose whether replies reach you by e-mail right away, once a day in one digest, or never. You also get an e-mail when someone mentions you with @ and your name, unless you switch that off there. Topics with posts you haven't read are marked as new.
 faq-messages-question = How do private messages work?
-faq-messages-answer = [i]Messages[/i] at the top of the page is your inbox, with the number of unread messages next to it. Write to a member from their profile or from your inbox. The board sets how many messages an inbox holds.
+faq-messages-answer = [i]Messages[/i] at the top of the page is your inbox, with the number of unread conversations next to it. Write to a member from their profile or from your inbox. A conversation has one subject and two members, and replies stay in it. Until the other member has opened a message, you can edit or withdraw it. The archive is for conversations you are done with: a new message brings them back. Deleting removes only your own copy.
 faq-ranks-question = What is the title under my name?
 faq-ranks-answer = It's your rank. Most ranks come with the number of posts you've written; the administrators can also give a special rank to a member.
 faq-privacy-question = What does the board keep about me?

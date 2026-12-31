@@ -498,6 +498,16 @@ reports-by = Zgłosił(a) { $name }
 reports-outcome = Rozstrzygnięcie
 reports-close = Zamknij zgłoszenie
 reports-view-post = Zobacz post
+reports-message-title = Zgłoś prywatną wiadomość
+reports-message-reason = Co jest nie tak z tą wiadomością?
+reports-message-help = Obsługa forum dostanie kopię tej wiadomości i najwyżej trzech wcześniejszych z tej rozmowy, tak jak je widzisz. W żaden inny sposób nie otworzy Twoich wiadomości. Zamknięcie zgłoszenia usuwa kopię.
+reports-message-submit = Wyślij do obsługi forum
+reports-message-queue = Zgłoszone prywatne wiadomości
+reports-message-queue-help = Każde otwarcie jest zapisywane w dzienniku zdarzeń.
+reports-message-open = Otwórz zgłoszoną wiadomość
+reports-message-review = Zgłoszona prywatna wiadomość
+reports-message-reported = zgłoszona
+reports-message-back = Wróć do zgłoszeń
 
 ## Package: unread-tracking
 unread-new = nowe
@@ -557,37 +567,83 @@ mail-pm-body =
 
     Przeczytaj: { $link }
 
+    Następny e-mail o tej rozmowie dostaniesz dopiero, gdy ją otworzysz.
     Te e-maile możesz wyłączyć w ustawieniach konta.
 watch-start = Obserwuj temat
 watch-stop = Przestań obserwować
 
 ## Private messages
 pm-title = Prywatne wiadomości
-pm-folders = Foldery
 pm-inbox = Odebrane
-pm-sent = Wysłane
+pm-archive = Archiwum
 pm-new = Nowa wiadomość
-pm-sent-notice = Wiadomość wysłana.
-pm-empty = Nic tu nie ma.
+pm-empty = Nie ma tu żadnych rozmów.
+pm-empty-archive = Archiwum jest puste.
+pm-tick = Zaznacz
+pm-tick-all = Zaznacz wszystkie
+pm-tick-one = Zaznacz „{ $subject }”, rozmowa z: { $name }
+pm-with = Z kim
+pm-conversation = Rozmowa
+pm-latest = Ostatnia
+pm-from-board = Od forum { $board }
+pm-you = (Ty)
+pm-you-wrote = Ty: { $text }
+pm-archive-do = Archiwizuj
+pm-unarchive = Przenieś do odebranych
+pm-archived = w archiwum
+pm-delete = Usuń
+pm-delete-ask = Usunąć Twoją kopię tej rozmowy? { $name } zachowa swoją. Tego nie da się cofnąć.
+pm-delete-ask-board = Usunąć tę rozmowę? Tego nie da się cofnąć.
+pm-delete-ask-many = { $count ->
+    [one] Usunąć Twoją kopię { $count } rozmowy? Druga osoba zachowa swoją. Tego nie da się cofnąć.
+   *[other] Usunąć Twoje kopie { $count } rozmów? Drugie osoby zachowają swoje. Tego nie da się cofnąć.
+}
+pm-cancel = Anuluj
+pm-undo = Cofnij
+pm-done-archived = Przeniesiono do archiwum. Nowa wiadomość przywróci rozmowę do odebranych.
+pm-done-unarchived = Z powrotem w odebranych.
+pm-done-deleted = Twoja kopia została usunięta.
+pm-done-newer = W międzyczasie przyszła nowa wiadomość, więc to, co nowe, zostało.
+pm-done-withdrawn = Wiadomość została wycofana.
+pm-done-sent = Wiadomość wysłana.
+pm-done-edited = Zmiany zapisane.
+pm-message-by = Wiadomość od: { $name }
+pm-edited = zmieniona { $date }
+pm-read = przeczytana
+pm-not-read = jeszcze nieprzeczytana
+pm-edit = Edytuj
+pm-edit-body = Twoja wiadomość
+pm-save = Zapisz
+pm-withdraw = Wycofaj
+pm-withdraw-ask = Wycofać tę wiadomość? { $name } też przestanie ją widzieć.
+pm-quote = Cytuj
+pm-reply-to = Odpowiedź do: { $name }
+pm-late = { $name } zna już treść tej wiadomości, więc nie da się jej zmienić.
+pm-no-reply-board = Tę wiadomość napisało forum. Nie można na nią odpowiedzieć.
+pm-no-reply-self = Nie możesz pisać do siebie.
+pm-no-reply-deleted = Konto tej osoby zostało usunięte. Możesz czytać tę rozmowę, ale nie odpowiesz w niej.
+pm-no-reply-forbidden = Nie możesz wysyłać prywatnych wiadomości.
 pm-subject = Temat
-pm-from = Od
 pm-to = Do
 pm-date = Data
-pm-not-read = jeszcze nieprzeczytana
-pm-reply = Odpowiedz
-pm-delete = Usuń
 pm-send = Wyślij
 pm-header = Wiadomości
+pm-error-none-ticked = Najpierw zaznacz rozmowę.
+pm-error-self = Nie możesz pisać do siebie.
+pm-error-not-found = Tej rozmowy już tu nie ma.
+pm-error-no-reply = Na tę rozmowę nie można odpowiedzieć.
+pm-error-read = { $name } zna już treść tej wiadomości, więc nie da się jej zmienić. Twój tekst nadal tu jest: możesz go wysłać jako odpowiedź.
+pm-error-read-withdraw = { $name } zna już jej treść, więc wiadomość zostaje.
 pm-error-sign-in = Zaloguj się, żeby wysyłać wiadomości.
 pm-error-forbidden = Nie możesz wysyłać prywatnych wiadomości.
 pm-error-recipient-unknown = Nie ma użytkownika o takiej nazwie.
-pm-error-inbox-full = Skrzynka odbiorcy jest pełna. Spróbuj później.
 pm-error-subject-missing = Nadaj wiadomości temat.
 pm-error-subject-long = Temat jest za długi (najwyżej 100 znaków).
 pm-error-body-missing = Napisz wiadomość.
 pm-error-body-long = Wiadomość jest za długa.
 pm-error-flood = Wysyłasz za szybko. Spróbuj za { $seconds } s.
 reports-closed-subject = Twoje zgłoszenie zostało rozpatrzone
+reports-closed-message-body = Obsługa forum zajęła się zgłoszoną przez Ciebie prywatną wiadomością.{ $outcome }
 reports-closed-body = Moderatorzy zajęli się zgłoszonym przez Ciebie postem ({ $link }).{ $outcome }
 
 ## Account
@@ -805,7 +861,6 @@ setting-core-posting-perHour = Posty na osobę na godzinę (0: bez limitu)
 setting-core-posting-maxLength = Najdłuższy post, w znakach
 setting-core-polls-maxOptions = Najwięcej odpowiedzi w ankiecie
 setting-core-newMembers-posts = Posty, po których można wstawiać linki i wysyłać wiadomości
-setting-core-pm-inboxLimit = Pojemność skrzynki odbiorczej
 setting-core-search-perMinute = Wyszukiwania na IP na minutę (0: bez limitu)
 setting-core-memberlist-guests = Goście widzą listę użytkowników
 setting-core-notify-digestHour = Godzina wysyłki dziennych podsumowań (0–23, w strefie czasowej użytkownika)
@@ -1009,7 +1064,7 @@ privacy-default =
 
     Przy rejestracji: nazwę użytkownika, adres e-mail, skrót hasła (nigdy samo hasło), datę dołączenia, ostatniej wizyty i końca poprzedniej wizyty, wersję zaakceptowanego regulaminu oraz, jeśli forum wymaga minimalnego wieku, jaki wiek potwierdzasz i kiedy (nigdy datę urodzenia). Adres e-mail służy do jego potwierdzenia, resetu hasła i wybranych przez Ciebie powiadomień; inni użytkownicy go nie widzą.
 
-    To, co piszesz: posty, prywatne wiadomości i pola profilu. Posty są publiczne w forach, w których piszesz; prywatne wiadomości widzisz tylko Ty i druga osoba.
+    To, co piszesz: posty, prywatne wiadomości i pola profilu. Posty są publiczne w forach, w których piszesz; prywatne wiadomości widzisz tylko Ty i druga osoba. Dopóki druga osoba nie otworzy wiadomości, autor może ją zmienić albo wycofać; widzi, że została przeczytana, ale nie kiedy. Jeśli ktoś zgłosi otrzymaną wiadomość, jej kopia i kopie najwyżej trzech wcześniejszych trafiają do obsługi forum, każde ich otwarcie jest zapisywane, a zamknięcie zgłoszenia je usuwa. W żaden inny sposób obsługa nie otworzy na tej stronie prywatnych wiadomości.
 
     Ciasteczka: jedno ciasteczko sesji po zalogowaniu i dwa na język i motyw, jeśli je wybierzesz. Bez śledzenia, bez reklam, bez skryptów zewnętrznych.
 
@@ -1017,7 +1072,7 @@ privacy-default =
 
     Gdy jesteś zalogowany, forum pamięta ostatnią otwartą przez Ciebie stronę i czas jej otwarcia. Każdy, także niezalogowani goście, widzi na stronie głównej forum i na stronie „Kto jest na forum”, że tu jesteś, pod swoją nazwą, kiedy ostatnio coś robiłeś i jakiego rodzaju stronę oglądasz, na przykład wyszukiwarkę. Które to forum lub który temat, widzą tylko osoby, które mogą je czytać. Możesz to ukryć w ustawieniach konta: liczymy Cię wtedy tylko jako ukrytą osobę, ale administratorzy nadal to widzą, a Twój profil nadal pokazuje ostatnią wizytę. Ostatnio otwartą stronę forum zapomina wkrótce po Twoim wyjściu. Niezalogowanych gości tylko liczymy: forum przechowuje skrót ich adresu sieciowego, z którego bez tajnego klucza forum nie da się odtworzyć adresu, i usuwa go w ciągu godziny.
 
-    W ustawieniach konta możesz pobrać wszystkie swoje dane i usunąć konto. Usunięcie kasuje profil, adres e-mail, hasło, prywatne wiadomości i ustawienia; posty zostają jako „Usunięty użytkownik”, chyba że to forum je usuwa.
+    W ustawieniach konta możesz pobrać wszystkie swoje dane i usunąć konto. Usunięcie kasuje profil, adres e-mail, hasło, Twoje kopie prywatnych wiadomości i ustawienia; osoby, z którymi pisałeś, zachowują swoje, bez Twojej nazwy; posty zostają jako „Usunięty użytkownik”, chyba że to forum je usuwa.
 register-privacy = Co przechowujemy o Tobie i po co:
 
 password-error-package-min-length = Hasło jest krótsze niż wymagane minimum na forum.
@@ -1236,7 +1291,7 @@ faq-editing-answer = Użyj [i]Edytuj[/i] przy swoim poście. Edytowany post jest
 faq-notifications-question = Jak dowiedzieć się o odpowiedziach?
 faq-notifications-answer = Użyj [i]Obserwuj temat[/i] w temacie. W sekcji [i]Powiadomienia[/i] na stronie konta wybierz, czy odpowiedzi mają przychodzić e-mailem od razu, raz dziennie w jednym zestawieniu, czy wcale. E-mail przyjdzie też, gdy ktoś wspomni o Tobie, pisząc @ i Twoją nazwę, chyba że to tam wyłączysz. Tematy z postami, których nie czytałeś, są oznaczone jako nowe.
 faq-messages-question = Jak działają prywatne wiadomości?
-faq-messages-answer = [i]Wiadomości[/i] u góry strony to Twoja skrzynka, z liczbą nieprzeczytanych wiadomości obok. Napiszesz do kogoś z jego profilu albo ze swojej skrzynki. Forum ustala, ile wiadomości mieści skrzynka.
+faq-messages-answer = [i]Wiadomości[/i] u góry strony to Twoja skrzynka, z liczbą nieprzeczytanych rozmów obok. Napiszesz do kogoś z jego profilu albo ze swojej skrzynki. Rozmowa ma jeden temat i dwie osoby, a odpowiedzi w niej zostają. Dopóki druga osoba nie otworzy wiadomości, możesz ją zmienić albo wycofać. Archiwum jest na rozmowy, z którymi już skończyłeś: nowa wiadomość przywróci je do odebranych. Usunięcie kasuje tylko Twoją kopię.
 faq-ranks-question = Co to za tytuł pod moją nazwą?
 faq-ranks-answer = To Twoja ranga. Większość rang zależy od liczby napisanych postów; administratorzy mogą też nadać komuś rangę specjalną.
 faq-privacy-question = Co forum o mnie przechowuje?

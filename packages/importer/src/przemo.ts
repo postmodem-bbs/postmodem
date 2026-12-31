@@ -87,6 +87,10 @@ export type IssueKind =
   | "remote-avatar-dropped"
   | "orphan-poll"
   | "orphan-message"
+  /** "Re: …" that found no conversation (ADR 0035): it started one of its own. */
+  | "unmatched-reply"
+  /** A file attached to a private message (Przemo): messages have no attachments. */
+  | "message-attachment"
   | "unusable-censor-word"
   | "invalid-trash-forum"
   | "invalid-pruning"
@@ -446,6 +450,9 @@ export function safeRelativePath(path: string): boolean {
   );
 }
 
+const LEGACY_SAVED_IN = 3;
+const LEGACY_SAVED_OUT = 4;
+
 /**
  * Who still sees a phpBB2 private message, by privmsgs_type: 1 new and 5 unread are one row
  * both sides see (the recipient's inbox, the sender's outbox); 0 read and 3 saved-in are the
@@ -460,10 +467,10 @@ export function legacyMessageView(
     case 5:
       return { sender: true, recipient: true, read: false };
     case 0:
-    case 3:
+    case LEGACY_SAVED_IN:
       return { sender: false, recipient: true, read: true };
     case 2:
-    case 4:
+    case LEGACY_SAVED_OUT:
       return { sender: true, recipient: false, read: true };
     default:
       return null;
@@ -510,6 +517,11 @@ export async function importPrzemo(
     const i = report.issues[kind];
     i.count++;
     if (i.examples.length < 20) i.examples.push({ table, id, note });
+  };
+  /** Many of a kind, counted without naming each. */
+  const issues = (kind: IssueKind, n: number) => {
+    report.issues[kind] ??= { count: 0, examples: [] };
+    report.issues[kind].count += n;
   };
   const text = (v: unknown, table?: string, id?: number) => {
     const d = decodeLegacy(bytes(v), opts.charset);
@@ -1155,7 +1167,7 @@ export async function importPrzemo(
       });
     }
 
-    // ── private messages (vanilla phpBB2), in batches ────────────────────────
+    // ── private messages (vanilla phpBB2), in batches; then conversations (ADR 0035) ──
     if (has("privmsgs"))
       for (let after = (await checkpoint("messages")) ?? 0; after !== DONE; ) {
         const batch = await source.batch("privmsgs", "privmsgs_id", after, batchSize);
@@ -1177,6 +1189,7 @@ export async function importPrzemo(
               .flatMap((m) => [num(m.privmsgs_from_userid), num(m.privmsgs_to_userid)])
               .filter((u) => u > 0),
           );
+          const rows: Parameters<Repositories["messages"]["insertMany"]>[0] = [];
           for (const m of batch) {
             count("messages", "read");
             const id = num(m.privmsgs_id);
@@ -1195,7 +1208,7 @@ export async function importPrzemo(
             }
             const at = ms(m.privmsgs_date) ?? Date.now();
             const t = texts.get(id);
-            await tx.messages.create({
+            rows.push({
               id,
               senderId: people.has(from) ? from : null,
               recipientId: to,
@@ -1211,10 +1224,38 @@ export async function importPrzemo(
             });
             count("messages", "imported");
           }
+          await tx.messages.insertMany(rows);
           after = batch.length < batchSize ? DONE : num(batch.at(-1)!.privmsgs_id);
           await setCheckpoint(tx, "messages", after);
         });
       }
+    if (has("privmsgs") && (await checkpoint("conversations")) !== DONE) {
+      const saved = new Set(
+        (
+          await source.query("SELECT privmsgs_id FROM {p}privmsgs WHERE privmsgs_type IN (?, ?)", [
+            LEGACY_SAVED_IN,
+            LEGACY_SAVED_OUT,
+          ])
+        ).map((m) => num(m.privmsgs_id)),
+      );
+      // One transaction, so that an interrupted import counts them once.
+      await r.transaction(async (tx) => {
+        for (;;) {
+          const batch = await tx.messages.group(5000);
+          if (!batch.messages) break;
+          count("conversations", "imported", batch.conversations);
+          if (batch.unmatched) issues("unmatched-reply", batch.unmatched);
+        }
+        await tx.messages.archiveSaved(saved);
+        await setCheckpoint(tx, "conversations", DONE);
+      });
+      if (has("attachments") && (await source.columns("attachments")).includes("privmsgs_id")) {
+        const files = await source.query(
+          "SELECT COUNT(DISTINCT attach_id) AS n FROM {p}attachments WHERE privmsgs_id > 0",
+        );
+        if (num(files[0]?.n)) issues("message-attachment", num(files[0]?.n));
+      }
+    }
 
     // ── topic watching (vanilla topics_watch) ────────────────────────────────
     if ((await checkpoint("watches")) !== DONE && has("topics_watch")) {

@@ -19,7 +19,11 @@
   // drops subscriptions this reader may not have, so asking for the queue is harmless). They
   // aren't fetched with invalidate(): if that fails, SvelteKit loads the whole page again, and
   // in Safari leaving the page makes it fail, so the reload took the place of the post being sent.
-  let counts = $derived({ unreadMessages: data.unreadMessages, headerBadges: data.headerBadges });
+  // A page that marks messages read sends its own count: the layout's was made at the same time.
+  let counts = $derived({
+    unreadMessages: page.data.unreadMessages ?? data.unreadMessages,
+    headerBadges: data.headerBadges,
+  });
   let request: AbortController | undefined;
   async function refresh() {
     request?.abort();

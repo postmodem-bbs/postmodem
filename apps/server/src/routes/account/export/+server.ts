@@ -19,6 +19,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   }
   const topics = await repos.topics.getMany([...new Set(posts.map((p) => p.topicId))]);
   const messages = await repos.messages.allFor(user.id);
+  const archived = await repos.messages.archivedIds(user.id);
   const names = await repos.users.getMany(
     messages.flatMap((m) => [m.senderId, m.recipientId]).filter((i): i is number => i !== null),
   );
@@ -83,8 +84,11 @@ export const GET: RequestHandler = async ({ locals }) => {
       data: d.data,
     })),
     packages: await locals.ctx.packages.exportPersonal(user.id),
+    // Conversations (ADR 0035). When the other member read one is theirs to know.
     privateMessages: messages.map((m) => ({
       id: m.id,
+      conversation: m.conversationId,
+      archived: m.conversationId !== null && archived.has(m.conversationId),
       direction: m.recipientId === user.id ? "received" : "sent",
       with:
         (m.recipientId === user.id
@@ -95,7 +99,8 @@ export const GET: RequestHandler = async ({ locals }) => {
       subject: m.subject,
       text: m.source,
       sentAt: iso(m.createdAt),
-      readAt: iso(m.readAt),
+      editedAt: iso(m.editedAt),
+      ...(m.recipientId === user.id ? { readAt: iso(m.readAt) } : { read: m.readAt !== null }),
     })),
   };
   await repos.audit.append({

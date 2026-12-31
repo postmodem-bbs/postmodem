@@ -13,6 +13,9 @@ import { unreadTracking } from "./unread-tracking.ts";
 
 export { editPolicy, editPolicyVote, editWindowMinutes, protectAdminPosts } from "./edit-policy.ts";
 export {
+  mayReviewMessages,
+  messageReportsStore,
+  REPORT_CONTEXT,
   REPORT_REASON_MAX,
   REPORTS_CHANNEL,
   type Report,

@@ -499,16 +499,35 @@ async function seedTour(r: Repositories, c: TourContext) {
     await put(asking, "member", true);
   }
 
-  for (const m of TOUR_MESSAGES) {
-    const at = c.tick(9 * 60_000);
-    await r.messages.create({
-      senderId: id(m.from),
-      recipientId: id(m.to),
-      subject: m.subject,
-      source: m.source,
-      createdAt: at,
-      readAt: m.read ? at + 60_000 : null,
-    });
+  for (const { from, to, subject, messages, archivedBy } of TOUR_MESSAGES) {
+    let conversation: Id | undefined;
+    let last = 0;
+    for (const m of messages) {
+      const createdAt = c.tick(9 * 60_000);
+      const text = { source: m.source, createdAt, readAt: m.read ? createdAt + 60_000 : null };
+      if (conversation === undefined) {
+        const starterId = from === null ? null : id(from);
+        const started = await r.messages.start({
+          starterId,
+          otherId: id(to),
+          board: from === null,
+          subject,
+          ...text,
+        });
+        conversation = started.conversation.id;
+        last = started.message.id;
+      } else {
+        const sent = await r.messages.reply({
+          conversationId: conversation,
+          senderId: id(m.from!),
+          recipientId: id(m.from === from ? to : from!),
+          ...text,
+        });
+        last = sent.message.id;
+      }
+    }
+    for (const key of archivedBy ?? [])
+      if (conversation) await r.messages.setArchived(id(key), [{ id: conversation, upTo: last }], true);
   }
 
   const reports = reportsStore(r.raw);

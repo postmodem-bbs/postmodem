@@ -101,7 +101,13 @@ describe("demo seed", () => {
     expect(await repos.watches.isWatching(kasia.id, intro.id)).toBe(true);
     const admin = (await repos.users.byUsername("Admin"))!;
     expect((await repos.messages.unreadCount(admin.id)) > 0).toBe(true);
-    expect((await repos.messages.inbox(kasia.id, { page: 1, perPage: 10 })).items.length).toBe(1);
+    const page = { page: 1, perPage: 10 };
+    // To Admin, Tom's answered one, the board's; and one put away.
+    const inbox = (await repos.messages.list(kasia.id, false, page)).items;
+    expect(inbox.map((c) => c.conversation.board)).toEqual([false, false, true]);
+    expect((await repos.messages.list(kasia.id, true, page)).items.length).toBe(1);
+    // One of hers is waiting to be read, so it can be edited.
+    expect(inbox.some((c) => c.last?.senderId === kasia.id && c.last.readAt === null)).toBe(true);
 
     expect((await reportsStore(repos.raw).open()).length).toBe(1);
   });

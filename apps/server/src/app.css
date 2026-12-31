@@ -1094,10 +1094,77 @@ tr.pm-unread .forum-title {
 tr.pm-unread a {
   font-weight: 700;
 }
-.pm-actions {
+.pm-actions,
+.pm-bar,
+.pm-head,
+.pm-notice {
   display: flex;
-  gap: var(--pm-space-3);
+  flex-wrap: wrap;
+  gap: var(--pm-space-2) var(--pm-space-3);
   align-items: center;
+}
+.pm-head {
+  justify-content: space-between;
+}
+.pm-bar {
+  margin-block: var(--pm-space-2);
+}
+/* Touch targets of 24 px (WCAG 2.2), in the list and under a message. */
+.pm-tick label {
+  display: inline-flex;
+  min-inline-size: 1.75rem;
+  min-block-size: 1.75rem;
+  align-items: center;
+  justify-content: center;
+}
+.pm-actions a,
+.pm-actions button {
+  min-block-size: 1.5rem;
+}
+.pm-list th[scope="row"] {
+  inline-size: 60%;
+  overflow-wrap: anywhere;
+}
+.pm-snippet {
+  margin: var(--pm-space-1) 0 0;
+  font-size: 0.9em;
+  font-weight: 400;
+  color: var(--pm-color-text-muted);
+}
+.pm-thread {
+  display: grid;
+  /* A long word or a wide picture scrolls or wraps inside its message. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pm-space-3);
+}
+.pm-message-head {
+  margin-block-start: 0;
+}
+.pm-message:target {
+  outline: 2px solid var(--pm-color-focus);
+}
+.pm-kept {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .pm-list th[scope="row"] {
+    inline-size: auto;
+  }
+  /* The box and the name share a line; the rest goes under them. */
+  .pm-list .pm-tick,
+  .pm-list .pm-with {
+    display: inline-block;
+    border: 0;
+  }
+  .pm-list th[scope="row"],
+  .pm-list .pm-latest {
+    border: 0;
+    padding-block-start: 0;
+  }
+  .pm-list tr {
+    border-block-start: 1px solid var(--pm-color-border);
+  }
 }
 .post-signature {
   margin-block-start: var(--pm-space-3);
