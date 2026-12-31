@@ -116,7 +116,7 @@
       name="body"
       rows="12"
       required
-      defaultValue={values.body}
+      value={values.body}
       aria-invalid={at === "body" ? "true" : undefined}
       aria-describedby={at === "body" ? "mail-body-error mail-body-help" : "mail-body-help"}
     ></textarea>

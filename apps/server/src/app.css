@@ -1177,6 +1177,8 @@ tr.pm-unread a {
 }
 .admin {
   display: grid;
+  /* No wider than the screen: a long name in a list box would stretch the page on a phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pm-space-3);
 }
 .admin-nav ul {
