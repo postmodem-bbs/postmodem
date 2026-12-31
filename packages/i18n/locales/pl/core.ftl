@@ -1106,6 +1106,11 @@ ip-logging-purpose = Po włączeniu rejestrowania adresów IP forum zapisuje adr
 ## Własne pola profilu forum (#150)
 profile-field-from = Skąd
 profile-field-website = Strona WWW
+# Fields an import makes from phpBB2's and Przemo's (#133).
+profile-field-occupation = Zawód
+profile-field-interests = Zainteresowania
+profile-field-gender = Płeć
+profile-field-gg-hidden = Gadu-Gadu (ukryte)
 profile-field-age = { $age ->
     [one] { $age } rok
     [few] { $age } lata

@@ -9,6 +9,10 @@ nobody running a board would notice (CI, tests, internal docs) are left out.
 
 ### Added
 
+- The importer brings phpBB2's and Przemo's profile fields: occupation, interests, messengers,
+  Gadu-Gadu, gender and the fields you added become profile fields of your board, never seen by
+  more people than before. Closed messengers and hidden Gadu-Gadu numbers stay private, no field
+  comes in as required, and the import report lists them all (#PR).
 - Forum pruning, as in phpBB2: **Admin** → **Forums** → **Pruning** lists a forum's topics without
   a reply for a number of days and removes them once you confirm, or does it on a schedule, which
   is off until you switch it on. Stickies, announcements and polls stay. Pruned topics go to the

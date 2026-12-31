@@ -387,7 +387,7 @@ async function importBoard(args: string[]): Promise<number> {
         action: "board.imported",
         targetType: "board",
         targetId: "przemo",
-        details: { counts: report.counts },
+        details: { counts: report.counts, profileFields: report.profileFields.map((f) => f.key) },
       });
     }
     const reportFile =

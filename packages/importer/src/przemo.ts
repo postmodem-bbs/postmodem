@@ -22,6 +22,7 @@ import {
   PASSWORD_MIN,
   type PreferenceDef,
   type PreferenceStore,
+  type ProfileField,
   type Repositories,
   readCensorWord,
   type UserStatus,
@@ -44,6 +45,7 @@ import {
   roleName,
   roleSignature,
 } from "./permissions.ts";
+import { type FieldPlan, planProfileFields, stripTags } from "./profile-fields.ts";
 import { PRZEMO_CONFIG } from "./przemo-additions.ts";
 import type { LegacySource, Row } from "./source.ts";
 import { classifyUnread, type UnreadByOrigin } from "./unread.ts";
@@ -90,7 +92,10 @@ export type IssueKind =
   | "unusable-censor-word"
   | "invalid-trash-forum"
   | "invalid-pruning"
-  | "pruning-switched-off";
+  | "pruning-switched-off"
+  | "unusable-field-value"
+  | "custom-field-left-out"
+  | "unusable-choices";
 
 export interface ImportReport {
   source: { kind: "przemo"; prefix: string; tables: number };
@@ -103,6 +108,8 @@ export interface ImportReport {
   issues: Partial<
     Record<IssueKind, { count: number; examples: { table: string; id: number; note: string }[] }>
   >;
+  /** The profile fields the import made from old columns (#133), as they are now. */
+  profileFields: ImportedField[];
   /** What the core didn't read: for packages, or for nobody (PACKAGES §0). */
   notImported: {
     tables: string[];
@@ -143,6 +150,20 @@ export interface ImportReport {
    */
   featureSwitches: Record<string, "0" | "1">;
   durationMs: number;
+}
+
+export interface ImportedField {
+  id: Id;
+  key: string;
+  /** The old column; ":hidden" marks the values their members didn't show (ADR 0037). */
+  source: string;
+  title: string;
+  type: ProfileField["type"];
+  visibility: ProfileField["visibility"];
+  /** Values this run saved. */
+  values: number;
+  /** The old board required it. Here an administrator switches that on, if they want it. */
+  requiredBefore: boolean;
 }
 
 // Columns the core reads, per table; everything else lands in notImported.
@@ -352,16 +373,7 @@ export function importOnlineRecord(
  * uncensored because of its replacement: one with no text left becomes asterisks.
  */
 export function importCensorWord(word: string, replacement: string): CensorWord | null {
-  // As strip_tags read it: a "<" before white space is text, and an unclosed tag runs to the end.
-  const [before, ...pieces] = replacement.split("<");
-  const stripped = pieces.map((piece) => {
-    if (/^\s/.test(piece)) return `<${piece}`;
-    const end = piece.indexOf(">");
-    return end < 0 ? "" : piece.slice(end + 1);
-  });
-  const text = decodeEntities(before + stripped.join(""))
-    .replace(/\s+/g, " ")
-    .trim();
+  const text = decodeEntities(stripTags(replacement)).replace(/\s+/g, " ").trim();
   const entry = readCensorWord(decodeEntities(word), text.slice(0, CENSOR_REPLACEMENT_MAX) || "****");
   return "problem" in entry ? null : entry;
 }
@@ -495,6 +507,7 @@ export async function importPrzemo(
     counts: {},
     charsets: { ascii: 0, latin2: 0, cp1250: 0, utf8: 0 },
     issues: {},
+    profileFields: [],
     notImported: { tables: [], columns: {}, config: [], authColumns: { ...PACKAGE_AUTH_FIELDS } },
     settings: {},
     files: [],
@@ -557,8 +570,17 @@ export async function importPrzemo(
       started,
     );
     if (online) await r.online.raiseRecord(online.total, online.at);
+    const oldFields = planProfileFields({
+      columns: has("users") ? await source.columns("users") : [],
+      config: new Map([...config].map(([key, value]) => [key, plain(value)])),
+      custom: has("profile_fields") ? await source.all("profile_fields") : [],
+      locale: report.settings.defaultLocale ?? "en",
+      text,
+    });
     report.notImported.config = [...config.keys()]
-      .filter((k) => !CONFIG_USED.includes(k) && !loginSecurity.used.has(k))
+      .filter(
+        (k) => !CONFIG_USED.includes(k) && !loginSecurity.used.has(k) && !oldFields.usedConfig.includes(k),
+      )
       .sort();
     for (const k of [...config.keys()].sort()) {
       const v = plain(config.get(k));
@@ -641,6 +663,42 @@ export async function importPrzemo(
     const rankIds = new Set((await r.ranks.all()).map((rk) => rk.id));
 
     // ── users ────────────────────────────────────────────────────────────────
+    // An old column becomes a field with its first usable value, in that batch's transaction and
+    // mapped in legacy_ids: columns without data make none, and a resumed import makes no second.
+    const madeFields = new Map<string, { field: ProfileField | null; values: number }>();
+    const madeField = async (tx: Repositories, plan: FieldPlan, create: boolean) => {
+      const known = madeFields.get(plan.source);
+      if (known) return known;
+      const id = await tx.legacyIds.get(SOURCE, "profile-field", plan.source);
+      if (id === undefined && !create) return undefined;
+      let field: ProfileField | null;
+      if (id === undefined) {
+        field = await tx.profileFields.create(plan.def);
+        await tx.legacyIds.set(SOURCE, "profile-field", plan.source, field.id);
+      }
+      // One an administrator deleted since stays deleted.
+      else field = (await tx.profileFields.get(id)) ?? null;
+      const made = { field, values: 0 };
+      madeFields.set(plan.source, made);
+      return made;
+    };
+    const importFields = async (tx: Repositories, userId: Id, row: Row) => {
+      for (const plan of oldFields.plans) {
+        const read = plan.read(row);
+        if (!read) continue;
+        count("profile-fields", "read");
+        const made = "value" in read ? await madeField(tx, plan, true) : undefined;
+        if (!("value" in read) || !made?.field) {
+          count("profile-fields", "skipped");
+          const note = "problem" in read ? read.problem : "the field was deleted";
+          issue("unusable-field-value", "users", userId, `${plan.source}: ${note}`);
+          continue;
+        }
+        await tx.fields.save("user", userId, made.field.key, read.value);
+        made.values++;
+        count("profile-fields", "imported");
+      }
+    };
     const emailsSeen = new Set<string>();
     for (let after = (await checkpoint("users")) ?? -1; after !== DONE; ) {
       const batch = await source.batch("users", "user_id", after, batchSize, "user_id > 0");
@@ -697,6 +755,7 @@ export async function importPrzemo(
           if (from) await tx.fields.save("user", id, "custom.from", from);
           const website = legacyWebsite(plain(row.user_website));
           if (website) await tx.fields.save("user", id, "custom.website", website);
+          await importFields(tx, id, row);
           if (opts.preferences) {
             const store = opts.preferences(tx);
             for (const [def, value] of legacyPreferences(row)) await store.save(id, def.key, value);
@@ -713,6 +772,23 @@ export async function importPrzemo(
         await setCheckpoint(tx, "users", after);
       });
       log("users", { imported: report.counts.users?.imported ?? 0 });
+    }
+    for (const p of oldFields.problems) issue(p.kind, "profile_fields", p.id, p.note);
+    for (const plan of oldFields.plans) {
+      const made = await madeField(r, plan, false);
+      if (!made?.field) continue;
+      const { id, key, title, type, visibility } = made.field;
+      const { source: from, requiredBefore } = plan;
+      report.profileFields.push({
+        id,
+        key,
+        source: from,
+        title,
+        type,
+        visibility,
+        values: made.values,
+        requiredBefore,
+      });
     }
 
     // ── groups, memberships, the administrators group ────────────────────────
@@ -1266,7 +1342,9 @@ export async function importPrzemo(
     // ── what the core didn't read ────────────────────────────────────────────
     for (const t of tables) {
       const name = t.slice(source.prefix.length);
-      const used = ipLogging && name === "logs" ? ["id_log", "user_id", "user_ip", "time"] : USED[name];
+      if (t.startsWith(source.prefix) && name === "profile_fields" && oldFields.usedTable) continue;
+      const known = ipLogging && name === "logs" ? ["id_log", "user_id", "user_ip", "time"] : USED[name];
+      const used = name === "users" && known ? [...known, ...oldFields.usedColumns] : known;
       if (!t.startsWith(source.prefix) || !used) {
         report.notImported.tables.push(t);
         continue;
@@ -1326,7 +1404,13 @@ export async function importPrzemo(
 /** The report without anything that could identify the board or its people. */
 export function anonymise(report: ImportReport): ImportReport {
   // File names can be personal (avatars named after people); only their number stays.
-  return { ...report, settings: {}, files: report.files.map(() => ({ from: "", to: "" })) };
+  return {
+    ...report,
+    settings: {},
+    files: report.files.map(() => ({ from: "", to: "" })),
+    // An administrator typed the names; the old column says which field it is.
+    profileFields: report.profileFields.map((f) => ({ ...f, title: "" })),
+  };
 }
 
 /** A short human summary for the CLI. */
@@ -1339,6 +1423,7 @@ export function summarise(report: ImportReport): string {
         `  ${k.padEnd(12)} ${String(c.imported).padStart(8)} imported${c.skipped ? `, ${c.skipped} skipped` : ""}`,
     ),
     "",
+    ...fieldLines(report.profileFields),
     `Text encodings: ${Object.entries(report.charsets)
       .filter(([, n]) => n)
       .map(([k, n]) => `${k} ${n}`)
@@ -1353,6 +1438,24 @@ export function summarise(report: ImportReport): string {
     ...originLines(report.notImported.byOrigin),
   ];
   return lines.join("\n");
+}
+
+function fieldLines(fields: ImportedField[]): string[] {
+  if (!fields.length) return [];
+  const seenBy = {
+    everyone: "everyone",
+    members: "members",
+    staff: "the member and staff",
+    self: "the member and administrators",
+  };
+  return [
+    "Profile fields made from the old board's (Admin → Profile fields):",
+    ...fields.map(
+      (f) =>
+        `  ${f.title} (${f.source}): ${f.values} values, seen by ${seenBy[f.visibility]}${f.requiredBefore ? "; required on the old board, not here" : ""}`,
+    ),
+    "",
+  ];
 }
 
 function originLines(o: UnreadByOrigin | undefined): string[] {

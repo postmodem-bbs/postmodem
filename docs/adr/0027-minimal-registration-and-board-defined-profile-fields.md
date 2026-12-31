@@ -3,7 +3,8 @@
 - Status: accepted · 2026-12-07 · a deliberate exception to
   [ADR 0004](0004-core-is-vanilla-phpbb2.md) for profile fields; settles the open decision
   of [#133](https://github.com/postmodem-bbs/postmodem/issues/133) in
-  [M2c.md](../milestones/M2c.md)
+  [M2c.md](../milestones/M2c.md) ·
+  [ADR 0037](0037-imported-profile-fields.md) (proposed) refines the import
 
 ## Context
 

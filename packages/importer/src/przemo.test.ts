@@ -338,6 +338,8 @@ interface Manifest {
   accounts: { userId: number; username: string; password: string; level: string }[];
   forums: { id: number; access: "public" | "registered" | "private" | "moderators" }[];
   quirks: { kind: string; table: string; id: number }[];
+  /** From generator 3 on; the published 0.2.0 image has no old profile data. */
+  profileFields?: { column: string; shown: number; hidden: number }[];
 }
 
 describe.skipIf(!URL || !MANIFEST).each(testEngines())("Przemo fixture import (%s)", (engine) => {
@@ -382,6 +384,18 @@ describe.skipIf(!URL || !MANIFEST).each(testEngines())("Przemo fixture import (%
     expect(found("charset-repaired")).toBe(
       planted("cp1250-in-latin2").length + planted("utf8-in-latin2").length,
     );
+  });
+
+  it("makes a profile field of each old column with data (#133)", async () => {
+    const expected = (manifest.profileFields ?? []).flatMap((f) => [
+      ...(f.shown ? [[f.column, f.shown]] : []),
+      ...(f.hidden ? [[`${f.column}:hidden`, f.hidden]] : []),
+    ]);
+    const made = report.profileFields.map((f) => [f.source, f.values]);
+    expect(Object.fromEntries(made)).toEqual(Object.fromEntries(expected));
+    expect(made).toHaveLength(expected.length);
+    expect(report.issues["unusable-field-value"]?.count ?? 0).toBe(planted("unusable-field-value").length);
+    expect((await r.profileFields.all()).filter((f) => f.required)).toEqual([]);
   });
 
   it("closes phpBB2's open groups, where a moderator let people in (#141)", async () => {

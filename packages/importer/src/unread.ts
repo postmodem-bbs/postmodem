@@ -37,7 +37,10 @@ export function classifyUnread(unread: Unread, prefix: string): UnreadByOrigin {
     const name = bare(t);
     for (const c of cols) {
       const bucket =
-        PRZEMO_TABLES.includes(name) || PRZEMO_COLUMNS[name]?.includes(c)
+        PRZEMO_TABLES.includes(name) ||
+        PRZEMO_COLUMNS[name]?.includes(c) ||
+        // One pair per custom field, so its uninstaller can't list them (admin_custom_fields.php).
+        (name === "users" && /^user_(allow_)?field_\d+$/.test(c))
           ? out.przemo
           : SCHEMA_COLUMNS[name]?.includes(c)
             ? out.stock

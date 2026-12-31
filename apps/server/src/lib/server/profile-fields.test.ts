@@ -2,9 +2,11 @@
 // Required profile fields (#150): asked at registration, kept filled in by the member, asked of
 // members who haven't filled them in. An admin editing someone else's profile may leave one empty.
 import { type FieldStore, Fields, type Permissions, type ProfileField } from "@postmodem/core";
+import { STANDARD_TITLES } from "@postmodem/importer";
 import { describe, expect, it } from "vitest";
 import {
   boardFields,
+  fieldTitle,
   missingRequired,
   readFieldInputs,
   readRegistrationFields,
@@ -119,4 +121,13 @@ describe("required profile fields", () => {
     await store.save("user", 5, city.key, "Leeds");
     expect(await missingRequired(ctx, 5, "en")).toEqual([]);
   });
+});
+
+it("names imported fields in the reader's language (#133)", () => {
+  for (const { key, ...titles } of Object.values(STANDARD_TITLES))
+    for (const locale of ["en", "pl"] as const) {
+      // The other language as the stored name: only a translation can give the right one.
+      const stored = titles[locale === "en" ? "pl" : "en"];
+      expect(fieldTitle({ title: stored, titleKey: key }, locale)).toBe(titles[locale]);
+    }
 });

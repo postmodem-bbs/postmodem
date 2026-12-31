@@ -58,7 +58,7 @@ subjects, and BBCode, smilies or the signature switched off where the author did
 their original numbers and who voted in them (so nobody votes twice), the board name,
 description and default language, and its avatar, signature and poll settings, the
 list of censored words (HTML in their replacements is dropped), and the record of most users
-ever online with its date.
+ever online with its date. Members' profile fields come over too, as the next section explains.
 
 Each forum's pruning settings come over **switched off**, so the new board deletes nothing by
 itself. The report lists the forums where pruning was on (`pruning-switched-off`): switch it on
@@ -94,6 +94,35 @@ fixes counters if you ever edit the database by hand.
 With IP logging import enabled, legacy member addresses are dated using the member’s last
 visit, so those timestamps are approximate. The Przemo importer copies IPv4 addresses
 from the legacy hexadecimal fields and skips IPv6 addresses.
+
+### Profile fields
+
+"From" and "Website" fill the fields every board starts with. Each other old field that holds
+data becomes a field of your own under **Admin** → **Profile fields**. Fields nobody filled in aren't made. The report
+lists each new field, how many members have a value, and who sees it:
+
+| Old field                           | On the new board                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| Occupation, interests               | Seen by everyone                                                           |
+| ICQ, AIM, Yahoo, MSN                | Seen by the member and staff: these services have closed                   |
+| Gadu-Gadu (Przemo)                  | Seen by everyone, if the member showed the number                          |
+| Gadu-Gadu numbers their members hid | A second field, "Gadu-Gadu (hidden)", seen by the member and administrators |
+| Gender (Przemo)                     | A choice of "Male" and "Female", seen by everyone                          |
+| Fields you added in Przemo          | Their name, help text, type, choices, limits, places and audience          |
+
+- **A field you had switched off** in Przemo's settings is seen only by the member and
+  administrators. If guests couldn't open profiles, only members see the fields.
+- **No field is required**, even if it was: a required field asks every member who left it empty.
+  The report says which were, so you can switch it on again.
+- **Notes for staff** that members never saw themselves aren't imported, because here members can
+  always read what is stored about them. The report lists these fields (`custom-field-left-out`).
+- **Values that can't be read** as the field needs them (control characters, too long, a choice
+  that no longer exists) are left out and listed by member id as `unusable-field-value`.
+- Przemo's prefixes and suffixes, automatic links and pictures for choices don't come over.
+  A field that some forums didn't show is shown in the profile only.
+
+You can change who sees a field, or delete it, at any time. Why it works this way:
+[ADR 0037](../adr/0037-imported-profile-fields.md).
 
 ## Your old links
 

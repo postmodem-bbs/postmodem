@@ -60,9 +60,32 @@ describe("generator", () => {
       "stale-counters",
       "missing-smiley-image",
       "moved-shadow-topic",
+      "unusable-field-value",
     ]) {
       expect(kinds, k).toContain(k);
     }
+  });
+
+  it("fills the old profile fields, some of them hidden, and lists them (#133)", () => {
+    const { manifest, sql } = run("small");
+    const by = new Map(manifest.profileFields.map((f) => [f.column, f]));
+    for (const c of [
+      "icq",
+      "aim",
+      "yim",
+      "msnm",
+      "occ",
+      "interests",
+      "gender",
+      "field_1",
+      "field_2",
+      "field_3",
+    ])
+      expect(by.get(`user_${c}`)?.shown, c).toBeGreaterThan(0);
+    expect(by.get("user_aim")?.hidden).toBeGreaterThan(0);
+    expect(by.get("user_field_1")?.hidden).toBeGreaterThan(0);
+    expect(by.has("user_field_4")).toBe(false); // staff's note
+    expect(sql.toString("latin1")).toContain("CREATE TABLE phpbb_profile_fields");
   });
 
   it("writes uid-suffixed BBCode with CRLF line endings, as phpBB2 stored it", () => {

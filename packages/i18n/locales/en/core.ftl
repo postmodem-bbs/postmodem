@@ -1071,6 +1071,11 @@ ip-logging-purpose = When IP logging is enabled, the board records IP addresses 
 ## The board's own profile fields (#150)
 profile-field-from = From
 profile-field-website = Website
+# Fields an import makes from phpBB2's and Przemo's (#133).
+profile-field-occupation = Occupation
+profile-field-interests = Interests
+profile-field-gender = Gender
+profile-field-gg-hidden = Gadu-Gadu (hidden)
 profile-field-age = age { $age }
 field-staff-only = Only the board's staff can change this.
 field-date-day = Day

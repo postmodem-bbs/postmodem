@@ -7,7 +7,7 @@ import { LANGS, type Lang, POLISH_PANGRAM, phpbbStore, postBody, sentence, title
 import { Rng } from "./rng.ts";
 import { type Charset, encode, InsertBatcher, type Value } from "./sql.ts";
 
-export const GENERATOR_VERSION = 2; // bump when output for the same seed changes
+export const GENERATOR_VERSION = 3; // bump when output for the same seed changes
 
 export interface Preset {
   users: number;
@@ -30,7 +30,8 @@ export type QuirkKind =
   | "orphan-post" // post whose topic doesn't exist
   | "stale-counters" // forum/topic counters that don't match reality
   | "missing-smiley-image" // smilies row whose image file doesn't exist
-  | "moved-shadow-topic"; // TOPIC_MOVED placeholder left in the old forum
+  | "moved-shadow-topic" // TOPIC_MOVED placeholder left in the old forum
+  | "unusable-field-value"; // a profile value no form would accept today (control character, dead choice…)
 
 export interface Manifest {
   generator: { version: number; preset: string; seed: number };
@@ -46,6 +47,8 @@ export interface Manifest {
     parent: string;
   }[];
   quirks: { kind: QuirkKind; table: string; id: number; note: string }[];
+  /** Profile columns with usable data (#133): how many members, and how many of them hid it. */
+  profileFields: { column: string; shown: number; hidden: number }[];
   sha256: string;
 }
 
@@ -73,6 +76,54 @@ export function generate(presetName: string, seed: number, write: (chunk: Buffer
   line("SET NAMES latin2;");
   line("SET sql_mode = '';");
   line("SET autocommit = 0;");
+
+  // ── Przemo's custom profile fields: its admin panel creates the table and the columns ──
+  // Its own random numbers, so everything else stays as it was in generator 2.
+  const fieldRng = new Rng(seed ^ 0x133);
+  line(`CREATE TABLE phpbb_profile_fields (
+  id tinyint(1) NOT NULL auto_increment, desc_short varchar(255) NOT NULL, desc_long varchar(255),
+  makelinks tinyint(1) DEFAULT '0' NOT NULL, max_value int(8) DEFAULT '45' NOT NULL,
+  min_value int(8) DEFAULT '1' NOT NULL, numerics tinyint(1) DEFAULT '0' NOT NULL, jumpbox text,
+  requires tinyint(1) DEFAULT '0' NOT NULL, view_post tinyint(1) DEFAULT '2' NOT NULL,
+  view_profile tinyint(1) DEFAULT '1' NOT NULL, set_form tinyint(1) DEFAULT '0' NOT NULL,
+  no_forum varchar(255) DEFAULT '' NOT NULL, prefix varchar(255) DEFAULT '' NOT NULL,
+  suffix varchar(255) DEFAULT '' NOT NULL, editable tinyint(1) DEFAULT '1' NOT NULL,
+  view_by tinyint(1) DEFAULT '0' NOT NULL, PRIMARY KEY id (id)
+) DEFAULT CHARSET latin2 COLLATE latin2_general_ci;`);
+  const customFields = new InsertBatcher(
+    "phpbb_profile_fields",
+    [
+      "id",
+      "desc_short",
+      "desc_long",
+      "max_value",
+      "min_value",
+      "numerics",
+      "jumpbox",
+      "requires",
+      "view_post",
+      "editable",
+      "view_by",
+    ],
+    out,
+  );
+  const SYSTEMS = ["AmigaOS", "Atari TOS", "Linux", "Windows 98"];
+  customFields.add([1, enc("Pierwszy komputer"), enc("Od czego się zaczęło"), 45, 1, 0, enc(""), 0, 2, 1, 0]);
+  customFields.add([2, enc("Ulubiony system-#"), enc(""), 45, 1, 0, enc(SYSTEMS.join(", ")), 1, 0, 1, 1]);
+  customFields.add([3, enc("W sieci od roku"), enc(""), 4, 4, 1, enc(""), 0, 0, 1, 0]);
+  // A note only staff saw: never shown to its member, so the importer leaves it out.
+  customFields.add([4, enc("Notatka ekipy"), enc(""), 100, 1, 0, enc(""), 0, 0, 0, 2]);
+  customFields.flush();
+  for (const [id, type] of [
+    [1, "VARCHAR(45) DEFAULT '' NULL"],
+    [2, "VARCHAR(45) DEFAULT '' NULL"],
+    [3, "INT(4) DEFAULT '0' NOT NULL"],
+    [4, "VARCHAR(100) DEFAULT '' NULL"],
+  ] as const)
+    line(
+      `ALTER TABLE phpbb_users ADD user_field_${id} ${type}, ADD user_allow_field_${id} tinyint(1) DEFAULT '1';`,
+    );
+  line("UPDATE phpbb_config SET config_value = '1' WHERE config_name = 'cicq';");
 
   // ── groups & users ──────────────────────────────────────────────────────────
   const groups = new InsertBatcher(
@@ -102,9 +153,79 @@ export function generate(presetName: string, seed: number, write: (chunk: Buffer
       "user_allowbbcode",
       "user_allowsmile",
       "user_attachsig",
+      "user_icq",
+      "user_aim",
+      "user_viewaim",
+      "user_yim",
+      "user_msnm",
+      "user_occ",
+      "user_interests",
+      "user_gender",
+      "user_field_1",
+      "user_allow_field_1",
+      "user_field_2",
+      "user_field_3",
+      "user_field_4",
     ],
     out,
   );
+  const profileFields = new Map<string, { shown: number; hidden: number }>();
+  /** One member's old profile columns, in the order of the INSERT above. */
+  const profile = (userId: number, i: number): Value[] => {
+    const has = (column: string, p: number, value: Value, empty: Value, shown = true): Value => {
+      if (!fieldRng.chance(p)) return empty;
+      const n = profileFields.get(column) ?? { shown: 0, hidden: 0 };
+      n[shown ? "shown" : "hidden"]++;
+      profileFields.set(column, n);
+      return value;
+    };
+    const none = Buffer.from("");
+    const digits = (from: number, to: number) => Buffer.from(String(fieldRng.int(from, to)));
+    const showsGg = !fieldRng.chance(0.2);
+    const allowed = !fieldRng.chance(0.05);
+    const bad = (column: string, value: Buffer, note: string) => {
+      quirk("unusable-field-value", "phpbb_users", userId, `${column}: ${note}`);
+      return value;
+    };
+    const system = enc(fieldRng.pick(SYSTEMS));
+    return [
+      i === 8
+        ? bad("user_icq", Buffer.from("brak"), "not a number")
+        : has("user_icq", 0.2, digits(10_000, 400_000_000), none),
+      has("user_aim", 0.6, digits(100_000, 9_999_999), none, showsGg),
+      showsGg ? 1 : 0,
+      has("user_yim", 0.05, Buffer.from(`yahoo_${userId}`), none),
+      has("user_msnm", 0.1, Buffer.from(`msn${userId}@example.invalid`), none),
+      has(
+        "user_occ",
+        0.3,
+        enc(phpbbStore(fieldRng.pick(["Uczeń", "Informatyk", "Księgowa & kadrowa"]))),
+        none,
+      ),
+      i === 9
+        ? bad("user_interests", Buffer.from("muzyka\x07 film"), "a control character")
+        : has(
+            "user_interests",
+            0.3,
+            enc(phpbbStore(fieldRng.pick(["żeglarstwo", "<b>demoscena</b>", "BBS-y"]))),
+            none,
+          ),
+      has("user_gender", 0.5, fieldRng.int(1, 2), 0),
+      has(
+        "user_field_1",
+        0.4,
+        enc(fieldRng.pick(["Amiga 500", "Atari 65XE", "Łódka z Odry 1305"])),
+        none,
+        allowed,
+      ),
+      allowed ? 1 : 0,
+      i === 10
+        ? bad("user_field_2", Buffer.from("CP/M"), "a choice that no longer exists")
+        : has("user_field_2", 0.4, system, none),
+      has("user_field_3", 0.3, fieldRng.int(1993, 2005), 0),
+      fieldRng.chance(0.05) ? enc("Uwaga: dwa ostrzeżenia") : none,
+    ];
+  };
   const memberships = new InsertBatcher("phpbb_user_group", ["group_id", "user_id", "user_pending"], out);
 
   const accounts: Manifest["accounts"] = [
@@ -156,6 +277,7 @@ export function generate(presetName: string, seed: number, write: (chunk: Buffer
       1,
       1,
       1,
+      ...profile(id, i),
     ]);
     userIds.push(id);
     // phpBB2 gives every user a personal single-user group; per-user permissions hang off it.
@@ -586,6 +708,7 @@ export function generate(presetName: string, seed: number, write: (chunk: Buffer
     accounts,
     forums,
     quirks,
+    profileFields: [...profileFields].map(([column, n]) => ({ column, ...n })),
     sha256: hash.digest("hex"),
   };
 }
